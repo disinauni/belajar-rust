@@ -1,0 +1,25 @@
+{
+  "name": "Belajar Rust",
+  "short_name": "BelajarRust",
+  "description": "Platform pembelajaran Rust gratis, interaktif, dan bilingual untuk siswa SMP & SMA Indonesia",
+  "start_url": "/id/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#DD4623",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/og-default.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
