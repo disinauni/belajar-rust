@@ -46,23 +46,21 @@ Kurikulumnya tidak sekadar menyalin urutan bahasa lain: dua unit ekstra — **Ow
 
 ## Kurikulum
 
-> 🚧 **Status: scaffold awal.** Struktur 11 unit & 64 lesson sudah terdaftar penuh di `src/lib/curriculum.ts`, tapi konten lesson (MDX) belum ditulis — semua unit masih `isAvailable: false`. Lihat [CHANGELOG](./CHANGELOG.md) untuk status terbaru.
-
 | Unit | Topik | Lessons | Status |
 |------|-------|:-------:|--------|
-| 0 | Persiapan | 3 | 🚧 Dalam Pengembangan |
-| 1 | Dasar-Dasar | 9 | 🚧 Dalam Pengembangan |
-| 2 | Percabangan | 4 | 🚧 Dalam Pengembangan |
-| 3 | Perulangan | 6 | 🚧 Dalam Pengembangan |
-| 4 | Fungsi | 6 | 🚧 Dalam Pengembangan |
-| 5 | **Ownership & Borrowing** | 7 | 🚧 Dalam Pengembangan |
-| 6 | Struktur Data (Vector, String, HashMap) | 6 | 🚧 Dalam Pengembangan |
-| 7 | Struct, Enum & Trait | 8 | 🚧 Dalam Pengembangan |
-| 8 | **Error Handling (Option & Result)** | 6 | 🚧 Dalam Pengembangan |
-| 9 | Concurrency (Thread, Arc, Mutex, Channel) | 5 | 🚧 Dalam Pengembangan |
-| 10 | Practical Rust (Modules, Testing, Iterator) | 4 | 🚧 Dalam Pengembangan |
+| 0 | Persiapan | 3 | ✅ Tersedia |
+| 1 | Dasar-Dasar | 9 | ✅ Tersedia |
+| 2 | Percabangan | 4 | ✅ Tersedia |
+| 3 | Perulangan | 6 | ✅ Tersedia |
+| 4 | Fungsi | 6 | ✅ Tersedia |
+| 5 | **Ownership & Borrowing** | 7 | ✅ Tersedia |
+| 6 | Struktur Data (Vector, String, HashMap) | 6 | ✅ Tersedia |
+| 7 | Struct, Enum & Trait | 8 | ✅ Tersedia |
+| 8 | **Error Handling (Option & Result)** | 6 | ✅ Tersedia |
+| 9 | Concurrency (Thread, Arc, Mutex, Channel) | 5 | ✅ Tersedia |
+| 10 | Practical Rust (Modules, Testing, Iterator) | 4 | ✅ Tersedia |
 
-**64 lesson terdaftar**, akan tersedia lengkap dalam Bahasa Indonesia dan Inggris · 1 proyek mini per unit · total estimasi ~101 jam belajar.
+**64 lesson tersedia**, lengkap dalam Bahasa Indonesia dan Inggris (kode & string di setiap contoh juga dilokalisasi penuh untuk versi Inggris) · 1 proyek mini per unit · total estimasi ~101 jam belajar. Setiap snippet kode dan `expectedOutput` di seluruh lesson diverifikasi run aktual ke Judge0 (bukan ditebak).
 
 Unit 5 (Ownership & Borrowing) dan Unit 8 (Error Handling) tidak ada di kurikulum keluarga situs C++/Python/SQL/Go — ditambahkan khusus karena model kepemilikan memori dan `Result`/`Option` adalah identitas inti Rust yang tidak punya padanan langsung di bahasa lain dalam keluarga ini.
 
