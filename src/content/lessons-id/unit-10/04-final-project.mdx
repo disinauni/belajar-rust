@@ -1,0 +1,228 @@
+---
+title: "Final Project"
+unit: 10
+lesson: 4
+description: "Capstone project: Sistem Inventaris Toko yang menggabungkan struct, enum, ownership, Vector, Option/Result, dan iterator"
+objectives:
+  - "Merancang program Rust yang menggabungkan struct, enum, dan method"
+  - "Menerapkan ownership/borrowing yang benar di project berskala lebih besar"
+  - "Menggunakan Result dan Option untuk menangani kegagalan secara idiomatik"
+estimatedTime: 120
+prerequisites: ["unit-10/03-iterator-lanjut"]
+difficulty: "beginner"
+tags: ["project", "final-project", "struct", "enum", "result", "option"]
+isProject: true
+---
+
+# Final Project: Sistem Inventaris Toko
+
+Ini dia — project terakhir kurikulum ini. Saatnya menggabungkan hampir semua yang sudah kamu pelajari sejak `println!("Hello, World!")` di Unit 1: **struct**, **enum**, **ownership & borrowing**, **Vector**, **Option/Result**, dan **iterator** — semuanya dalam satu program: **sistem inventaris toko sederhana**.
+
+## Spesifikasi
+
+Kita akan membangun sistem yang bisa:
+
+1. Menyimpan daftar **barang** (nama, harga, stok) di sebuah toko.
+2. **Menjual** sejumlah unit dari sebuah barang — mengurangi stoknya, dengan penanganan tiga kemungkinan hasil: berhasil, stok tidak cukup, atau barangnya tidak ada.
+3. Menghitung **total nilai inventaris** (harga × stok, dijumlahkan semua barang) memakai iterator.
+
+## Rancangan: Struct & Enum
+
+```rust
+#[derive(Debug, Clone)]
+struct Barang {
+    nama: String,
+    harga: f64,
+    stok: u32,
+}
+
+enum HasilTransaksi {
+    Berhasil { sisa_stok: u32 },
+    StokTidakCukup,
+}
+
+struct Inventaris {
+    barang: Vec<Barang>,
+}
+```
+
+**`Barang`** — struct data sederhana (Unit 7), menyimpan `nama` (`String`, artinya struct ini **memiliki** teksnya sendiri — ingat Unit 5), `harga`, dan `stok`.
+
+**`HasilTransaksi`** — enum (Unit 7) dengan dua varian, salah satunya (`Berhasil`) membawa data (`sisa_stok`) — pola yang sama seperti `Option`/`Result` yang sudah kamu pakai penuh di Unit 8.
+
+**`Inventaris`** — struct "wrapper" yang **memiliki** (`Vec<Barang>`) koleksi semua barang di toko.
+
+## Implementasi Method
+
+```rust
+impl Inventaris {
+    fn new() -> Self {
+        Inventaris { barang: Vec::new() }
+    }
+
+    fn tambah_barang(&mut self, nama: &str, harga: f64, stok: u32) {
+        self.barang.push(Barang { nama: nama.to_string(), harga, stok });
+    }
+
+    fn jual(&mut self, nama: &str, jumlah: u32) -> Result<HasilTransaksi, String> {
+        let barang = self.barang.iter_mut().find(|b| b.nama == nama)
+            .ok_or_else(|| format!("Barang '{}' tidak ditemukan", nama))?;
+        if barang.stok < jumlah {
+            return Ok(HasilTransaksi::StokTidakCukup);
+        }
+        barang.stok -= jumlah;
+        Ok(HasilTransaksi::Berhasil { sisa_stok: barang.stok })
+    }
+
+    fn total_nilai_inventaris(&self) -> f64 {
+        self.barang.iter().map(|b| b.harga * b.stok as f64).sum()
+    }
+}
+```
+
+**`fn tambah_barang(&mut self, ...)`** — `&mut self` (Unit 5 & 7) karena method ini mengubah `self.barang` (menambah elemen baru lewat `.push()`).
+
+**`self.barang.iter_mut().find(...)`** — `.iter_mut()` (bukan `.iter()`) karena kita butuh **mutable reference** ke barang yang ditemukan, supaya bisa mengubah `stok`-nya di baris berikutnya. `.find()` (dari keluarga iterator, seperti `.filter()`/`.map()`) mengembalikan `Option<&mut Barang>` — `Some` kalau ketemu, `None` kalau tidak ada barang dengan nama itu.
+
+**`.ok_or_else(|| format!(...))?`** — mengubah `Option<&mut Barang>` menjadi `Result<&mut Barang, String>` (`Some` → `Ok`, `None` → `Err` dengan pesan dari closure), lalu operator `?` (Unit 8) langsung `return Err(...)` dari fungsi `jual` kalau barangnya memang tidak ditemukan — persis pola yang kamu pelajari di Unit 8, sekarang dipakai untuk menjembatani `Option` (hasil pencarian) ke `Result` (tipe return fungsi ini).
+
+**`if barang.stok < jumlah { return Ok(HasilTransaksi::StokTidakCukup); }`** — ini **bukan error** (fungsinya tetap `Ok`), tapi hasil valid yang menandakan "transaksi tidak bisa dilanjutkan karena stok kurang" — beda dari "barang tidak ditemukan" (yang memang error, `Err`). Membedakan "hasil valid tapi tidak sukses" dari "error sungguhan" seperti ini adalah pola umum di kode Rust idiomatik.
+
+**`total_nilai_inventaris`** — memakai `.iter().map(...).sum()` (Unit 6 & 10) untuk menghitung total nilai semua barang dalam satu ekspresi ringkas, alih-alih loop manual dengan variabel akumulator.
+
+## Kode Lengkap & Contoh Pemakaian
+
+```rust
+fn main() {
+    let mut toko = Inventaris::new();
+    toko.tambah_barang("Pensil", 2000.0, 50);
+    toko.tambah_barang("Buku Tulis", 5000.0, 30);
+    toko.tambah_barang("Penghapus", 1500.0, 20);
+
+    match toko.jual("Pensil", 10) {
+        Ok(HasilTransaksi::Berhasil { sisa_stok }) => println!("Terjual! Sisa stok Pensil: {}", sisa_stok),
+        Ok(HasilTransaksi::StokTidakCukup) => println!("Stok tidak cukup"),
+        Err(e) => println!("Error: {}", e),
+    }
+
+    match toko.jual("Pensil", 1000) {
+        Ok(HasilTransaksi::Berhasil { sisa_stok }) => println!("Terjual! Sisa stok Pensil: {}", sisa_stok),
+        Ok(HasilTransaksi::StokTidakCukup) => println!("Stok tidak cukup"),
+        Err(e) => println!("Error: {}", e),
+    }
+
+    match toko.jual("Penggaris", 5) {
+        Ok(HasilTransaksi::Berhasil { sisa_stok }) => println!("Terjual! Sisa stok: {}", sisa_stok),
+        Ok(HasilTransaksi::StokTidakCukup) => println!("Stok tidak cukup"),
+        Err(e) => println!("Error: {}", e),
+    }
+
+    println!("Total nilai inventaris: {}", toko.total_nilai_inventaris());
+}
+```
+
+```
+Terjual! Sisa stok Pensil: 40
+Stok tidak cukup
+Error: Barang 'Penggaris' tidak ditemukan
+Total nilai inventaris: 260000
+```
+
+Perhatikan tiga skenario `jual()` yang berbeda: (1) transaksi normal yang berhasil, (2) mencoba menjual lebih banyak dari stok yang ada (`StokTidakCukup`, bukan error), dan (3) mencoba menjual barang yang memang tidak terdaftar (`Err`, benar-benar error). Ketiganya ditangani lewat satu `match` yang sama, mendemonstrasikan kenapa membedakan `Result` (bisa gagal) dan enum kustom di dalamnya (`Berhasil`/`StokTidakCukup`, dua kemungkinan hasil yang **valid**) adalah pola yang berguna.
+
+## Latihan: Kembangkan Sendiri
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u10l4-final"
+  title="Sistem Inventaris Toko"
+  description="Kode lengkap di atas sudah bisa dijalankan langsung. Coba jalankan dulu untuk memastikan hasilnya sesuai, lalu kembangkan sendiri: tambahkan method baru, misalnya cari(&self, nama: &str) -> Option<&Barang> untuk mencari sebuah barang tanpa mengubahnya, atau barang_stok_rendah(&self, batas: u32) -> Vec<&Barang> yang memakai iterator untuk mengembalikan semua barang dengan stok di bawah batas tertentu."
+  type="free-code"
+  starterCode={`#[derive(Debug, Clone)]
+struct Barang {
+    nama: String,
+    harga: f64,
+    stok: u32,
+}
+
+enum HasilTransaksi {
+    Berhasil { sisa_stok: u32 },
+    StokTidakCukup,
+}
+
+struct Inventaris {
+    barang: Vec<Barang>,
+}
+
+impl Inventaris {
+    fn new() -> Self {
+        Inventaris { barang: Vec::new() }
+    }
+
+    fn tambah_barang(&mut self, nama: &str, harga: f64, stok: u32) {
+        self.barang.push(Barang { nama: nama.to_string(), harga, stok });
+    }
+
+    fn jual(&mut self, nama: &str, jumlah: u32) -> Result<HasilTransaksi, String> {
+        let barang = self.barang.iter_mut().find(|b| b.nama == nama)
+            .ok_or_else(|| format!("Barang '{}' tidak ditemukan", nama))?;
+        if barang.stok < jumlah {
+            return Ok(HasilTransaksi::StokTidakCukup);
+        }
+        barang.stok -= jumlah;
+        Ok(HasilTransaksi::Berhasil { sisa_stok: barang.stok })
+    }
+
+    fn total_nilai_inventaris(&self) -> f64 {
+        self.barang.iter().map(|b| b.harga * b.stok as f64).sum()
+    }
+
+    // TODO: tambahkan method cari() atau barang_stok_rendah() di sini
+}
+
+fn main() {
+    let mut toko = Inventaris::new();
+    toko.tambah_barang("Pensil", 2000.0, 50);
+    toko.tambah_barang("Buku Tulis", 5000.0, 30);
+    toko.tambah_barang("Penghapus", 1500.0, 20);
+
+    match toko.jual("Pensil", 10) {
+        Ok(HasilTransaksi::Berhasil { sisa_stok }) => println!("Terjual! Sisa stok Pensil: {}", sisa_stok),
+        Ok(HasilTransaksi::StokTidakCukup) => println!("Stok tidak cukup"),
+        Err(e) => println!("Error: {}", e),
+    }
+
+    println!("Total nilai inventaris: {}", toko.total_nilai_inventaris());
+}`}
+  lang="id"
+/>
+
+## Refleksi: Perjalanan yang Sudah Kamu Tempuh
+
+Coba bandingkan program di atas dengan `println!("Hello, World!")` di Unit 1, lesson pertama kurikulum ini. Program di atas memakai:
+
+| Konsep | Dari Unit |
+|---|---|
+| `struct`, `impl`, method `&self`/`&mut self` | Unit 7 |
+| `enum` dengan data (`HasilTransaksi::Berhasil { sisa_stok }`) | Unit 7 |
+| Ownership: `Barang` memiliki `String`-nya sendiri | Unit 5 |
+| `Vec<Barang>`, `.iter()`, `.iter_mut()` | Unit 6 |
+| `Option`, `Result`, `.ok_or_else()`, operator `?` | Unit 8 |
+| `match` menangani banyak kemungkinan hasil | Unit 2 & 7 |
+| `.map().sum()` untuk menghitung total | Unit 6 & 10 |
+
+Tidak ada satupun dari konsep-konsep ini yang berdiri sendiri — ownership dari Unit 5 memastikan `Inventaris` benar-benar "memiliki" daftar barangnya tanpa ambiguitas siapa yang bertanggung jawab membersihkannya; borrowing (`&self`/`&mut self`) memastikan method-method di atas tidak saling bertabrakan mengubah data yang sama; `Result`/`Option` memaksa setiap kemungkinan kegagalan **ditangani secara eksplisit**, dideteksi compiler sebelum program pernah dijalankan.
+
+## Selamat!
+
+Kamu baru saja menyelesaikan **seluruh kurikulum Belajar Rust** — 11 unit, dari `println!("Hello, World!")` sampai sistem inventaris dengan ownership, error handling, dan (di Unit 9) concurrency yang aman secara compile-time. Ini bukan pencapaian kecil — Rust dikenal sebagai salah satu bahasa dengan kurva belajar paling menantang, justru karena compiler-nya menolak membiarkan kamu menulis kode yang punya kelas-kelas bug tertentu (data race, dangling pointer, null pointer exception) yang di bahasa lain baru ketahuan saat runtime, kadang di production.
+
+Beberapa langkah lanjutan yang bisa kamu coba:
+
+- **Install Rust sungguhan** di komputermu (`rustup`, lihat Unit 0) dan coba `cargo new` project pertamamu di luar playground ini — rasakan alur kerja `cargo build`/`cargo run`/`cargo test` yang sesungguhnya.
+- **Baca dokumentasi resmi Rust** — [The Rust Programming Language](https://doc.rust-lang.org/book/) (sering disebut "the Book") adalah sumber referensi resmi yang jauh lebih mendalam dari kurikulum pengantar ini, gratis dan bisa dibaca online.
+- **Jelajahi crates.io** — coba pakai crate pihak ketiga di project `cargo` lokalmu, misalnya `rand` untuk randomness sungguhan yang tidak bisa kamu coba di playground ini.
+- **Bangun sesuatu yang kamu pedulikan** — command-line tool kecil, web server sederhana (dengan framework seperti Actix atau Axum), atau program apapun yang menyelesaikan masalah nyata buatmu sendiri. Cara terbaik menguasai Rust lebih dalam adalah dengan terus menulis kode Rust.
+
+Terima kasih sudah belajar sampai akhir. Selamat ngoding!

@@ -1,0 +1,158 @@
+---
+title: "Advanced Iterators"
+unit: 10
+lesson: 3
+description: "Continuing from Unit 6's iterators with .fold(), .sum(), .count(), .enumerate(), and longer method chains"
+objectives:
+  - "Use .fold() to accumulate a value from an iterator"
+  - "Use .sum() and .count() as common shorthands"
+  - "Combine .filter(), .map(), and other methods in one longer chain"
+estimatedTime: 35
+prerequisites: ["unit-10/02-testing-cargo-test"]
+difficulty: "beginner"
+tags: ["iterator", "fold", "sum", "count", "enumerate"]
+---
+
+# Advanced Iterators
+
+Recall from Unit 6: `.iter()`, `.filter()`, `.map()`, and `.collect()` are the fundamentals of working with iterators in Rust. This lesson continues with a few more methods that show up often in idiomatic Rust code.
+
+## Accumulating a Value with `.fold()`
+
+```rust
+fn main() {
+    let numbers = vec![1, 2, 3, 4, 5];
+    let total = numbers.iter().fold(0, |accumulator, n| accumulator + n);
+    println!("Total: {}", total);
+}
+```
+
+```
+Total: 15
+```
+
+`.fold(starting_value, |accumulator, element| ...)` processes each element while carrying an "accumulator" along — similar to a manual loop with a running total variable, but as a single expression. The first parameter (`0`) is the accumulator's starting value; the closure is called for each element, returning the updated accumulator.
+
+:::tip
+`.fold()` is the most flexible iterator method — `.sum()`, `.count()`, even `.map()`/`.filter()` can conceptually be "rebuilt" from `.fold()`. But for common cases, it's better to use the specific method (`.sum()`, `.count()`) since it's more concise and directly states its intent.
+:::
+
+## Common Shorthands: `.sum()` and `.count()`
+
+```rust
+fn main() {
+    let scores = vec![80, 90, 70, 60, 100];
+    let passing_count = scores.iter().filter(|&&n| n >= 75).count();
+    let total: i32 = scores.iter().sum();
+    println!("Passing: {}", passing_count);
+    println!("Total: {}", total);
+}
+```
+
+```
+Passing: 3
+Total: 400
+```
+
+**`.count()`** — counts how many elements remain in the iterator (here, after `.filter()` narrows it down to scores `>= 75`).
+
+**`.sum()`** — adds up every element. It needs a type annotation (`let total: i32 = ...`) to tell Rust what type the sum should be — for the same reason `.collect()` needed a type annotation in Unit 6.
+
+## `.enumerate()`: Elements Paired with Their Index
+
+```rust
+fn main() {
+    let fruits = vec!["apple", "orange", "mango"];
+    for (i, name) in fruits.iter().enumerate() {
+        println!("{}: {}", i, name);
+    }
+}
+```
+
+```
+0: apple
+1: orange
+2: mango
+```
+
+`.enumerate()` turns a regular iterator into an iterator of `(index, element)` pairs — useful any time you need to know an element's position, not just its value (you already used this once in the Worker Pool project in Unit 9, to give each parallel task an ID).
+
+## Longer Chains
+
+These methods can be chained freely, just like `.filter().map().collect()` in Unit 6:
+
+```rust
+fn main() {
+    let numbers = vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    let result: Vec<i32> = numbers.iter().filter(|&&n| n % 2 == 0).map(|&n| n * n).collect();
+    println!("{:?}", result);
+}
+```
+
+```
+[4, 16, 36, 64, 100]
+```
+
+This chain reads like a sentence: "from `numbers`, **keep** the even ones, **square** each one, **collect** them into a new Vector." This declarative style is very characteristic of Rust — you state **what** you want, rather than writing out a manual loop with every **how** step spelled out.
+
+## Common Mistakes
+
+1. **Forgetting a type annotation for `.sum()`:** Just like `.collect()`, `.sum()` can produce various numeric types (`i32`, `f64`, `u32`, etc.) — without a type annotation somewhere, the compiler doesn't know which type you want.
+
+2. **Assuming `.fold()` changes the original Vector:** Like `.map()`/`.filter()`, `.fold()` doesn't change `numbers` — it only reads (borrows via `.iter()`) and produces one final value.
+
+## Practice
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u10l3-ex1"
+  title="Sum with fold"
+  description="Complete the code so fold sums every element, printing `Total: 15`."
+  type="code-output"
+  expectedOutput="Total: 15"
+  starterCode={`fn main() {
+    let numbers = vec![1, 2, 3, 4, 5];
+    let total = numbers.iter().fold(0, |accumulator, n| accumulator + n);
+    println!("Total: {}", total);
+}`}
+  hints={["This code is actually already correct — try running it first.", "fold(0, ...) starts from an accumulator of 0, then adds each element."]}
+  explanation="fold(0, |accumulator, n| accumulator + n) starts from 0 and adds each element of numbers one by one, producing a total of 15."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u10l3-ex2"
+  title=".sum() vs .count()"
+  description="What's the main difference between .sum() and .count() when called on a numeric iterator?"
+  type="multiple-choice"
+  options={[".sum() adds up the values of every element; .count() counts how many elements there are", "Both do exactly the same thing", ".count() adds up values; .sum() counts elements", ".sum() can only be used on Strings, not numbers"]}
+  correctIndex={0}
+  hints={["Look at the method names: sum = total of values, count = number of elements.", "In the example code, passing_count uses .count() and total uses .sum() for different purposes."]}
+  explanation=".sum() adds up the VALUES of every element in the iterator into one total number. .count() counts HOW MANY elements remain in the iterator, regardless of their values — a great pairing with .filter() to count 'how many elements meet a condition'."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u10l3-ex3"
+  title="Complete enumerate"
+  description="Complete the code so it prints each fruit's index alongside its name."
+  type="fill-blank"
+  template="for (i, name) in fruits.iter().{{BLANK}}() {"
+  blanks={["enumerate"]}
+  hints={["This method turns a regular iterator into (index, element) pairs."]}
+  explanation="fruits.iter().enumerate() produces (index, element) pairs for each item, which can then be destructured into (i, name) inside the for loop."
+  lang="en"
+/>
+
+## Summary
+
+| Method | Purpose |
+|---|---|
+| `.fold(start, \|acc, x\| ...)` | Flexibly accumulate a value |
+| `.sum()` | Add up every element (needs a type annotation) |
+| `.count()` | Count the number of elements (often paired with `.filter()`) |
+| `.enumerate()` | Get `(index, element)` pairs |
+| Long chains | `.iter().filter(...).map(...).collect()` and other combinations |
+
+The final lesson of this curriculum is the **Final Project** — combining structs, enums, ownership, Vectors, Option/Result, and iterators you've learned across all 10 units into one complete program.

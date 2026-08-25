@@ -1,0 +1,192 @@
+---
+title: "Modules & Crates"
+unit: 10
+lesson: 1
+description: "Mengorganisasi kode besar dengan module, kontrol visibilitas dengan pub, dan mengenal crate sebagai unit kompilasi Rust"
+objectives:
+  - "Membuat module dengan mod dan memanggil isinya lewat path ::"
+  - "Memahami kenapa pub diperlukan untuk mengekspos item ke luar module"
+  - "Mengenal crate sebagai satuan kompilasi dan dependency di Rust"
+estimatedTime: 30
+prerequisites: ["unit-9/05-project-worker-pool"]
+difficulty: "beginner"
+tags: ["module", "mod", "pub", "crate", "use"]
+---
+
+# Modules & Crates
+
+Program-program yang sudah kamu tulis sejauh ini masih muat dalam satu file kecil. Tapi project Rust sungguhan bisa punya ribuan baris kode — kalau semuanya ditulis datar dalam satu `main()` raksasa, kode itu akan sangat sulit dibaca dan dirawat. Rust punya sistem **module** untuk mengorganisasi kode jadi bagian-bagian yang rapi.
+
+## Membuat Module dengan `mod`
+
+```rust
+mod matematika {
+    pub fn tambah(a: i32, b: i32) -> i32 {
+        a + b
+    }
+
+    pub fn kurang(a: i32, b: i32) -> i32 {
+        a - b
+    }
+}
+
+fn main() {
+    let hasil = matematika::tambah(2, 3);
+    println!("Hasil: {}", hasil);
+    println!("Kurang: {}", matematika::kurang(10, 4));
+}
+```
+
+```
+Hasil: 5
+Kurang: 6
+```
+
+## Bedah Kode
+
+**`mod matematika { ... }`** — mendefinisikan sebuah module bernama `matematika`, semacam "namespace" yang mengelompokkan fungsi-fungsi terkait supaya tidak bercampur dengan kode lain.
+
+**`pub fn tambah(...)`** — keyword `pub` (*public*) di depan `fn` membuat fungsi ini bisa dipanggil dari **luar** module `matematika`. Tanpa `pub`, fungsi itu hanya bisa dipanggil dari dalam module itu sendiri.
+
+**`matematika::tambah(2, 3)`** — untuk memanggil item di dalam module dari luar, gunakan **path** dengan tanda `::` (mirip cara kamu memanggil `String::from` atau `Vec::new` — keduanya sebenarnya juga dipanggil lewat path module dari pustaka standar Rust).
+
+## Kenapa `pub` Penting: Default-nya Private
+
+Coba hapus kata `pub` dari `tambah`:
+
+```rust
+mod matematika {
+    fn tambah(a: i32, b: i32) -> i32 {
+        a + b
+    }
+}
+
+fn main() {
+    let hasil = matematika::tambah(2, 3);
+    println!("Hasil: {}", hasil);
+}
+```
+
+Kode ini **gagal compile**:
+
+```
+error[E0603]: function `tambah` is private
+ --> main.rs:8:29
+  |
+8 |     let hasil = matematika::tambah(2, 3);
+  |                             ^^^^^^ private function
+  |
+note: the function `tambah` is defined here
+ --> main.rs:2:5
+  |
+2 |     fn tambah(a: i32, b: i32) -> i32 {
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+```
+
+:::note
+Ini konsisten dengan filosofi Rust yang sudah kamu kenal dari `let` (immutable secara default) dan referensi (immutable secara default): item di dalam module **private secara default**, kamu harus eksplisit menandai `pub` kalau memang ingin item itu bisa dipakai dari luar. Ini membantu menyembunyikan detail implementasi (fungsi-fungsi "pembantu" internal) dan hanya mengekspos API yang memang dimaksudkan untuk dipakai orang lain.
+:::
+
+## Mempersingkat Path dengan `use`
+
+Kalau kamu memanggil `matematika::tambah` berkali-kali, menulis path lengkapnya terus-menerus jadi melelahkan. `use` membawa sebuah item ke scope saat ini supaya bisa dipanggil langsung:
+
+```rust
+mod matematika {
+    pub fn tambah(a: i32, b: i32) -> i32 {
+        a + b
+    }
+}
+
+use matematika::tambah;
+
+fn main() {
+    println!("Hasil: {}", tambah(2, 3));
+}
+```
+
+```
+Hasil: 5
+```
+
+Sekarang `tambah(2, 3)` bisa dipanggil langsung tanpa prefix `matematika::` — persis seperti kenapa kamu bisa menulis `HashMap::new()` di Unit 6 setelah menulis `use std::collections::HashMap;` di bagian atas file.
+
+## Crate: Satuan Kompilasi Rust
+
+Satu module mengelompokkan kode **di dalam** satu project. Satu tingkat lebih besar lagi, satu project Rust yang lengkap disebut **crate** — inilah satuan kompilasi dan distribusi kode di Rust. Ada dua jenis crate:
+
+- **Binary crate** — menghasilkan program yang bisa dijalankan (punya fungsi `main()`), seperti semua program yang sudah kamu tulis di kurikulum ini.
+- **Library crate** — menghasilkan kode yang dipakai project lain, tidak punya `main()` sendiri.
+
+Kalau kamu install Rust di komputer sendiri (lihat Unit 0), setiap project yang dibuat dengan `cargo new` adalah satu crate, dan file `Cargo.toml` di dalamnya mendaftarkan crate-crate lain (disebut **dependency**) yang mau dipakai — misalnya crate `rand` untuk angka acak sungguhan, yang beberapa kali disebut sebagai keterbatasan playground di kurikulum ini karena situs ini menjalankan kode lewat kompilasi satu file saja, tanpa `Cargo.toml`.
+
+:::tip
+Kalau kamu penasaran mengeksplor crate-crate populer yang dibuat komunitas Rust, situs [crates.io](https://crates.io) adalah registry resmi tempat crate-crate itu dipublikasikan — mirip npm untuk JavaScript atau PyPI untuk Python.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa `pub` pada item yang perlu diakses dari luar module:** Error `is private` adalah salah satu error paling umum saat mulai memakai module. Solusinya cek dulu: apakah fungsi/struct/enum ini memang perlu dipanggil dari luar modulenya? Kalau ya, tambahkan `pub`.
+
+2. **Mengira `mod` selalu berarti file terpisah:** Di kurikulum ini, module ditulis langsung di satu file (`mod nama { ... }`) supaya bisa dijalankan di playground. Di project Rust sungguhan dengan `cargo`, module besar biasanya dipecah ke file terpisah (`src/matematika.rs` misalnya) — tapi konsep `pub`/path `::`-nya tetap sama persis.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u10l1-ex1"
+  title="Perbaiki Visibilitas Module"
+  description="Kode berikut gagal compile karena fungsi kali tidak bisa diakses dari luar module. Tambahkan pub agar program mencetak `Hasil: 15`."
+  type="code-output"
+  expectedOutput="Hasil: 15"
+  starterCode={`mod matematika {
+    fn kali(a: i32, b: i32) -> i32 {
+        a * b
+    }
+}
+
+fn main() {
+    let hasil = matematika::kali(3, 5);
+    println!("Hasil: {}", hasil);
+}`}
+  hints={["Item di dalam module private secara default.", "Tambahkan kata pub sebelum fn kali."]}
+  explanation="pub fn kali(...) membuat fungsi kali bisa diakses dari luar module matematika lewat path matematika::kali(...)."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u10l1-ex2"
+  title="Kenapa Module Default-nya Private?"
+  description="Apa alasan utama Rust membuat item di dalam module private secara default?"
+  type="multiple-choice"
+  options={["Supaya programmer bisa eksplisit memilih API mana yang memang dimaksudkan dipakai dari luar, menyembunyikan detail implementasi internal", "Karena Rust tidak mendukung fungsi publik sama sekali", "Supaya program berjalan lebih cepat saat runtime", "Karena itu satu-satunya cara agar kode bisa di-compile"]}
+  correctIndex={0}
+  hints={["Ini konsisten dengan filosofi 'immutable/private by default' yang sudah kamu lihat di let dan referensi.", "Pikirkan tentang fungsi-fungsi pembantu internal yang tidak seharusnya dipanggil dari luar."]}
+  explanation="Private by default membantu programmer menyembunyikan detail implementasi (fungsi pembantu internal) dan hanya mengekspos (lewat pub) API yang memang dimaksudkan untuk dipakai kode lain — ini murni soal desain API yang rapi, bukan soal performa atau keterbatasan compiler."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u10l1-ex3"
+  title="Lengkapi Path Module"
+  description="Lengkapi pemanggilan fungsi tambah yang berada di dalam module matematika."
+  type="fill-blank"
+  template="matematika{{BLANK}}tambah(2, 3)"
+  blanks={["::"]}
+  hints={["Path ke item di dalam module dipisahkan dengan tanda titik dua ganda."]}
+  explanation="matematika::tambah(2, 3) memanggil fungsi tambah yang berada di dalam module matematika, menggunakan path :: sebagai pemisah."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Definisikan module | `mod nama { ... }` |
+| Ekspos item ke luar module | `pub fn ...` |
+| Panggil item di module | `nama_module::item` |
+| Bawa item ke scope saat ini | `use nama_module::item;` |
+| Satuan kompilasi/distribusi kode | crate (binary crate atau library crate) |
+
+Lesson berikutnya membahas **testing** — cara Rust memverifikasi kode kamu benar secara otomatis, termasuk satu keterbatasan penting playground situs ini yang perlu kamu ketahui.

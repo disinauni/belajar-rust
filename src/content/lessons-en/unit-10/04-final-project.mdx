@@ -1,0 +1,228 @@
+---
+title: "Final Project"
+unit: 10
+lesson: 4
+description: "Capstone project: a Store Inventory System combining structs, enums, ownership, Vectors, Option/Result, and iterators"
+objectives:
+  - "Design a Rust program combining structs, enums, and methods"
+  - "Apply correct ownership/borrowing in a larger-scale project"
+  - "Use Result and Option to handle failure idiomatically"
+estimatedTime: 120
+prerequisites: ["unit-10/03-iterator-lanjut"]
+difficulty: "beginner"
+tags: ["project", "final-project", "struct", "enum", "result", "option"]
+isProject: true
+---
+
+# Final Project: Store Inventory System
+
+Here it is — the final project of this curriculum. Time to combine almost everything you've learned since `println!("Hello, World!")` in Unit 1: **structs**, **enums**, **ownership & borrowing**, **Vectors**, **Option/Result**, and **iterators** — all in one program: a simple **store inventory system**.
+
+## Specification
+
+We'll build a system that can:
+
+1. Store a list of **items** (name, price, stock) for a store.
+2. **Sell** a quantity of an item — reducing its stock, handling three possible outcomes: success, insufficient stock, or the item doesn't exist.
+3. Calculate the **total inventory value** (price × stock, summed across all items) using an iterator.
+
+## Design: Struct & Enum
+
+```rust
+#[derive(Debug, Clone)]
+struct Item {
+    name: String,
+    price: f64,
+    stock: u32,
+}
+
+enum SaleResult {
+    Success { remaining_stock: u32 },
+    InsufficientStock,
+}
+
+struct Inventory {
+    items: Vec<Item>,
+}
+```
+
+**`Item`** — a plain data struct (Unit 7), storing `name` (a `String`, meaning this struct **owns** its own text — recall Unit 5), `price`, and `stock`.
+
+**`SaleResult`** — an enum (Unit 7) with two variants, one of which (`Success`) carries data (`remaining_stock`) — the same pattern as `Option`/`Result`, which you've already used extensively in Unit 8.
+
+**`Inventory`** — a "wrapper" struct that **owns** the (`Vec<Item>`) collection of every item in the store.
+
+## Implementing the Methods
+
+```rust
+impl Inventory {
+    fn new() -> Self {
+        Inventory { items: Vec::new() }
+    }
+
+    fn add_item(&mut self, name: &str, price: f64, stock: u32) {
+        self.items.push(Item { name: name.to_string(), price, stock });
+    }
+
+    fn sell(&mut self, name: &str, quantity: u32) -> Result<SaleResult, String> {
+        let item = self.items.iter_mut().find(|i| i.name == name)
+            .ok_or_else(|| format!("Item '{}' not found", name))?;
+        if item.stock < quantity {
+            return Ok(SaleResult::InsufficientStock);
+        }
+        item.stock -= quantity;
+        Ok(SaleResult::Success { remaining_stock: item.stock })
+    }
+
+    fn total_inventory_value(&self) -> f64 {
+        self.items.iter().map(|i| i.price * i.stock as f64).sum()
+    }
+}
+```
+
+**`fn add_item(&mut self, ...)`** — `&mut self` (Unit 5 & 7) because this method changes `self.items` (adding a new element via `.push()`).
+
+**`self.items.iter_mut().find(...)`** — `.iter_mut()` (not `.iter()`) because we need a **mutable reference** to the found item, so we can change its `stock` on the next line. `.find()` (from the iterator family, like `.filter()`/`.map()`) returns `Option<&mut Item>` — `Some` if found, `None` if no item with that name exists.
+
+**`.ok_or_else(|| format!(...))?`** — converts the `Option<&mut Item>` into a `Result<&mut Item, String>` (`Some` → `Ok`, `None` → `Err` with a message from the closure), then the `?` operator (Unit 8) immediately `return Err(...)`s from the `sell` function if the item truly wasn't found — exactly the pattern you learned in Unit 8, now used to bridge an `Option` (search result) into a `Result` (this function's return type).
+
+**`if item.stock < quantity { return Ok(SaleResult::InsufficientStock); }`** — this is **not an error** (the function still returns `Ok`), but a valid result signaling "the transaction can't proceed because stock is too low" — different from "item not found" (which is a genuine error, `Err`). Distinguishing "a valid but unsuccessful result" from "a genuine error" like this is a common pattern in idiomatic Rust code.
+
+**`total_inventory_value`** — uses `.iter().map(...).sum()` (Unit 6 & 10) to compute the total value of every item in one concise expression, instead of a manual loop with an accumulator variable.
+
+## Full Code & Usage Example
+
+```rust
+fn main() {
+    let mut store = Inventory::new();
+    store.add_item("Pencil", 2000.0, 50);
+    store.add_item("Notebook", 5000.0, 30);
+    store.add_item("Eraser", 1500.0, 20);
+
+    match store.sell("Pencil", 10) {
+        Ok(SaleResult::Success { remaining_stock }) => println!("Sold! Pencil stock remaining: {}", remaining_stock),
+        Ok(SaleResult::InsufficientStock) => println!("Insufficient stock"),
+        Err(e) => println!("Error: {}", e),
+    }
+
+    match store.sell("Pencil", 1000) {
+        Ok(SaleResult::Success { remaining_stock }) => println!("Sold! Pencil stock remaining: {}", remaining_stock),
+        Ok(SaleResult::InsufficientStock) => println!("Insufficient stock"),
+        Err(e) => println!("Error: {}", e),
+    }
+
+    match store.sell("Ruler", 5) {
+        Ok(SaleResult::Success { remaining_stock }) => println!("Sold! Stock remaining: {}", remaining_stock),
+        Ok(SaleResult::InsufficientStock) => println!("Insufficient stock"),
+        Err(e) => println!("Error: {}", e),
+    }
+
+    println!("Total inventory value: {}", store.total_inventory_value());
+}
+```
+
+```
+Sold! Pencil stock remaining: 40
+Insufficient stock
+Error: Item 'Ruler' not found
+Total inventory value: 260000
+```
+
+Notice the three different `sell()` scenarios: (1) a normal, successful transaction, (2) trying to sell more than the available stock (`InsufficientStock`, not an error), and (3) trying to sell an item that isn't registered at all (`Err`, a genuine error). All three are handled by the same `match`, demonstrating why distinguishing between `Result` (something that can fail) and a custom enum within it (`Success`/`InsufficientStock`, two **valid** possible outcomes) is such a useful pattern.
+
+## Practice: Extend It Yourself
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u10l4-final"
+  title="Store Inventory System"
+  description="The full code above already runs as-is. Try running it first to confirm the output matches, then extend it yourself: add a new method, for example find(&self, name: &str) -> Option<&Item> to look up an item without changing it, or low_stock_items(&self, threshold: u32) -> Vec<&Item> that uses an iterator to return every item with stock below a given threshold."
+  type="free-code"
+  starterCode={`#[derive(Debug, Clone)]
+struct Item {
+    name: String,
+    price: f64,
+    stock: u32,
+}
+
+enum SaleResult {
+    Success { remaining_stock: u32 },
+    InsufficientStock,
+}
+
+struct Inventory {
+    items: Vec<Item>,
+}
+
+impl Inventory {
+    fn new() -> Self {
+        Inventory { items: Vec::new() }
+    }
+
+    fn add_item(&mut self, name: &str, price: f64, stock: u32) {
+        self.items.push(Item { name: name.to_string(), price, stock });
+    }
+
+    fn sell(&mut self, name: &str, quantity: u32) -> Result<SaleResult, String> {
+        let item = self.items.iter_mut().find(|i| i.name == name)
+            .ok_or_else(|| format!("Item '{}' not found", name))?;
+        if item.stock < quantity {
+            return Ok(SaleResult::InsufficientStock);
+        }
+        item.stock -= quantity;
+        Ok(SaleResult::Success { remaining_stock: item.stock })
+    }
+
+    fn total_inventory_value(&self) -> f64 {
+        self.items.iter().map(|i| i.price * i.stock as f64).sum()
+    }
+
+    // TODO: add a find() or low_stock_items() method here
+}
+
+fn main() {
+    let mut store = Inventory::new();
+    store.add_item("Pencil", 2000.0, 50);
+    store.add_item("Notebook", 5000.0, 30);
+    store.add_item("Eraser", 1500.0, 20);
+
+    match store.sell("Pencil", 10) {
+        Ok(SaleResult::Success { remaining_stock }) => println!("Sold! Pencil stock remaining: {}", remaining_stock),
+        Ok(SaleResult::InsufficientStock) => println!("Insufficient stock"),
+        Err(e) => println!("Error: {}", e),
+    }
+
+    println!("Total inventory value: {}", store.total_inventory_value());
+}`}
+  lang="en"
+/>
+
+## Reflection: The Journey So Far
+
+Compare the program above with `println!("Hello, World!")` in Unit 1, the very first lesson of this curriculum. The program above uses:
+
+| Concept | From Unit |
+|---|---|
+| `struct`, `impl`, `&self`/`&mut self` methods | Unit 7 |
+| `enum` with data (`SaleResult::Success { remaining_stock }`) | Unit 7 |
+| Ownership: `Item` owns its own `String` | Unit 5 |
+| `Vec<Item>`, `.iter()`, `.iter_mut()` | Unit 6 |
+| `Option`, `Result`, `.ok_or_else()`, the `?` operator | Unit 8 |
+| `match` handling multiple possible outcomes | Unit 2 & 7 |
+| `.map().sum()` to compute a total | Unit 6 & 10 |
+
+None of these concepts stand alone — ownership from Unit 5 ensures `Inventory` truly "owns" its list of items with no ambiguity about who's responsible for cleaning it up; borrowing (`&self`/`&mut self`) ensures the methods above never collide while mutating the same data; `Result`/`Option` force every possible failure to be **explicitly handled**, caught by the compiler before the program is ever run.
+
+## Congratulations!
+
+You just finished the **entire Belajar Rust curriculum** — 11 units, from `println!("Hello, World!")` all the way to an inventory system with ownership, error handling, and (in Unit 9) compile-time-safe concurrency. This is no small achievement — Rust is known as one of the languages with the steepest learning curve, precisely because its compiler refuses to let you write code with certain classes of bugs (data races, dangling pointers, null pointer exceptions) that in other languages are only caught at runtime, sometimes in production.
+
+Some next steps you can try:
+
+- **Install real Rust** on your own machine (`rustup`, see Unit 0) and try `cargo new` for your first project outside this playground — feel the real `cargo build`/`cargo run`/`cargo test` workflow.
+- **Read the official Rust documentation** — [The Rust Programming Language](https://doc.rust-lang.org/book/) (often called "the Book") is the official reference, much deeper than this introductory curriculum, free and readable online.
+- **Explore crates.io** — try using a third-party crate in your own local `cargo` project, for example `rand` for genuine randomness, which you couldn't try in this playground.
+- **Build something you actually care about** — a small command-line tool, a simple web server (with a framework like Actix or Axum), or any program that solves a real problem of your own. The best way to master Rust further is to keep writing Rust code.
+
+Thank you for learning all the way to the end. Happy coding!

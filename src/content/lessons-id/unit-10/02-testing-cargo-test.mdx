@@ -1,0 +1,147 @@
+---
+title: "Testing dengan #[test]"
+unit: 10
+lesson: 2
+description: "Menulis test otomatis dengan #[test] dan assert!/assert_eq! untuk memverifikasi kode berjalan benar"
+objectives:
+  - "Memahami cara kerja #[test] dan assert!/assert_eq!/assert_ne!"
+  - "Menulis module tests dengan #[cfg(test)]"
+  - "Memahami keterbatasan menjalankan test di playground berbasis rustc single-file"
+estimatedTime: 30
+prerequisites: ["unit-10/01-modules-dan-crates"]
+difficulty: "beginner"
+tags: ["testing", "test", "assert", "cargo-test"]
+---
+
+# Testing dengan `#[test]`
+
+Sejauh ini kamu memverifikasi kode dengan cara menjalankannya dan membaca output secara manual. Untuk project yang lebih besar, cara ini tidak cukup — kamu butuh cara **otomatis** untuk memastikan kode tetap benar setiap kali diubah. Rust punya sistem testing bawaan untuk ini.
+
+:::warning
+Lesson ini punya satu keterbatasan teknis penting yang perlu kamu tahu **sebelum** membaca lebih jauh — lihat bagian "Keterbatasan Playground Ini" di bawah.
+:::
+
+## Menulis Test dengan `#[test]`
+
+```rust
+fn tambah(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_tambah_dua_positif() {
+        assert_eq!(tambah(2, 3), 5);
+    }
+
+    #[test]
+    fn test_tambah_dengan_nol() {
+        assert_eq!(tambah(5, 0), 5);
+    }
+}
+
+fn main() {
+    println!("Hasil tambah(2, 3) = {}", tambah(2, 3));
+}
+```
+
+## Bedah Kode
+
+**`#[cfg(test)]`** — sebuah *attribute* yang memberi tahu compiler "hanya compile module ini saat mode testing" (saat kamu menjalankan `cargo test`). Di luar mode testing (misalnya saat `cargo run` biasa), module `tests` ini sepenuhnya diabaikan, tidak masuk ke binary program final sama sekali.
+
+**`mod tests { ... }`** — module biasa (dari lesson sebelumnya), konvensinya diberi nama `tests`, dipakai untuk mengelompokkan semua fungsi test.
+
+**`use super::*;`** — membawa semua item **public** dari module induk (di sini, fungsi `tambah` di scope terluar) ke dalam module `tests`, supaya bisa dipanggil langsung tanpa path panjang.
+
+**`#[test]`** — attribute yang menandai sebuah fungsi sebagai test. Saat kamu menjalankan `cargo test`, Rust otomatis mencari **semua** fungsi bertanda `#[test]` di seluruh project dan menjalankannya satu per satu.
+
+**`assert_eq!(tambah(2, 3), 5);`** — macro yang memeriksa dua nilai **sama**. Kalau tidak sama, test dianggap **gagal** (fungsi test itu `panic!`, ditangkap oleh test runner, dilaporkan sebagai "FAILED"). Ada juga `assert!(kondisi)` untuk memeriksa sebuah kondisi bernilai `true`, dan `assert_ne!(a, b)` untuk memeriksa dua nilai **tidak sama**.
+
+## Keterbatasan Playground Ini
+
+Playground di situs ini menjalankan kode kamu dengan cara mengompilasi satu file lewat `rustc` secara langsung, lalu mengeksekusi hasilnya sebagai program biasa (memanggil `main()`) — **ini bukan `cargo test`**. Test runner sungguhan (yang mencari dan menjalankan semua fungsi `#[test]`) hanya aktif saat kamu memakai `cargo test` di komputer sendiri (lihat Unit 0 lesson Setup Lingkungan untuk cara install `cargo`).
+
+:::note
+Artinya: kode `#[test]` di atas **akan tetap berhasil di-compile** kalau kamu klik Run di playground ini (syntax-nya valid Rust), tapi fungsi-fungsi di dalam `mod tests` **tidak benar-benar dijalankan sebagai test** — program hanya menjalankan `main()` seperti biasa, mencetak `Hasil tambah(2, 3) = 5`. Untuk benar-benar melihat `test_tambah_dua_positif` dan `test_tambah_dengan_nol` dijalankan dan dilaporkan **PASS**/**FAIL** satu per satu, kamu perlu menjalankan `cargo test` di komputer sendiri.
+:::
+
+## Alternatif: Assert Manual di `main()`
+
+Karena `#[test]` tidak bisa didemonstrasikan hidup di playground ini, exercise di bawah memakai pola alternatif yang **tetap bisa dijalankan**: memanggil `assert_eq!` langsung di dalam `main()`. Ini bukan pengganti `cargo test` (test sungguhan jauh lebih baik untuk project besar — bisa jalankan ratusan test sekaligus, laporan rapi per test, dll.), tapi prinsip dasarnya sama: **kode yang salah akan `panic!` dan kamu langsung tahu ada yang tidak beres**.
+
+```rust
+fn tambah(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+fn main() {
+    assert_eq!(tambah(2, 3), 5);
+    assert_eq!(tambah(5, 0), 5);
+    assert_eq!(tambah(-1, 1), 0);
+    println!("Semua test lolos!");
+}
+```
+
+```
+Semua test lolos!
+```
+
+Kalau salah satu `assert_eq!` gagal (misalnya fungsi `tambah` punya bug dan mengembalikan nilai salah), program akan `panic!` di baris itu juga dan **tidak akan** mencetak "Semua test lolos!" — persis seperti bagaimana `cargo test` melaporkan test mana yang gagal.
+
+## Kesalahan Umum
+
+1. **Lupa `#[cfg(test)]` di atas `mod tests`:** Tanpa ini, module test tetap ikut ter-compile ke binary program biasa (bukan cuma saat testing) — boros, dan berpotensi menimbulkan warning "unused function" untuk fungsi-fungsi test yang memang tidak dipanggil dari `main()`.
+
+2. **Mengharapkan `#[test]` "langsung jalan" saat klik Run di playground manapun yang berbasis rustc single-file:** Seperti dijelaskan di atas, ini keterbatasan arsitektur (bukan bug) — testing sungguhan butuh `cargo test`.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u10l2-ex1"
+  title="Perbaiki Fungsi Sampai Semua Assert Lolos"
+  description="Fungsi tambah punya bug (memakai operator yang salah). Perbaiki agar semua assert_eq! lolos dan program mencetak `Semua test lolos!`."
+  type="code-output"
+  expectedOutput="Semua test lolos!"
+  starterCode={`fn tambah(a: i32, b: i32) -> i32 {
+    a - b
+}
+
+fn main() {
+    assert_eq!(tambah(2, 3), 5);
+    println!("Semua test lolos!");
+}`}
+  hints={["Bandingkan hasil yang diharapkan (5) dengan operator yang dipakai di dalam fungsi.", "Ganti a - b menjadi a + b."]}
+  explanation="Fungsi tambah seharusnya menjumlahkan (a + b), bukan mengurangi (a - b). Setelah diperbaiki, tambah(2, 3) menghasilkan 5, sesuai assert_eq!, sehingga program berhasil mencetak 'Semua test lolos!' tanpa panic."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u10l2-ex2"
+  title="Kenapa #[test] Tidak Jalan di Playground Ini?"
+  description="Kenapa fungsi bertanda #[test] tidak benar-benar dieksekusi sebagai test saat kode dijalankan di playground situs ini?"
+  type="multiple-choice"
+  options={["Playground ini mengompilasi & menjalankan kode langsung lewat rustc sebagai program biasa (memanggil main()), bukan lewat cargo test yang mencari dan menjalankan fungsi #[test]", "Rust sebenarnya tidak mendukung fitur testing bawaan", "Attribute #[test] hanya syntax dekoratif yang tidak punya arti apapun", "Fungsi #[test] hanya bisa dipakai di dalam struct, bukan module biasa"]}
+  correctIndex={0}
+  hints={["Ingat bagaimana kode di playground ini dieksekusi sejak Unit 0-1: kompilasi satu file, lalu jalankan main().", "cargo test adalah perintah terpisah yang khusus mencari dan menjalankan semua fungsi #[test]."]}
+  explanation="cargo test adalah test runner terpisah yang secara khusus mencari semua fungsi #[test] di seluruh project dan menjalankannya. Playground situs ini hanya melakukan rustc + jalankan main() seperti program biasa, sehingga fungsi #[test] tetap ter-compile (kalau syntax-nya valid) tapi tidak pernah benar-benar dipanggil/dijalankan sebagai test."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Tandai module test | `#[cfg(test)] mod tests { ... }` |
+| Bawa item dari module induk | `use super::*;` |
+| Tandai fungsi sebagai test | `#[test] fn nama_test() { ... }` |
+| Periksa dua nilai sama | `assert_eq!(a, b)` |
+| Periksa dua nilai tidak sama | `assert_ne!(a, b)` |
+| Periksa kondisi benar | `assert!(kondisi)` |
+| Jalankan semua test (di komputer sendiri) | `cargo test` |
+
+Lesson berikutnya kembali ke **iterator** — melanjutkan `.map()`/`.filter()`/`.collect()` dari Unit 6 dengan beberapa method tambahan yang sering dipakai di kode Rust idiomatik.

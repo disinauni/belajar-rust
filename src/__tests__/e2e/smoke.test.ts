@@ -2,10 +2,9 @@ import { test, expect } from '@playwright/test'
 
 // ── Smoke tests — verifikasi halaman utama bisa diakses dan render konten ──
 //
-// Konten lesson MDX unit-0 s.d. unit-3 sudah ditulis (isAvailable:true di
-// curriculum.ts) sehingga test yang butuh halaman lesson render sungguhan
-// sudah aktif. Unit-4 s.d. unit-10 masih isAvailable:false — konten menyusul
-// di sesi-sesi berikutnya.
+// Seluruh kurikulum (unit-0 s.d. unit-10, 64 lesson) sudah ditulis dan
+// isAvailable:true di curriculum.ts, sehingga semua test di bawah ini
+// bergantung pada konten lesson MDX sungguhan, bukan placeholder.
 
 test.describe('Home page', () => {
   test('loads and shows hero section', async ({ page }) => {
@@ -36,9 +35,9 @@ test.describe('Curriculum page', () => {
     await expect(unitCards).toHaveCount(11)
   })
 
-  test('units show "coming soon" state (no lesson content yet)', async ({ page }) => {
+  test('no unit shows "coming soon" state (full curriculum available)', async ({ page }) => {
     await page.goto('/id/curriculum')
-    await expect(page.getByText('Segera Hadir').first()).toBeVisible()
+    await expect(page.getByText('Segera Hadir')).toHaveCount(0)
   })
 })
 

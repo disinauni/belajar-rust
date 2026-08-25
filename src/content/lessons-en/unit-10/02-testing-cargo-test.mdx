@@ -1,0 +1,147 @@
+---
+title: "Testing with #[test]"
+unit: 10
+lesson: 2
+description: "Writing automated tests with #[test] and assert!/assert_eq! to verify your code works correctly"
+objectives:
+  - "Understand how #[test] and assert!/assert_eq!/assert_ne! work"
+  - "Write a tests module with #[cfg(test)]"
+  - "Understand the limits of running tests in a single-file rustc-based playground"
+estimatedTime: 30
+prerequisites: ["unit-10/01-modules-dan-crates"]
+difficulty: "beginner"
+tags: ["testing", "test", "assert", "cargo-test"]
+---
+
+# Testing with `#[test]`
+
+So far you've verified code by running it and manually reading the output. For larger projects, that's not enough — you need an **automated** way to make sure code stays correct every time it changes. Rust has a built-in testing system for exactly this.
+
+:::warning
+This lesson has one important technical limitation you should know **before** reading further — see the "This Playground's Limitation" section below.
+:::
+
+## Writing a Test with `#[test]`
+
+```rust
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_add_two_positives() {
+        assert_eq!(add(2, 3), 5);
+    }
+
+    #[test]
+    fn test_add_with_zero() {
+        assert_eq!(add(5, 0), 5);
+    }
+}
+
+fn main() {
+    println!("add(2, 3) result = {}", add(2, 3));
+}
+```
+
+## Breaking Down the Code
+
+**`#[cfg(test)]`** — an *attribute* that tells the compiler "only compile this module in test mode" (when you run `cargo test`). Outside test mode (e.g. a regular `cargo run`), this `tests` module is completely ignored — it doesn't end up in the final program binary at all.
+
+**`mod tests { ... }`** — a regular module (from the previous lesson), conventionally named `tests`, used to group all the test functions together.
+
+**`use super::*;`** — brings all **public** items from the parent module (here, the `add` function in the outer scope) into the `tests` module, so they can be called directly without a long path.
+
+**`#[test]`** — an attribute that marks a function as a test. When you run `cargo test`, Rust automatically finds **every** function tagged `#[test]` across the whole project and runs them one by one.
+
+**`assert_eq!(add(2, 3), 5);`** — a macro that checks two values are **equal**. If they aren't, the test is considered **failed** (the test function `panic!`s, which the test runner catches and reports as "FAILED"). There's also `assert!(condition)` to check a condition is `true`, and `assert_ne!(a, b)` to check two values are **not** equal.
+
+## This Playground's Limitation
+
+This site's playground runs your code by compiling a single file directly with `rustc`, then executing the resulting binary as a regular program (calling `main()`) — **this is not `cargo test`**. The real test runner (which finds and runs every `#[test]` function) is only active when you use `cargo test` on your own machine (see the Unit 0 Environment Setup lesson for how to install `cargo`).
+
+:::note
+That means: the `#[test]` code above **will still compile successfully** if you click Run in this playground (the syntax is valid Rust), but the functions inside `mod tests` **are not actually run as tests** — the program just runs `main()` as usual, printing `add(2, 3) result = 5`. To actually see `test_add_two_positives` and `test_add_with_zero` run and reported as **PASS**/**FAIL** individually, you need to run `cargo test` on your own machine.
+:::
+
+## An Alternative: Manual Asserts in `main()`
+
+Since `#[test]` can't be demonstrated live in this playground, the exercise below uses an alternative pattern that **actually runs**: calling `assert_eq!` directly inside `main()`. This isn't a replacement for `cargo test` (real tests are far better for large projects — running hundreds of tests at once, with clean per-test reports, and so on), but the core principle is the same: **broken code will `panic!`, and you find out immediately that something's wrong**.
+
+```rust
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+fn main() {
+    assert_eq!(add(2, 3), 5);
+    assert_eq!(add(5, 0), 5);
+    assert_eq!(add(-1, 1), 0);
+    println!("All tests passed!");
+}
+```
+
+```
+All tests passed!
+```
+
+If any `assert_eq!` fails (say, the `add` function has a bug and returns the wrong value), the program will `panic!` right at that line and **won't** print "All tests passed!" — exactly like how `cargo test` reports which test failed.
+
+## Common Mistakes
+
+1. **Forgetting `#[cfg(test)]` above `mod tests`:** Without it, the test module still gets compiled into the regular program binary (not just during testing) — wasteful, and it can trigger "unused function" warnings for test functions that are never called from `main()`.
+
+2. **Expecting `#[test]` to "just work" when clicking Run in any single-file rustc-based playground:** As explained above, this is an architectural limitation (not a bug) — real testing requires `cargo test`.
+
+## Practice
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u10l2-ex1"
+  title="Fix the Function Until All Asserts Pass"
+  description="The add function has a bug (it uses the wrong operator). Fix it so every assert_eq! passes and the program prints `All tests passed!`."
+  type="code-output"
+  expectedOutput="All tests passed!"
+  starterCode={`fn add(a: i32, b: i32) -> i32 {
+    a - b
+}
+
+fn main() {
+    assert_eq!(add(2, 3), 5);
+    println!("All tests passed!");
+}`}
+  hints={["Compare the expected result (5) with the operator used inside the function.", "Change a - b to a + b."]}
+  explanation="The add function should sum its arguments (a + b), not subtract them (a - b). Once fixed, add(2, 3) evaluates to 5, matching assert_eq!, so the program prints 'All tests passed!' without panicking."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u10l2-ex2"
+  title="Why Doesn't #[test] Run in This Playground?"
+  description="Why aren't functions tagged #[test] actually executed as tests when code runs in this site's playground?"
+  type="multiple-choice"
+  options={["This playground compiles and runs code directly with rustc as a regular program (calling main()), not through cargo test, which is what actually finds and runs #[test] functions", "Rust doesn't actually support a built-in testing feature", "The #[test] attribute is purely decorative syntax with no real meaning", "#[test] functions can only be used inside a struct, not a regular module"]}
+  correctIndex={0}
+  hints={["Recall how code has been executed in this playground since Unit 0-1: compile a single file, then run main().", "cargo test is a separate command that specifically finds and runs every #[test] function."]}
+  explanation="cargo test is a separate test runner that specifically searches for every #[test] function across the project and runs them. This site's playground only does rustc + run main() like a regular program, so #[test] functions still get compiled (if the syntax is valid) but are never actually invoked/run as tests."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Mark a test module | `#[cfg(test)] mod tests { ... }` |
+| Bring items from the parent module | `use super::*;` |
+| Mark a function as a test | `#[test] fn test_name() { ... }` |
+| Check two values are equal | `assert_eq!(a, b)` |
+| Check two values are not equal | `assert_ne!(a, b)` |
+| Check a condition is true | `assert!(condition)` |
+| Run all tests (on your own machine) | `cargo test` |
+
+The next lesson returns to **iterators** — continuing from `.map()`/`.filter()`/`.collect()` in Unit 6 with a few additional methods commonly used in idiomatic Rust code.

@@ -1,0 +1,158 @@
+---
+title: "Iterator Lanjut"
+unit: 10
+lesson: 3
+description: "Melanjutkan iterator dari Unit 6 dengan .fold(), .sum(), .count(), .enumerate(), dan rantai method yang lebih panjang"
+objectives:
+  - "Memakai .fold() untuk mengakumulasi nilai dari sebuah iterator"
+  - "Memakai .sum() dan .count() sebagai shorthand umum"
+  - "Menggabungkan .filter(), .map(), dan method lain dalam satu rantai panjang"
+estimatedTime: 35
+prerequisites: ["unit-10/02-testing-cargo-test"]
+difficulty: "beginner"
+tags: ["iterator", "fold", "sum", "count", "enumerate"]
+---
+
+# Iterator Lanjut
+
+Ingat dari Unit 6: `.iter()`, `.filter()`, `.map()`, dan `.collect()` adalah dasar bekerja dengan iterator di Rust. Lesson ini melanjutkan dengan beberapa method tambahan yang sering muncul di kode Rust idiomatik.
+
+## Mengakumulasi Nilai dengan `.fold()`
+
+```rust
+fn main() {
+    let angka = vec![1, 2, 3, 4, 5];
+    let total = angka.iter().fold(0, |akumulator, n| akumulator + n);
+    println!("Total: {}", total);
+}
+```
+
+```
+Total: 15
+```
+
+`.fold(nilai_awal, |akumulator, elemen| ...)` memproses tiap elemen sambil membawa sebuah "akumulator" — mirip cara kerja loop manual dengan variabel total yang terus ditambah, tapi dalam satu ekspresi. Parameter pertama (`0`) adalah nilai awal akumulator; closure-nya dipanggil untuk tiap elemen, mengembalikan akumulator yang sudah diperbarui.
+
+:::tip
+`.fold()` adalah method iterator paling fleksibel — `.sum()`, `.count()`, bahkan `.map()`/`.filter()` secara konsep bisa "dibangun ulang" dari `.fold()`. Tapi untuk kasus umum, lebih baik pakai method spesifik (`.sum()`, `.count()`) karena lebih ringkas dan langsung menyatakan maksudnya.
+:::
+
+## Shorthand Umum: `.sum()` dan `.count()`
+
+```rust
+fn main() {
+    let nilai = vec![80, 90, 70, 60, 100];
+    let jumlah_lulus = nilai.iter().filter(|&&n| n >= 75).count();
+    let total: i32 = nilai.iter().sum();
+    println!("Lulus: {}", jumlah_lulus);
+    println!("Total: {}", total);
+}
+```
+
+```
+Lulus: 3
+Total: 400
+```
+
+**`.count()`** — menghitung berapa banyak elemen yang tersisa di iterator (di sini, setelah `.filter()` menyaring nilai `>= 75`).
+
+**`.sum()`** — menjumlahkan semua elemen. Perlu anotasi tipe (`let total: i32 = ...`) untuk memberi tahu Rust hasil penjumlahannya bertipe apa — mirip alasan `.collect()` butuh anotasi tipe di Unit 6.
+
+## `.enumerate()`: Elemen Beserta Indeksnya
+
+```rust
+fn main() {
+    let buah = vec!["apel", "jeruk", "mangga"];
+    for (i, nama) in buah.iter().enumerate() {
+        println!("{}: {}", i, nama);
+    }
+}
+```
+
+```
+0: apel
+1: jeruk
+2: mangga
+```
+
+`.enumerate()` mengubah iterator biasa jadi iterator pasangan `(indeks, elemen)` — berguna kapan pun kamu butuh tahu posisi elemen, bukan cuma nilainya (kamu sudah memakai ini sekali di project Worker Pool Unit 9 untuk memberi ID ke tiap tugas paralel).
+
+## Rantai Lebih Panjang
+
+Method-method ini bisa dirangkai bebas, persis seperti `.filter().map().collect()` di Unit 6:
+
+```rust
+fn main() {
+    let angka = vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    let hasil: Vec<i32> = angka.iter().filter(|&&n| n % 2 == 0).map(|&n| n * n).collect();
+    println!("{:?}", hasil);
+}
+```
+
+```
+[4, 16, 36, 64, 100]
+```
+
+Rantai ini membaca seperti kalimat: "dari `angka`, **saring** yang genap, **kuadratkan** masing-masing, **kumpulkan** jadi Vector baru." Ini gaya deklaratif yang sangat khas Rust — kamu menyatakan **apa** yang diinginkan, bukan menulis langkah demi langkah loop manual **bagaimana** mencapainya.
+
+## Kesalahan Umum
+
+1. **Lupa anotasi tipe untuk `.sum()`:** Sama seperti `.collect()`, `.sum()` bisa menghasilkan berbagai tipe angka (`i32`, `f64`, `u32`, dst.) — tanpa anotasi tipe di suatu tempat, compiler tidak tahu tipe apa yang kamu inginkan.
+
+2. **Menganggap `.fold()` mengubah Vector aslinya:** Seperti `.map()`/`.filter()`, `.fold()` tidak mengubah `angka` — ia hanya membaca (meminjam lewat `.iter()`) dan menghasilkan satu nilai akhir.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u10l3-ex1"
+  title="Jumlahkan dengan fold"
+  description="Lengkapi kode agar fold menjumlahkan semua elemen, mencetak `Total: 15`."
+  type="code-output"
+  expectedOutput="Total: 15"
+  starterCode={`fn main() {
+    let angka = vec![1, 2, 3, 4, 5];
+    let total = angka.iter().fold(0, |akumulator, n| akumulator + n);
+    println!("Total: {}", total);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "fold(0, ...) mulai dari akumulator 0, lalu menambahkan tiap elemen."]}
+  explanation="fold(0, |akumulator, n| akumulator + n) memulai dari 0 dan menambahkan tiap elemen angka satu per satu, menghasilkan total 15."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u10l3-ex2"
+  title="Beda .sum() dan .count()"
+  description="Apa perbedaan utama antara .sum() dan .count() saat dipanggil di sebuah iterator angka?"
+  type="multiple-choice"
+  options={[".sum() menjumlahkan nilai semua elemen; .count() menghitung berapa banyak elemen yang ada", "Keduanya melakukan hal yang persis sama", ".count() menjumlahkan nilai; .sum() menghitung jumlah elemen", ".sum() hanya bisa dipakai untuk String, bukan angka"]}
+  correctIndex={0}
+  hints={["Perhatikan nama method-nya: sum = jumlah nilai, count = jumlah elemen.", "Di contoh kode, jumlah_lulus pakai .count() dan total pakai .sum() untuk tujuan yang berbeda."]}
+  explanation=".sum() menjumlahkan NILAI semua elemen iterator jadi satu angka total. .count() menghitung BERAPA BANYAK elemen yang tersisa di iterator, tanpa peduli nilainya — cocok dipasangkan dengan .filter() untuk menghitung 'berapa elemen yang memenuhi syarat'."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u10l3-ex3"
+  title="Lengkapi enumerate"
+  description="Lengkapi kode agar mencetak indeks beserta nama buahnya."
+  type="fill-blank"
+  template="for (i, nama) in buah.iter().{{BLANK}}() {"
+  blanks={["enumerate"]}
+  hints={["Method ini mengubah iterator biasa jadi pasangan (indeks, elemen)."]}
+  explanation="buah.iter().enumerate() menghasilkan pasangan (indeks, elemen) untuk tiap item, sehingga bisa didestructure jadi (i, nama) di dalam for loop."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Method | Kegunaan |
+|---|---|
+| `.fold(awal, \|akm, x\| ...)` | Akumulasi nilai secara fleksibel |
+| `.sum()` | Jumlahkan semua elemen (butuh anotasi tipe) |
+| `.count()` | Hitung jumlah elemen (sering dipasangkan `.filter()`) |
+| `.enumerate()` | Dapatkan pasangan `(indeks, elemen)` |
+| Rantai panjang | `.iter().filter(...).map(...).collect()` dan kombinasi lain |
+
+Lesson terakhir kurikulum ini adalah **Final Project** — menggabungkan struct, enum, ownership, Vector, Option/Result, dan iterator yang sudah kamu pelajari sepanjang 10 unit menjadi satu program utuh.

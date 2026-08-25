@@ -1,0 +1,192 @@
+---
+title: "Modules & Crates"
+unit: 10
+lesson: 1
+description: "Organizing larger codebases with modules, controlling visibility with pub, and understanding crates as Rust's compilation unit"
+objectives:
+  - "Create a module with mod and call its contents via the :: path"
+  - "Understand why pub is needed to expose items outside a module"
+  - "Learn about crates as Rust's unit of compilation and dependency"
+estimatedTime: 30
+prerequisites: ["unit-9/05-project-worker-pool"]
+difficulty: "beginner"
+tags: ["module", "mod", "pub", "crate", "use"]
+---
+
+# Modules & Crates
+
+The programs you've written so far still fit comfortably in one small file. But real Rust projects can have thousands of lines of code — if everything were crammed flat into one giant `main()`, that code would be very hard to read and maintain. Rust has a **module** system to organize code into neat, self-contained pieces.
+
+## Creating a Module with `mod`
+
+```rust
+mod math {
+    pub fn add(a: i32, b: i32) -> i32 {
+        a + b
+    }
+
+    pub fn subtract(a: i32, b: i32) -> i32 {
+        a - b
+    }
+}
+
+fn main() {
+    let result = math::add(2, 3);
+    println!("Result: {}", result);
+    println!("Subtract: {}", math::subtract(10, 4));
+}
+```
+
+```
+Result: 5
+Subtract: 6
+```
+
+## Breaking Down the Code
+
+**`mod math { ... }`** — defines a module named `math`, a kind of "namespace" that groups related functions together so they don't mix with other code.
+
+**`pub fn add(...)`** — the `pub` (*public*) keyword in front of `fn` makes this function callable from **outside** the `math` module. Without `pub`, the function could only be called from within the module itself.
+
+**`math::add(2, 3)`** — to call an item inside a module from the outside, you use a **path** with `::` (similar to how you call `String::from` or `Vec::new` — both are actually also called through module paths from Rust's standard library).
+
+## Why `pub` Matters: Private by Default
+
+Try removing `pub` from `add`:
+
+```rust
+mod math {
+    fn add(a: i32, b: i32) -> i32 {
+        a + b
+    }
+}
+
+fn main() {
+    let result = math::add(2, 3);
+    println!("Result: {}", result);
+}
+```
+
+This code **fails to compile**:
+
+```
+error[E0603]: function `add` is private
+ --> main.rs:8:24
+  |
+8 |     let result = math::add(2, 3);
+  |                        ^^^ private function
+  |
+note: the function `add` is defined here
+ --> main.rs:2:5
+  |
+2 |     fn add(a: i32, b: i32) -> i32 {
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+```
+
+:::note
+This is consistent with the Rust philosophy you already know from `let` (immutable by default) and references (immutable by default): items inside a module are **private by default** — you must explicitly mark them `pub` if you want them usable from outside. This helps hide internal implementation details (internal "helper" functions) and only expose the API that's actually meant to be used by others.
+:::
+
+## Shortening Paths with `use`
+
+If you call `math::add` over and over, writing the full path every time gets tedious. `use` brings an item into the current scope so it can be called directly:
+
+```rust
+mod math {
+    pub fn add(a: i32, b: i32) -> i32 {
+        a + b
+    }
+}
+
+use math::add;
+
+fn main() {
+    println!("Result: {}", add(2, 3));
+}
+```
+
+```
+Result: 5
+```
+
+Now `add(2, 3)` can be called directly without the `math::` prefix — exactly why you could write `HashMap::new()` in Unit 6 after writing `use std::collections::HashMap;` at the top of the file.
+
+## Crates: Rust's Unit of Compilation
+
+A module groups code **within** one project. One level up, a complete Rust project is called a **crate** — this is Rust's unit of compilation and distribution. There are two kinds of crates:
+
+- **Binary crate** — produces a runnable program (has a `main()` function), like every program you've written in this curriculum.
+- **Library crate** — produces code meant to be used by other projects; it has no `main()` of its own.
+
+If you install Rust on your own computer (see Unit 0), every project created with `cargo new` is a crate, and the `Cargo.toml` file inside it lists other crates (called **dependencies**) you want to use — for example the `rand` crate for genuine random numbers, mentioned a few times in this curriculum as a playground limitation, since this site executes code by compiling a single file, without a `Cargo.toml`.
+
+:::tip
+If you're curious to explore popular crates built by the Rust community, [crates.io](https://crates.io) is the official registry where they're published — similar to npm for JavaScript or PyPI for Python.
+:::
+
+## Common Mistakes
+
+1. **Forgetting `pub` on an item that needs to be accessed from outside its module:** The `is private` error is one of the most common errors when you start using modules. The fix is to check: does this function/struct/enum actually need to be called from outside its module? If so, add `pub`.
+
+2. **Assuming `mod` always means a separate file:** In this curriculum, modules are written directly in one file (`mod name { ... }`) so they can run in the playground. In real Rust projects using `cargo`, large modules are usually split into separate files (e.g. `src/math.rs`) — but the `pub`/`::` path concept stays exactly the same.
+
+## Practice
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u10l1-ex1"
+  title="Fix the Module's Visibility"
+  description="The code below fails to compile because the multiply function can't be accessed from outside its module. Add pub so the program prints `Result: 15`."
+  type="code-output"
+  expectedOutput="Result: 15"
+  starterCode={`mod math {
+    fn multiply(a: i32, b: i32) -> i32 {
+        a * b
+    }
+}
+
+fn main() {
+    let result = math::multiply(3, 5);
+    println!("Result: {}", result);
+}`}
+  hints={["Items inside a module are private by default.", "Add the word pub before fn multiply."]}
+  explanation="pub fn multiply(...) makes the multiply function accessible from outside the math module via the path math::multiply(...)."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u10l1-ex2"
+  title="Why Are Modules Private by Default?"
+  description="What's the main reason Rust makes items inside a module private by default?"
+  type="multiple-choice"
+  options={["So programmers can explicitly choose which API is meant to be used from outside, hiding internal implementation details", "Because Rust doesn't support public functions at all", "So the program runs faster at runtime", "Because it's the only way the code can compile"]}
+  correctIndex={0}
+  hints={["This is consistent with the 'private/immutable by default' philosophy you've already seen with let and references.", "Think about internal helper functions that shouldn't be callable from outside."]}
+  explanation="Private by default helps programmers hide implementation details (internal helper functions) and only expose (via pub) the API that's actually meant to be used by other code — this is purely about clean API design, not about performance or compiler limitations."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u10l1-ex3"
+  title="Complete the Module Path"
+  description="Complete the call to the add function that lives inside the math module."
+  type="fill-blank"
+  template="math{{BLANK}}add(2, 3)"
+  blanks={["::"]}
+  hints={["Paths to items inside a module are separated by a double colon."]}
+  explanation="math::add(2, 3) calls the add function that lives inside the math module, using the :: path separator."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Define a module | `mod name { ... }` |
+| Expose an item outside the module | `pub fn ...` |
+| Call an item in a module | `module_name::item` |
+| Bring an item into the current scope | `use module_name::item;` |
+| Unit of code compilation/distribution | crate (binary crate or library crate) |
+
+The next lesson covers **testing** — how Rust automatically verifies your code is correct, including one important limitation of this site's playground you need to know about.

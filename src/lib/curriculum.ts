@@ -212,7 +212,7 @@ export const CURRICULUM_ID: UnitMetadata[] = [
     },
     estimatedHours: '8-10',
     projectTitle: { id: 'Final Project', en: 'Final Project' },
-    isAvailable: false,
+    isAvailable: true,
     lessons: [
       { slug: 'unit-10/01-modules-dan-crates', title: { id: 'Modules & Crates', en: 'Modules & Crates' }, estimatedTime: 30, isProject: false },
       { slug: 'unit-10/02-testing-cargo-test', title: { id: 'Testing dengan #[test]', en: 'Testing with #[test]' }, estimatedTime: 30, isProject: false },
