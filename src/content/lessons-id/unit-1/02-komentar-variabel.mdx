@@ -1,0 +1,173 @@
+---
+title: "Komentar & Variabel"
+unit: 1
+lesson: 2
+description: "Menulis catatan di kode dan menyimpan data dengan let — plus konsep unik Rust: immutability"
+objectives:
+  - "Menulis komentar satu baris dan banyak baris"
+  - "Mendeklarasikan variabel dengan let"
+  - "Memahami bahwa variabel Rust bersifat immutable secara default, dan cara membuatnya mutable dengan let mut"
+estimatedTime: 30
+prerequisites: ["unit-1/01-hello-world"]
+difficulty: "beginner"
+tags: ["comments", "variables", "let", "mut", "immutability"]
+---
+
+# Komentar & Variabel
+
+## Komentar
+
+Komentar adalah catatan di dalam kode yang **diabaikan sepenuhnya oleh compiler** — gunanya murni untuk manusia yang membaca kode, termasuk dirimu sendiri di masa depan.
+
+```rust
+fn main() {
+    // Ini komentar satu baris
+    println!("Halo!"); // Bisa juga ditaruh di akhir baris
+
+    /* Ini komentar
+       banyak baris,
+       bisa lebih dari satu baris */
+    println!("Selesai!");
+}
+```
+
+```
+Halo!
+Selesai!
+```
+
+## Variabel dengan `let`
+
+Variabel adalah tempat menyimpan data supaya bisa dipakai lagi nanti. Di Rust, kamu mendeklarasikan variabel dengan keyword `let`:
+
+```rust
+fn main() {
+    let suhu = 25;
+    println!("Suhu awal: {}", suhu);
+}
+```
+
+```
+Suhu awal: 25
+```
+
+Sampai sini terlihat normal, mirip bahasa lain. Tapi sekarang coba tebak apa yang terjadi kalau kita coba **mengubah** nilai `suhu`:
+
+```rust
+fn main() {
+    let suhu = 25;
+    println!("Suhu awal: {}", suhu);
+    suhu = 30;
+    println!("Suhu baru: {}", suhu);
+}
+```
+
+Kalau kamu jalankan kode ini, kamu akan mendapat error:
+
+```
+error[E0384]: cannot assign twice to immutable variable `suhu`
+ --> main.rs:4:5
+  |
+2 |     let suhu = 25;
+  |         ---- first assignment to `suhu`
+3 |     println!("Suhu awal: {}", suhu);
+4 |     suhu = 30;
+  |     ^^^^^^^^^ cannot assign twice to immutable variable
+  |
+help: consider making this binding mutable
+  |
+2 |     let mut suhu = 25;
+  |         +++
+```
+
+## Ini Bukan Bug — Ini Fitur!
+
+Di Rust, **variabel yang dideklarasikan dengan `let` bersifat *immutable* (tidak bisa diubah) secara default.** Ini berbeda dari kebanyakan bahasa lain, di mana variabel biasanya bisa diubah kapan saja.
+
+:::note
+Kenapa Rust mendesain begini? Karena immutability-by-default membuat kode lebih mudah dipahami dan lebih aman dari bug — kalau kamu melihat `let x = 5`, kamu **tahu pasti** nilai `x` tidak akan pernah berubah di sepanjang scope-nya, tanpa perlu membaca seluruh kode untuk memastikan. Ini juga fondasi penting untuk sistem *ownership* Rust yang akan kita pelajari mendalam di Unit 5 — banyak aturan keamanan memori Rust dibangun di atas asumsi "data tidak berubah kecuali kamu bilang boleh".
+:::
+
+Kalau kamu memang butuh variabel yang nilainya bisa berubah, tambahkan keyword `mut` (singkatan dari *mutable*):
+
+```rust
+fn main() {
+    let mut suhu = 25;
+    println!("Suhu awal: {}", suhu);
+    suhu = 30;
+    println!("Suhu baru: {}", suhu);
+}
+```
+
+```
+Suhu awal: 25
+Suhu baru: 30
+```
+
+Sekarang tidak ada error, karena kita sudah eksplisit memberi tahu Rust: "variabel ini boleh berubah".
+
+:::tip
+Kebiasaan baik di Rust: **selalu mulai dengan `let` biasa (tanpa `mut`)**, dan baru tambahkan `mut` kalau compiler benar-benar memintanya (seperti pesan error di atas). Ini memaksa kamu berpikir "apakah variabel ini memang perlu berubah?" — kebiasaan yang membuat kode lebih mudah dipahami.
+:::
+
+## Kesalahan Umum
+
+1. **Mencoba mengubah variabel tanpa `mut`:** Ini kesalahan paling umum bagi pemula Rust yang datang dari bahasa lain. Solusinya selalu sama: tambahkan `mut` setelah `let` kalau variabel memang perlu diubah nilainya.
+
+2. **Mengira `mut` membuat variabel jadi tipe berbeda:** `let mut suhu = 25;` tetap membuat `suhu` bertipe angka biasa — `mut` hanya menandai bahwa nilainya boleh diubah, bukan mengubah jenis datanya.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l2-ex1"
+  title="Perbaiki Variabel yang Tidak Bisa Diubah"
+  description="Kode berikut error karena mencoba mengubah nilai `nilai` tanpa `mut`. Perbaiki agar program berhasil dan mencetak `Nilai akhir: 15`."
+  type="code-output"
+  expectedOutput="Nilai akhir: 15"
+  starterCode={`fn main() {
+    let nilai = 10;
+    nilai = nilai + 5;
+    println!("Nilai akhir: {}", nilai);
+}`}
+  hints={["Tambahkan keyword mut setelah let.", "Baris pertama harus jadi: let mut nilai = 10;"]}
+  explanation="Karena nilai diubah (nilai = nilai + 5), variabelnya harus dideklarasikan dengan let mut, bukan let biasa."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u1l2-ex2"
+  title="Sifat Default Variabel Rust"
+  description="Secara default, variabel yang dideklarasikan dengan `let` di Rust bersifat apa?"
+  type="multiple-choice"
+  options={["Immutable (tidak bisa diubah nilainya)", "Mutable (bisa diubah nilainya kapan saja)", "Selalu bertipe angka", "Otomatis terhapus setelah 1 baris"]}
+  correctIndex={0}
+  hints={["Ini adalah salah satu perbedaan paling mencolok Rust dari bahasa lain.", "Kamu butuh keyword tambahan kalau ingin variabel bisa diubah."]}
+  explanation="Variabel let di Rust bersifat immutable secara default — kamu harus eksplisit menulis let mut kalau ingin variabelnya bisa diubah nilainya."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u1l2-ex3"
+  title="Lengkapi Deklarasi Mutable"
+  description="Lengkapi deklarasi variabel yang bisa diubah nilainya (mutable)."
+  type="fill-blank"
+  template="let {{BLANK}} skor = 0;"
+  blanks={["mut"]}
+  hints={["Keyword yang membuat variabel bisa diubah ditulis setelah let, sebelum nama variabel."]}
+  explanation="let mut skor = 0; membuat variabel skor bisa diubah nilainya nanti, berbeda dari let skor = 0; yang immutable."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Komentar satu baris | `// komentar` |
+| Komentar banyak baris | `/* komentar */` |
+| Deklarasi variabel (immutable) | `let x = 5;` |
+| Deklarasi variabel (mutable) | `let mut x = 5;` |
+| Error kalau ubah tanpa `mut` | `error[E0384]: cannot assign twice to immutable variable` |
+
+Di pelajaran berikutnya, kita akan bahas **tipe data** — bagaimana Rust merepresentasikan angka bulat, angka desimal, teks, dan nilai benar/salah.

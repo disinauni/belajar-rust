@@ -1,0 +1,148 @@
+---
+title: "Input & Output"
+unit: 1
+lesson: 5
+description: "Reading input from the user via stdin, and advanced print formatting with println!"
+objectives:
+  - "Read text input from the user with std::io::stdin"
+  - "Understand why read_line needs &mut"
+  - "Use the {} and {:?} formats with println!"
+estimatedTime: 30
+prerequisites: ["unit-1/04-konstanta"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["io", "stdin", "read_line", "format"]
+---
+
+# Input & Output
+
+So far our programs have always printed text that was **decided in advance**. Now it's time to build a program that can read what a user types — an important step toward interactive programs.
+
+## Reading Input from the Keyboard
+
+```rust
+use std::io;
+
+fn main() {
+    println!("What's your name?");
+
+    let mut name = String::new();
+    io::stdin()
+        .read_line(&mut name)
+        .expect("Failed to read input");
+
+    let name = name.trim();
+    println!("Hello, {}! Nice to meet you.", name);
+}
+```
+
+If you enter `Rudi` as input, the output is:
+
+```
+What's your name?
+Hello, Rudi! Nice to meet you.
+```
+
+:::tip
+To try code that needs interactive input like this, open this site's **Playground** page (not the Exercise box below) — it has an **Input (stdin)** field you can fill in before clicking Run.
+:::
+
+## Breaking Down the Code
+
+**`use std::io;`** — imports the `io` (input/output) module from Rust's *standard library*. We need this to access the `stdin()` function.
+
+**`let mut name = String::new();`** — creates an empty, **mutable** `String`. We need `mut` here because this variable's content is about to be changed (filled in) by the next line.
+
+**`io::stdin().read_line(&mut name)`** — this is the most interesting part. `io::stdin()` grabs a connection to keyboard input, then `.read_line(...)` reads one line of text the user typed and **stores it** into `name`.
+
+:::note
+Notice `&mut name`, not just `name`. Two things are happening here:
+- **`&`** means we're giving a *reference* to `name`, not fully handing over ownership of the variable. This is the **borrowing** concept we'll dive deep into in Unit 5 — for now, think of `&` as "lending" the variable to `read_line` so it can fill in the value, without us losing access to it afterward.
+- **`mut`** here is required because `read_line` needs to **change** the contents of `name` (fill in the text it read) — and as we've learned, Rust only allows changes through a reference if it's explicitly marked `mut`.
+:::
+
+**`.expect("Failed to read input")`** — `read_line` returns a `Result` type (we'll cover the details in Unit 8), which can hold either "success" or "failure". `.expect(...)` means: "if it succeeded, continue; if it failed, stop the program and show this message". For now, treat `.expect(...)` as a quick way to handle possible failure.
+
+**`let name = name.trim();`** — `read_line` includes a trailing newline character (`\n`) from when the user pressed Enter. `.trim()` strips whitespace/newlines from the start and end of the text. Notice we wrote `let name` again — this is called ***shadowing***, creating a new variable with the same name that "shadows" the old one. We'll cover this more later; for now, just know it's valid and commonly used in Rust.
+
+## Advanced Output Formatting
+
+`println!` has a few formatting options:
+
+```rust
+fn main() {
+    let number = 42;
+    let name = "Earth";
+    println!("{} {}", number, name);
+    println!("{:?} {:?}", number, name);
+}
+```
+
+```
+42 Earth
+42 "Earth"
+```
+
+**`{}`** — *Display* format, shows the value as-is for humans to read. **`{:?}`** — *Debug* format, shows a more "technical" representation (notice the string `"Earth"` still shows its quotes). The `{:?}` format is very useful for debugging, especially later when we work with structs and more complex collections in later units.
+
+There's one more format worth knowing: **`{:.2}`** to limit the number of digits after the decimal point on a float. For example, `println!("{:.2}", 88.5)` prints `88.50` — useful for displaying values like money or averages neatly.
+
+:::note
+The **Exercise** box below doesn't provide a stdin field, so exercises that need interactive input are best tried on the **Playground** page instead of the Exercise box.
+:::
+
+## Common Mistakes
+
+1. **Forgetting `&mut` on `read_line`:**
+   ```rust
+   io::stdin().read_line(name).expect("Failed to read input"); // ERROR: mismatched types
+   ```
+   `read_line` needs a mutable reference (`&mut`) so it can **change** the variable's content that you give it.
+
+2. **Forgetting `.trim()` before using the input for comparison:**
+   If you forget `.trim()`, the input `"Rudi\n"` (with a hidden trailing newline) will never exactly equal `"Rudi"` when compared — a confusing source of bugs for beginners.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l5-ex1"
+  title="Format Output with Precision"
+  description="Complete the program so it prints exactly `Score: 95, Average: 88.50` — use `{:.2}` for the average."
+  type="code-output"
+  expectedOutput="Score: 95, Average: 88.50"
+  starterCode={`fn main() {
+    let score = 95;
+    let average = 88.5;
+    println!("Score: {}, Average: {:.2}", score, average);
+}`}
+  hints={["The starter code is already correct — just click Run.", "{:.2} limits a decimal number to 2 digits after the point."]}
+  explanation="{} prints score as-is, while {:.2} prints average (88.5) with exactly 2 digits after the decimal point, producing 88.50."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u1l5-ex2"
+  title="Why &mut Is Needed"
+  description="Why does `read_line(&mut name)` need `&mut`, instead of just `name`?"
+  type="multiple-choice"
+  options={["Because read_line needs to change (fill in) the content of the name variable", "Because all Rust functions must use &mut", "Because name must always be a number type", "&mut is just decoration, it does nothing"]}
+  correctIndex={0}
+  hints={["read_line 'puts' the text it reads into the variable you give it.", "To change a value through a reference, the reference must be mutable."]}
+  explanation="read_line needs to fill/change the content of the name variable with the text read from input. Since this change happens through a reference (&), that reference must be marked mutable (&mut) to be allowed."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Import the io module | `use std::io;` |
+| Empty mutable string | `let mut text = String::new();` |
+| Read one line of input | `io::stdin().read_line(&mut text)` |
+| Strip whitespace/newline | `text.trim()` |
+| Display format | `println!("{}", value)` |
+| Debug format | `println!("{:?}", value)` |
+
+In the next lesson, we'll cover **arithmetic operations** — including one interesting surprise: integer division in Rust behaves differently from float division!

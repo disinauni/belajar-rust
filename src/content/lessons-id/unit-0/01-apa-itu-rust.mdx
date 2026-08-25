@@ -1,0 +1,104 @@
+---
+title: "Apa itu Rust?"
+unit: 0
+lesson: 1
+description: "Kenalan dengan bahasa pemrograman Rust dan alasan kenapa ia layak dipelajari"
+objectives:
+  - "Memahami apa itu Rust dan sejarah singkatnya"
+  - "Mengetahui keunggulan utama Rust: performa dan keamanan memori"
+  - "Mengenal contoh software besar yang dibangun dengan Rust"
+estimatedTime: 20
+difficulty: "beginner"
+tags: ["intro", "sejarah", "overview"]
+---
+
+# Apa itu Rust?
+
+```rust
+fn main() {
+    let bahasa = "Rust";
+    println!("Halo dari {}! Cepat, aman, dan tanpa garbage collector.", bahasa);
+}
+```
+
+```
+Halo dari Rust! Cepat, aman, dan tanpa garbage collector.
+```
+
+Kalimat di atas — "cepat, aman, dan tanpa garbage collector" — adalah inti dari kenapa Rust ada. Mari kita bahas satu per satu.
+
+## Sejarah Singkat
+
+Rust awalnya adalah proyek pribadi seorang engineer Mozilla bernama Graydon Hoare, dimulai tahun 2006. Mozilla kemudian mengadopsinya secara resmi tahun 2009 untuk membangun ulang bagian-bagian kritis dari browser Firefox. Rust versi 1.0 resmi dirilis tahun 2015, dan sejak itu terus berkembang menjadi salah satu bahasa yang paling disukai developer di seluruh dunia — Rust menempati posisi "bahasa paling dicintai" di survei Stack Overflow selama bertahun-tahun berturut-turut.
+
+## Kenapa Rust Diciptakan?
+
+Sebelum Rust, programmer sering dihadapkan pada pilihan sulit:
+
+- **Bahasa cepat tapi rawan bug** (seperti C/C++) — kamu kontrol penuh atas memori komputer, tapi kalau salah kelola, program bisa crash, bocor memori (*memory leak*), atau bahkan jadi celah keamanan (*security vulnerability*).
+- **Bahasa aman tapi lebih lambat** (seperti Python atau Java) — ada *garbage collector* (GC) yang otomatis membersihkan memori yang tidak terpakai, tapi proses ini memakan waktu dan sumber daya ekstra saat program berjalan.
+
+Rust datang menawarkan sesuatu yang dulu dianggap mustahil: **secepat C/C++, seaman bahasa dengan garbage collector — tanpa garbage collector sama sekali.**
+
+:::note
+Rahasianya ada di **compiler** Rust yang sangat ketat. Rust punya sistem bernama *ownership* (kepemilikan) yang memeriksa aturan pemakaian memori **saat kode di-compile**, bukan saat program berjalan. Kalau ada potensi bug memori, program bahkan **tidak akan berhasil di-compile** sama sekali — bukan crash di tengah jalan seperti bahasa lain. Kita akan pelajari ownership secara mendalam di Unit 5, dan ini adalah fitur paling khas dari Rust yang tidak dimiliki bahasa lain.
+:::
+
+## Dipakai di Mana Saja?
+
+Rust bukan cuma teori — dia dipakai di software yang kamu gunakan sehari-hari:
+
+- **Firefox** — bagian rendering engine-nya (Servo/Stylo) ditulis ulang pakai Rust untuk performa lebih baik.
+- **Linux Kernel** — sejak 2022, Rust resmi jadi bahasa kedua (setelah C) yang boleh dipakai untuk menulis driver kernel Linux.
+- **Dropbox, Discord, Cloudflare** — memakai Rust untuk komponen backend berperforma tinggi.
+- **Windows** — Microsoft memakai Rust untuk menulis ulang komponen-komponen sistem operasi yang rawan bug memori.
+
+:::tip
+Rust cocok dipelajari kalau kamu tertarik ke pemrograman sistem (systems programming), pengembangan game engine, backend performa tinggi, WebAssembly, atau bahkan pemrograman embedded (mikrokontroler). Tapi jangan khawatir — kursus ini dimulai dari yang paling dasar, kamu tidak perlu pengalaman sebelumnya!
+:::
+
+## Kesalahan Umum
+
+1. **Mengira Rust itu sama seperti C++:** Rust memang sekelas performa dengan C++, tapi cara berpikirnya sangat berbeda. Rust memaksa kamu menulis kode yang benar sejak awal lewat compiler yang ketat — banyak pemula frustrasi di awal karena compiler "cerewet", tapi ini justru fitur, bukan bug: kesalahan ditangkap sebelum program berjalan, bukan saat sudah dipakai orang.
+
+2. **Mengira harus install banyak tools dulu sebelum bisa belajar:** Di kursus ini kamu bisa langsung menulis dan menjalankan kode Rust di browser lewat playground — tidak perlu install apapun. Instalasi lokal (`rustup`) baru dibutuhkan kalau kamu ingin membuat project Rust sungguhan di komputermu sendiri (dibahas di pelajaran berikutnya).
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u0l1-ex1"
+  title="Keunggulan Utama Rust"
+  description="Apa DUA keunggulan utama yang ditawarkan Rust dibanding bahasa lain?"
+  type="multiple-choice"
+  options={["Performa setara C/C++ DAN keamanan memori tanpa garbage collector", "Sintaks paling mudah dipelajari di dunia", "Bisa jalan tanpa compiler sama sekali", "Otomatis lebih cepat dari semua bahasa lain tanpa syarat apapun"]}
+  correctIndex={0}
+  hints={["Perhatikan kalimat di awal pelajaran ini.", "Kata kuncinya: performa DAN keamanan, sekaligus."]}
+  explanation="Rust menawarkan kombinasi langka: performa setara C/C++ (tanpa garbage collector yang memperlambat program) TAPI tetap aman dari bug memori berkat sistem ownership yang diperiksa compiler."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u0l1-ex2"
+  title="Sejak Kapan Linux Kernel Mendukung Rust?"
+  description="Sejak tahun berapa Rust resmi menjadi bahasa kedua (selain C) yang boleh dipakai menulis driver Linux kernel?"
+  type="multiple-choice"
+  options={["2022", "2015", "2009", "2018"]}
+  correctIndex={0}
+  hints={["Ini terjadi cukup baru, sekitar 7 tahun setelah Rust 1.0 dirilis (2015)."]}
+  explanation="Linux kernel mengadopsi Rust secara resmi tahun 2022, sebuah pencapaian besar karena kernel Linux terkenal sangat konservatif soal bahasa pemrograman yang dipakai."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Penjelasan |
+|---|---|
+| Dibuat oleh | Graydon Hoare (2006), diadopsi Mozilla (2009) |
+| Rilis stabil pertama | Rust 1.0, tahun 2015 |
+| Keunggulan utama | Performa setara C/C++ + keamanan memori tanpa garbage collector |
+| Rahasia di balik layar | Sistem *ownership* yang diperiksa saat compile, bukan saat runtime |
+| Dipakai di | Firefox, Linux kernel, Discord, Dropbox, Cloudflare, Windows |
+
+Di pelajaran berikutnya, kita akan bahas cara **setup lingkungan belajar** — baik di playground situs ini (tanpa install apapun) maupun di komputermu sendiri kalau mau coba lebih jauh.

@@ -1,0 +1,156 @@
+---
+title: "Hello, World!"
+unit: 1
+lesson: 1
+description: "Menulis program Rust pertamamu dan memahami setiap barisnya"
+objectives:
+  - "Menulis dan menjalankan program Hello World di Rust"
+  - "Memahami fungsi fn main() sebagai entry point program"
+  - "Mengenal macro println! dan kenapa ada tanda seru di belakangnya"
+estimatedTime: 25
+prerequisites: ["unit-0/03-tour-playground"]
+difficulty: "beginner"
+tags: ["hello-world", "println", "main", "macro", "basics"]
+---
+
+# Hello, World!
+
+Ada tradisi di dunia programming: program pertama yang kamu tulis dalam bahasa baru haruslah program yang menampilkan "Hello, World!" di layar. Tradisi ini dimulai dari buku legenda "The C Programming Language" tahun 1978. Sekarang giliranmu melanjutkan tradisi ini — kali ini dalam Rust!
+
+## Program Pertamamu
+
+Berikut program Hello World dalam Rust:
+
+```rust
+fn main() {
+    println!("Halo, Dunia!");
+}
+```
+
+Ketik kode ini di playground, lalu klik **Run**. Kamu akan melihat:
+
+```
+Halo, Dunia!
+```
+
+Selamat! Kamu baru saja menulis program Rust pertamamu! Terlihat sangat singkat dibanding bahasa lain — cuma 3 baris. Mari kita bedah **setiap baris**.
+
+## Membedah Setiap Baris
+
+### Baris 1: `fn main() {`
+
+```rust
+fn main() {
+```
+
+Ini adalah deklarasi **fungsi main** — pintu masuk (*entry point*) program. Setiap program Rust yang bisa dijalankan **harus** punya persis satu fungsi bernama `main`.
+
+Bayangkan programmu adalah sebuah gedung. `main()` adalah pintu depan — tidak peduli seberapa besar gedungnya, semua orang masuk lewat pintu depan. Begitu juga program: tidak peduli seberapa kompleks kodenya, eksekusi selalu dimulai dari `main()`.
+
+Mari pecah bagian-bagiannya:
+- `fn` — keyword untuk mendeklarasikan fungsi (singkatan dari *function*)
+- `main` — nama fungsi. Nama ini **wajib** `main`, tidak bisa diganti untuk entry point program
+- `()` — tanda kurung untuk parameter (kosong artinya tidak menerima parameter)
+- `{` — kurung kurawal pembuka, menandai awal *body* fungsi
+
+### Baris 2: `println!("Halo, Dunia!");`
+
+```rust
+    println!("Halo, Dunia!");
+```
+
+Ini adalah baris yang melakukan aksi sebenarnya — menampilkan teks ke layar. Mari pecah satu per satu:
+
+**`println!`** — memanggil sesuatu bernama `println`, tapi perhatikan ada tanda seru `!` di belakangnya. Tanda seru ini artinya `println!` bukan fungsi biasa, melainkan sebuah **macro**.
+
+**`("Halo, Dunia!")`** — tanda kurung berisi *argumen*: nilai yang dikirim ke macro. Di sini argumennya adalah string literal `"Halo, Dunia!"` — teks yang diapit tanda kutip ganda, ditampilkan persis seperti yang kamu tulis.
+
+Perhatikan: ada **titik koma** (`;`) di akhir baris. Berbeda dari beberapa bahasa modern lain, Rust **mewajibkan** titik koma di akhir setiap statement (pernyataan).
+
+### Baris 3: `}`
+
+```rust
+}
+```
+
+Kurung kurawal penutup, menandai akhir *body* fungsi `main()`. Setiap `{` di Rust **harus** punya `}` pasangannya — kalau lupa, compiler akan komplain.
+
+:::note
+**Kenapa ada tanda seru `!` di `println!`?** Karena `println!` bukan fungsi biasa, melainkan **macro** — sebuah fitur Rust yang bisa "menulis kode tambahan" saat compile time. `println!` perlu jadi macro karena dia harus bisa menerima jumlah argumen yang berubah-ubah dan memeriksa format string-nya saat compile (bukan saat program jalan). Untuk sekarang, cukup ingat: **kalau ada tanda seru, itu macro, bukan fungsi biasa** — perilakunya mirip fungsi, tapi lebih fleksibel.
+:::
+
+:::tip
+Ada dua macro cetak yang mirip: `print!` (tanpa newline otomatis di akhir) dan `println!` (dengan newline otomatis di akhir, jadi output berikutnya pindah ke baris baru). Kita akan pakai keduanya sepanjang kursus ini.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa tanda seru pada println:**
+   ```rust
+   fn main() {
+       println("Halo!");  // ERROR: cannot find function `println`
+   }
+   ```
+   Rust akan menolak compile karena `println` (tanpa `!`) bukan sesuatu yang ada — yang ada adalah macro `println!`.
+
+2. **Lupa titik koma di akhir statement:**
+   ```rust
+   fn main() {
+       println!("Halo, Dunia!")  // ERROR: expected `;`
+   }
+   ```
+   Kurung kurawal atau tanda kutip yang tidak lengkap juga menghasilkan error serupa. Selalu pastikan setiap `(` punya `)` pasangannya, setiap `"` pembuka punya `"` penutup, dan setiap statement diakhiri `;`.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l1-ex1"
+  title="Ubah Output Hello World"
+  description="Ubah program agar menampilkan `Halo, Rust!` (persis, dengan huruf besar/kecil yang sama)."
+  type="code-output"
+  expectedOutput="Halo, Rust!"
+  starterCode={`fn main() {
+    println!("Halo, Dunia!");
+}`}
+  hints={["Kamu cuma perlu mengubah teks di dalam tanda kutip.", "Perhatikan huruf besar/kecil harus sama persis dengan target."]}
+  explanation='Cukup ganti string di dalam println!("...") menjadi "Halo, Rust!" — struktur program lainnya tidak perlu diubah.'
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u1l1-ex2"
+  title="Macro vs Fungsi"
+  description="Kenapa `println!` ditulis dengan tanda seru di belakangnya?"
+  type="multiple-choice"
+  options={["Karena println! adalah macro, bukan fungsi biasa", "Tanda seru itu hiasan saja, tidak ada artinya", "Karena Rust mewajibkan semua nama fungsi berakhiran !", "Untuk menandakan bahwa fungsi tersebut sudah usang (deprecated)"]}
+  correctIndex={0}
+  hints={["Tanda seru di Rust punya arti khusus, bukan sekadar gaya penulisan.", "Fitur ini bisa menerima jumlah argumen yang fleksibel."]}
+  explanation="Tanda seru menandakan println! adalah macro — fitur Rust yang berjalan saat compile time, berbeda dari fungsi biasa. Macro bisa menerima jumlah argumen yang fleksibel dan memeriksa format string-nya sebelum program dijalankan."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u1l1-ex3"
+  title="Lengkapi Entry Point"
+  description="Lengkapi deklarasi fungsi entry point program Rust."
+  type="fill-blank"
+  template="fn {{BLANK}}() {"
+  blanks={["main"]}
+  hints={["Nama fungsi entry point Rust wajib huruf kecil semua."]}
+  explanation="Setiap program Rust yang bisa dijalankan wajib punya fungsi bernama persis 'main'."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Entry point program | `fn main() { ... }` |
+| Cetak teks + newline | `println!("teks");` |
+| Cetak tanpa newline | `print!("teks");` |
+| Setiap statement diakhiri | `;` (titik koma) |
+| Tanda seru `!` artinya | Ini macro, bukan fungsi biasa |
+
+Di pelajaran berikutnya, kita akan belajar **komentar dan variabel** — cara menulis catatan di kode dan menyimpan data untuk dipakai nanti, termasuk konsep unik Rust: variabel yang **tidak bisa diubah** secara default!

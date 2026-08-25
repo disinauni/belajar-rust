@@ -1,0 +1,145 @@
+---
+title: "String Dasar"
+unit: 1
+lesson: 7
+description: "Dua jenis string di Rust — &str dan String — serta cara menggabungkan teks"
+objectives:
+  - "Mengenal perbedaan &str dan String"
+  - "Menggabungkan string dengan format! dan operator +"
+  - "Menggunakan method dasar String seperti push_str"
+estimatedTime: 30
+prerequisites: ["unit-1/06-operasi-aritmatika"]
+difficulty: "beginner"
+tags: ["string", "str", "String", "format"]
+---
+
+# String Dasar
+
+Rust punya sesuatu yang cukup mengejutkan bagi pemula: **ada dua jenis string**, bukan cuma satu. Untuk sekarang kita akan kenalan dengan permukaannya dulu — penjelasan mendalam soal *kenapa* ada dua jenis akan kita bahas di Unit 5 (Ownership) dan Unit 6 (Struktur Data), karena alasannya berhubungan langsung dengan cara Rust mengelola memori.
+
+```rust
+fn main() {
+    let sapaan: &str = "Halo";
+    let mut nama: String = String::from("Rust");
+
+    nama.push_str(", pemula!");
+
+    let pesan = format!("{}, {}", sapaan, nama);
+    println!("{}", pesan);
+}
+```
+
+```
+Halo, Rust, pemula!
+```
+
+## `&str` vs `String` — Kenalan Singkat
+
+- **`&str`** (dibaca "string slice") — teks yang **tidak bisa diubah ukurannya**, biasanya dipakai untuk teks literal seperti `"Halo"` yang langsung tertulis di kode. Ringan dan cepat.
+- **`String`** — teks yang **bisa tumbuh dan diubah**, disimpan di heap (area memori yang bisa berubah ukuran saat program berjalan). Dibuat dengan `String::from("...")` atau `String::new()` (string kosong).
+
+:::note
+Ada dua jenis string di Rust karena alasan performa dan keamanan memori — `&str` itu ringan (cuma "meminjam" teks yang sudah ada di suatu tempat), sementara `String` punya kepemilikan penuh atas datanya dan bisa tumbuh. Ini akan jauh lebih masuk akal setelah kita belajar **ownership** di Unit 5 — anggap saja untuk sekarang: **pakai `&str` untuk teks tetap, pakai `String` kalau teksnya perlu diubah/digabung nanti.**
+:::
+
+## Menggabungkan String
+
+Ada dua cara umum menggabungkan teks di Rust:
+
+### 1. Dengan `format!`
+
+```rust
+fn main() {
+    let nama_depan = "Dewi";
+    let nama_belakang = "Lestari";
+    let nama_lengkap = format!("{} {}", nama_depan, nama_belakang);
+    println!("{}", nama_lengkap);
+}
+```
+
+```
+Dewi Lestari
+```
+
+`format!` bekerja persis seperti `println!`, tapi alih-alih mencetak ke layar, dia **mengembalikan** hasilnya sebagai `String` baru. Ini cara paling fleksibel dan paling sering dipakai untuk menggabungkan teks dengan variabel.
+
+### 2. Dengan Operator `+`
+
+```rust
+fn main() {
+    let depan = String::from("Belajar ");
+    let belakang = String::from("Rust");
+    let gabungan = depan + &belakang;
+    println!("{}", gabungan);
+}
+```
+
+```
+Belajar Rust
+```
+
+Perhatikan `depan + &belakang` — operand kedua butuh tanda `&`. Ini karena operator `+` untuk `String` sebenarnya "meminjam" `belakang` untuk ditambahkan ke `depan`, sementara `depan` sendiri **dipindahkan kepemilikannya** ke variabel `gabungan` (setelah baris ini, `depan` tidak bisa dipakai lagi). Ini adalah contoh pertama kita menyentuh konsep *ownership* — jangan khawatir kalau belum sepenuhnya paham, kita akan membahasnya tuntas di Unit 5.
+
+:::tip
+Untuk pemula, lebih baik biasakan pakai `format!` daripada operator `+` — lebih mudah dibaca, lebih fleksibel (bisa gabung lebih dari 2 string sekaligus), dan tidak perlu pusing soal kepemilikan variabel yang "hilang" setelah digabung.
+:::
+
+## Kesalahan Umum
+
+1. **Mencoba mengubah `&str` secara langsung:**
+   ```rust
+   let teks: &str = "Halo";
+   teks.push_str(" Dunia"); // ERROR: no method named `push_str` found for `&str`
+   ```
+   `&str` tidak bisa diubah ukurannya. Kalau butuh teks yang bisa diubah, gunakan `String` sejak awal.
+
+2. **Lupa `&` saat menggabung dengan `+`:**
+   ```rust
+   let hasil = depan + belakang; // ERROR: expected &String, found String
+   ```
+   Operand kedua pada `+` untuk `String` harus berupa referensi (`&belakang`), bukan `belakang` langsung.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l7-ex1"
+  title="Gabungkan Nama dengan format!"
+  description="Lengkapi program agar mencetak `Dewi Lestari` dengan menggabungkan nama_depan dan nama_belakang menggunakan format!."
+  type="code-output"
+  expectedOutput="Dewi Lestari"
+  starterCode={`fn main() {
+    let nama_depan = "Dewi";
+    let nama_belakang = "Lestari";
+    let nama_lengkap = format!("{} {}", nama_depan, nama_belakang);
+    println!("{}", nama_lengkap);
+}`}
+  hints={["Kode starter sudah benar — coba klik Run.", "format! menggabungkan string dan mengembalikannya sebagai String baru."]}
+  explanation="format!(&quot;{} {}&quot;, nama_depan, nama_belakang) menggabungkan kedua string dengan spasi di antaranya, menghasilkan String baru yang lalu dicetak."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u1l7-ex2"
+  title="Kapan Pakai String vs &str"
+  description="Kapan sebaiknya kamu memilih `String` dibanding `&str`?"
+  type="multiple-choice"
+  options={["Ketika teksnya perlu diubah atau digabung (tumbuh) saat program berjalan", "Ketika teksnya cuma satu huruf", "String selalu lebih cepat daripada &str, jadi selalu pakai String", "&str tidak pernah dipakai di Rust modern"]}
+  correctIndex={0}
+  hints={["&str itu ringan tapi ukurannya tetap.", "String bisa tumbuh, cocok kalau kamu perlu push_str/menggabung banyak teks."]}
+  explanation="String cocok dipakai ketika teks perlu diubah atau digabung selama program berjalan (misalnya lewat push_str atau format!), sementara &str cocok untuk teks tetap yang tidak berubah, seperti string literal."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| String literal (tetap) | `let s: &str = "Halo";` |
+| String yang bisa diubah | `let mut s = String::from("Halo");` |
+| Tambah teks ke String | `s.push_str(" Dunia");` |
+| Gabung dengan format! | `format!("{} {}", a, b)` |
+| Gabung dengan operator + | `a + &b` (a: String, b: String) |
+
+Di pelajaran berikutnya, kita akan bahas **konversi tipe** — cara mengubah angka jadi teks, teks jadi angka, dan integer jadi float (atau sebaliknya).

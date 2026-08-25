@@ -1,0 +1,157 @@
+---
+title: "Konversi Tipe"
+unit: 1
+lesson: 8
+description: "Mengubah angka jadi teks, teks jadi angka, dan antar tipe angka dengan as dan parse"
+objectives:
+  - "Mengonversi antar tipe angka dengan keyword as"
+  - "Mengonversi teks menjadi angka dengan .parse()"
+  - "Memahami kenapa .parse() bisa gagal dan pengenalan awal ke Result"
+estimatedTime: 25
+prerequisites: ["unit-1/07-string-dasar"]
+difficulty: "beginner"
+tags: ["type-conversion", "as", "parse", "result"]
+---
+
+# Konversi Tipe
+
+Kadang kita perlu mengubah data dari satu tipe ke tipe lain — angka bulat jadi desimal, atau teks yang diketik user jadi angka yang bisa dihitung. Rust punya dua cara utama untuk ini.
+
+## Konversi Antar Tipe Angka dengan `as`
+
+```rust
+fn main() {
+    let bilangan_bulat: i32 = 9;
+    let bilangan_pecahan: f64 = bilangan_bulat as f64;
+    println!("Bulat: {}", bilangan_bulat);
+    println!("Pecahan: {}", bilangan_pecahan);
+
+    let pecahan: f64 = 9.9;
+    let bulat: i32 = pecahan as i32;
+    println!("Dibulatkan ke bawah: {}", bulat);
+}
+```
+
+```
+Bulat: 9
+Pecahan: 9
+Dibulatkan ke bawah: 9
+```
+
+Keyword `as` dipakai untuk konversi eksplisit antar tipe angka. Dua hal penting untuk diperhatikan:
+
+1. **`i32` ke `f64` (baris pertama):** aman, tidak ada data yang hilang — `9` menjadi `9.0`. Tapi perhatikan output: `println!("{}", bilangan_pecahan)` mencetak `9`, bukan `9.0`! Ini karena format default `{}` untuk `f64` menampilkan representasi paling singkat (sudah kita singgung di lesson Tipe Data).
+
+2. **`f64` ke `i32` (baris ketiga):** `9.9 as i32` menghasilkan `9`, **bukan `10`**. Konversi `f64` ke integer di Rust selalu **memotong** (truncate) bagian desimal, bukan membulatkan (round). Kalau kamu butuh pembulatan matematis, gunakan method `.round()` sebelum konversi.
+
+:::note
+`as` adalah konversi yang "kamu minta secara eksplisit" — Rust tidak pernah mengonversi tipe secara diam-diam (*implicit conversion*) seperti beberapa bahasa lain. Ini disengaja: konversi tipe kadang kehilangan data (seperti `9.9 as i32` di atas), jadi Rust memaksa kamu menulis `as` supaya jelas bahwa ini memang yang kamu inginkan.
+:::
+
+## Konversi Teks ke Angka dengan `.parse()`
+
+Ingat di lesson Input & Output, input dari `read_line` selalu berupa teks (`String`), meski usernya mengetik angka. Untuk mengubahnya jadi angka yang bisa dihitung, kita pakai `.parse()`:
+
+```rust
+fn main() {
+    let teks = "42";
+    let angka: i32 = teks.parse().unwrap();
+    println!("Angka: {}", angka + 8);
+}
+```
+
+```
+Angka: 50
+```
+
+Perhatikan `let angka: i32 = ...` — anotasi tipe `i32` di sini **wajib**, karena `.parse()` bisa mengubah teks jadi berbagai tipe angka (`i32`, `f64`, dst), dan Rust perlu tahu tipe mana yang kamu maksud dari konteks (di sini, dari anotasi tipe variabelnya).
+
+## Kenapa `.parse()` Bisa Gagal
+
+Tidak semua teks bisa diubah jadi angka. Coba tebak apa yang terjadi kalau kita `.parse()` teks yang bukan angka:
+
+```rust
+fn main() {
+    let teks = "abc";
+    let angka: i32 = teks.parse().unwrap();
+    println!("Angka: {}", angka);
+}
+```
+
+```
+thread 'main' panicked at main.rs:3:35:
+called `Result::unwrap()` on an `Err` value: ParseIntError { kind: InvalidDigit }
+```
+
+Program **berhenti paksa** (disebut *panic*) karena `"abc"` bukan angka yang valid. Ini terjadi karena `.parse()` sebenarnya mengembalikan tipe `Result` — semacam "amplop" yang bisa berisi hasil sukses ATAU pesan gagal. `.unwrap()` artinya "buka amplopnya paksa, dan kalau isinya gagal, langsung panic".
+
+:::tip
+`.unwrap()` itu cara **cepat tapi tidak aman** untuk menangani kemungkinan gagal — cocok dipakai sementara saat belajar atau membuat prototype cepat, tapi **tidak disarankan** untuk program yang serius, karena satu input salah bisa langsung menghentikan seluruh program. Di **Unit 8 (Error Handling)**, kita akan belajar cara yang lebih aman menangani `Result` — memeriksa dulu apakah berhasil atau gagal, tanpa membuat program crash begitu saja.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa anotasi tipe saat `.parse()`:**
+   ```rust
+   let angka = teks.parse().unwrap(); // ERROR: type annotations needed
+   ```
+   Rust tidak tahu kamu mau parse jadi `i32`, `f64`, atau tipe angka lain — anotasi tipe wajib ditulis: `let angka: i32 = ...`.
+
+2. **Memakai `.unwrap()` pada input user tanpa validasi:** Kalau program menerima input dari user dan langsung `.unwrap()` hasil `.parse()`-nya, program akan crash total kalau user mengetik sesuatu yang bukan angka (misalnya salah ketik). Untuk sekarang ini masih kita terima sebagai keterbatasan sementara — solusi amannya menyusul di Unit 8.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l8-ex1"
+  title="Konversi Umur dari Teks"
+  description="Lengkapi program agar mengonversi teks `15` menjadi angka, menambah 1, lalu mencetak `Tahun depan umurmu 16 tahun`."
+  type="code-output"
+  expectedOutput="Tahun depan umurmu 16 tahun"
+  starterCode={`fn main() {
+    let umur_teks = "15";
+    let umur: i32 = umur_teks.parse().unwrap();
+    let umur_tahun_depan = umur + 1;
+    println!("Tahun depan umurmu {} tahun", umur_tahun_depan);
+}`}
+  hints={["Kode starter sudah benar — coba klik Run.", ".parse() mengubah &str jadi i32, lalu bisa dihitung seperti angka biasa."]}
+  explanation='umur_teks.parse().unwrap() mengonversi teks "15" menjadi angka i32 bernilai 15, lalu ditambah 1 menjadi 16.'
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u1l8-ex2"
+  title="Pembulatan Konversi Float ke Integer"
+  description="Berapa hasil dari `9.9 as i32` di Rust?"
+  type="multiple-choice"
+  options={["9 (bagian desimal dipotong, bukan dibulatkan)", "10 (dibulatkan ke atas)", "9.9 (tidak berubah)", "Error, tidak bisa dikonversi"]}
+  correctIndex={0}
+  hints={["Konversi float ke integer dengan as selalu memotong (truncate).", "Ingat: truncate itu beda dari round (pembulatan)."]}
+  explanation="Konversi f64 ke i32 dengan as selalu memotong (truncate) bagian desimal, bukan membulatkan — jadi 9.9 as i32 menghasilkan 9, bukan 10."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u1l8-ex3"
+  title="Lengkapi Konversi Tipe Angka"
+  description="Lengkapi konversi dari i32 ke f64 menggunakan keyword yang tepat."
+  type="fill-blank"
+  template="let hasil: f64 = angka {{BLANK}} f64;"
+  blanks={["as"]}
+  hints={["Keyword untuk konversi eksplisit antar tipe angka di Rust."]}
+  explanation="Keyword as dipakai untuk konversi eksplisit antar tipe angka, misalnya angka as f64 mengonversi i32 menjadi f64."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Konversi antar tipe angka | `let y: f64 = x as f64;` |
+| Konversi float ke int | Memotong (truncate), bukan membulatkan |
+| Teks ke angka | `let n: i32 = teks.parse().unwrap();` |
+| Kenapa perlu anotasi tipe | `.parse()` bisa hasilkan berbagai tipe angka |
+| `.unwrap()` | Cara cepat tapi tidak aman menangani `Result` |
+
+Selamat, kamu sudah mempelajari semua konsep dasar! Di pelajaran terakhir unit ini, kita akan menggabungkan semuanya menjadi **project nyata**: sebuah Kalkulator Sederhana.

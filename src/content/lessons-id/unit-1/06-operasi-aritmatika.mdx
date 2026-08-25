@@ -1,0 +1,145 @@
+---
+title: "Operasi Aritmatika"
+unit: 1
+lesson: 6
+description: "Operator matematika dasar di Rust dan jebakan pembagian integer vs float"
+objectives:
+  - "Menggunakan operator aritmatika: +, -, *, /, %"
+  - "Memahami perbedaan pembagian integer dan pembagian float"
+  - "Mengetahui bahwa Rust memeriksa integer overflow di mode debug"
+estimatedTime: 30
+prerequisites: ["unit-1/05-input-output"]
+difficulty: "beginner"
+tags: ["arithmetic", "operators", "division", "modulo"]
+---
+
+# Operasi Aritmatika
+
+Rust punya lima operator aritmatika dasar, sama seperti kebanyakan bahasa pemrograman:
+
+```rust
+fn main() {
+    let a = 10;
+    let b = 3;
+
+    println!("Penjumlahan: {}", a + b);
+    println!("Pengurangan: {}", a - b);
+    println!("Perkalian: {}", a * b);
+    println!("Pembagian integer: {}", a / b);
+    println!("Sisa bagi (modulo): {}", a % b);
+}
+```
+
+```
+Penjumlahan: 13
+Pengurangan: 7
+Perkalian: 30
+Pembagian integer: 3
+Sisa bagi (modulo): 1
+```
+
+Empat operator pertama (`+ - *`) bekerja seperti dugaanmu. Tapi perhatikan baik-baik hasil pembagian: `10 / 3` menghasilkan `3`, bukan `3.333...`! Ini bukan bug — ini adalah **pembagian integer**, dan kamu wajib memahaminya dengan benar.
+
+## Pembagian Integer vs Pembagian Float
+
+```rust
+fn main() {
+    let a = 10.0;
+    let b = 3.0;
+    println!("Pembagian float: {}", a / b);
+
+    let c = 10;
+    let d = 3;
+    println!("Pembagian integer: {}", c / d);
+}
+```
+
+```
+Pembagian float: 3.3333333333333335
+Pembagian integer: 3
+```
+
+Aturannya sederhana: **kalau kedua operand bertipe integer (seperti `i32`), hasil pembagian juga integer** — bagian desimalnya dibuang begitu saja (dipotong, bukan dibulatkan). Tapi kalau salah satu atau kedua operand bertipe float (seperti `f64`), hasilnya float dengan bagian desimal yang benar.
+
+:::note
+Ini adalah salah satu jebakan paling umum bagi pemula di hampir semua bahasa dengan tipe statis, termasuk Rust. Kalau kamu butuh hasil pembagian dengan desimal dari dua variabel integer, kamu harus mengonversi salah satu (atau keduanya) ke float dulu — kita akan pelajari caranya di lesson **Konversi Tipe** nanti di unit ini.
+:::
+
+## Modulo (`%`)
+
+Operator `%` menghasilkan **sisa** dari pembagian, bukan hasil baginya. `10 % 3` artinya "kalau 10 dibagi 3, sisanya berapa?" — jawabannya `1` (karena 3×3=9, sisa 1). Modulo sangat berguna untuk mengecek apakah suatu angka genap/ganjil (`angka % 2 == 0`), atau untuk kasus seperti "setiap kelipatan ke-berapa".
+
+:::tip
+Berbeda dari beberapa bahasa lain, operator `%` di Rust juga bisa langsung dipakai pada `f64` (bilangan desimal), bukan cuma integer — misalnya `10.0 % 3.0` menghasilkan `1.0`. Ini akan berguna nanti kalau kamu mengerjakan Challenge Bonus di project kalkulator.
+:::
+
+## Integer Overflow
+
+Setiap tipe integer punya batas nilai maksimum — `i32` misalnya, hanya bisa menyimpan nilai dari sekitar -2,1 miliar sampai 2,1 miliar. Kalau hasil perhitungan melebihi batas ini (disebut *overflow*), Rust punya perilaku unik: **di mode debug (termasuk playground ini), program akan langsung `panic` (berhenti dengan error) alih-alih diam-diam menghasilkan angka yang salah** seperti di banyak bahasa lain. Ini adalah bagian dari filosofi keamanan Rust — lebih baik program berhenti dengan jelas daripada menghasilkan angka yang salah tanpa peringatan.
+
+## Kesalahan Umum
+
+1. **Mengira pembagian integer akan otomatis menghasilkan desimal:**
+   ```rust
+   let rata_rata = 7 / 2; // hasilnya 3, BUKAN 3.5!
+   ```
+   Kalau butuh hasil desimal, pastikan minimal satu operand bertipe `f64`.
+
+2. **Lupa bahwa `%` bukan "persen":** Di banyak konteks non-programming, `%` berarti persen. Di Rust (dan hampir semua bahasa pemrograman), `%` adalah operator modulo (sisa bagi) — konsep yang sama sekali berbeda.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l6-ex1"
+  title="Hitung Luas Persegi Panjang"
+  description="Lengkapi program agar menghitung dan mencetak `Luas persegi panjang: 40` dari panjang 8 dan lebar 5."
+  type="code-output"
+  expectedOutput="Luas persegi panjang: 40"
+  starterCode={`fn main() {
+    let panjang = 8;
+    let lebar = 5;
+    let luas = panjang * lebar;
+    println!("Luas persegi panjang: {}", luas);
+}`}
+  hints={["Kode starter sudah benar — coba klik Run.", "Luas persegi panjang = panjang × lebar."]}
+  explanation="luas dihitung dengan mengalikan panjang (8) dan lebar (5), menghasilkan 40."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u1l6-ex2"
+  title="Hasil Pembagian Integer"
+  description="Berapa hasil dari `let hasil = 7 / 2;` di Rust (kedua operand bertipe i32)?"
+  type="multiple-choice"
+  options={["3 (bagian desimal dibuang)", "3.5", "4 (dibulatkan ke atas)", "Error, tidak bisa dibagi"]}
+  correctIndex={0}
+  hints={["Ingat: kalau kedua operand integer, hasilnya juga integer.", "Bagian desimal dipotong (truncate), bukan dibulatkan."]}
+  explanation="Karena 7 dan 2 sama-sama bertipe integer (i32), Rust melakukan pembagian integer: hasilnya 3, dengan bagian desimal (0.5) dibuang begitu saja, bukan dibulatkan."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u1l6-ex3"
+  title="Lengkapi Operator Modulo"
+  description="Lengkapi kode untuk mengecek apakah suatu angka genap (sisa bagi 2 sama dengan 0)."
+  type="fill-blank"
+  template="let genap = angka {{BLANK}} 2 == 0;"
+  blanks={["%"]}
+  hints={["Operator sisa bagi (modulo) di Rust ditulis dengan satu simbol persen."]}
+  explanation="angka % 2 == 0 mengecek apakah sisa bagi angka dengan 2 adalah 0 — kalau ya, berarti angka tersebut genap."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Operator | Fungsi | Contoh |
+|---|---|---|
+| `+` | Penjumlahan | `10 + 3` → `13` |
+| `-` | Pengurangan | `10 - 3` → `7` |
+| `*` | Perkalian | `10 * 3` → `30` |
+| `/` | Pembagian | `10 / 3` → `3` (integer) atau `3.33...` (float) |
+| `%` | Modulo (sisa bagi) | `10 % 3` → `1` |
+
+Di pelajaran berikutnya, kita akan bahas **string dasar** — dua jenis string di Rust (`&str` dan `String`) dan cara menggabungkannya.

@@ -1,0 +1,174 @@
+---
+title: "Comments & Variables"
+unit: 1
+lesson: 2
+description: "Writing notes in your code and storing data with let — plus a unique Rust concept: immutability"
+objectives:
+  - "Write single-line and multi-line comments"
+  - "Declare variables with let"
+  - "Understand that Rust variables are immutable by default, and how to make them mutable with let mut"
+estimatedTime: 30
+prerequisites: ["unit-1/01-hello-world"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["comments", "variables", "let", "mut", "immutability"]
+---
+
+# Comments & Variables
+
+## Comments
+
+Comments are notes inside your code that are **completely ignored by the compiler** — they exist purely for humans reading the code, including your future self.
+
+```rust
+fn main() {
+    // This is a single-line comment
+    println!("Hello!"); // Can also go at the end of a line
+
+    /* This is a
+       multi-line comment,
+       it can span more than one line */
+    println!("Done!");
+}
+```
+
+```
+Hello!
+Done!
+```
+
+## Variables with `let`
+
+A variable is a place to store data so you can use it again later. In Rust, you declare a variable with the `let` keyword:
+
+```rust
+fn main() {
+    let temperature = 25;
+    println!("Initial temperature: {}", temperature);
+}
+```
+
+```
+Initial temperature: 25
+```
+
+So far this looks normal, similar to other languages. But now let's guess what happens when we try to **change** the value of `temperature`:
+
+```rust
+fn main() {
+    let temperature = 25;
+    println!("Initial temperature: {}", temperature);
+    temperature = 30;
+    println!("New temperature: {}", temperature);
+}
+```
+
+If you run this code, you'll get an error:
+
+```
+error[E0384]: cannot assign twice to immutable variable `temperature`
+ --> main.rs:4:5
+  |
+2 |     let temperature = 25;
+  |         ----------- first assignment to `temperature`
+3 |     println!("Initial temperature: {}", temperature);
+4 |     temperature = 30;
+  |     ^^^^^^^^^^^^^^^^ cannot assign twice to immutable variable
+  |
+help: consider making this binding mutable
+  |
+2 |     let mut temperature = 25;
+  |         +++
+```
+
+## This Isn't a Bug — It's a Feature!
+
+In Rust, **variables declared with `let` are *immutable* (cannot be changed) by default.** This is different from most other languages, where variables can usually be changed anytime.
+
+:::note
+Why did Rust design it this way? Because immutability-by-default makes code easier to reason about and less prone to bugs — if you see `let x = 5`, you **know for sure** that `x`'s value will never change throughout its scope, without needing to read through the entire code to confirm it. This is also an important foundation for Rust's *ownership* system, which we'll cover deeply in Unit 5 — many of Rust's memory safety rules build on the assumption "data doesn't change unless you explicitly say it can".
+:::
+
+If you do need a variable whose value can change, add the `mut` keyword (short for *mutable*):
+
+```rust
+fn main() {
+    let mut temperature = 25;
+    println!("Initial temperature: {}", temperature);
+    temperature = 30;
+    println!("New temperature: {}", temperature);
+}
+```
+
+```
+Initial temperature: 25
+New temperature: 30
+```
+
+Now there's no error, because we've explicitly told Rust: "this variable is allowed to change".
+
+:::tip
+A good habit in Rust: **always start with plain `let` (no `mut`)**, and only add `mut` once the compiler actually asks for it (like the error message above). This forces you to think "does this variable actually need to change?" — a habit that leads to more understandable code.
+:::
+
+## Common Mistakes
+
+1. **Trying to change a variable without `mut`:** This is the single most common mistake for Rust beginners coming from other languages. The fix is always the same: add `mut` after `let` if the variable really needs to change.
+
+2. **Thinking `mut` changes a variable's type:** `let mut temperature = 25;` still creates `temperature` as an ordinary number type — `mut` only marks that its value is allowed to change, not that its data type is different.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l2-ex1"
+  title="Fix the Unchangeable Variable"
+  description="The code below errors because it tries to change `value` without `mut`. Fix it so the program succeeds and prints `Final value: 15`."
+  type="code-output"
+  expectedOutput="Final value: 15"
+  starterCode={`fn main() {
+    let value = 10;
+    value = value + 5;
+    println!("Final value: {}", value);
+}`}
+  hints={["Add the mut keyword after let.", "The first line should become: let mut value = 10;"]}
+  explanation="Since value is being changed (value = value + 5), the variable must be declared with let mut, not plain let."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u1l2-ex2"
+  title="Default Behavior of Rust Variables"
+  description="By default, variables declared with `let` in Rust are what?"
+  type="multiple-choice"
+  options={["Immutable (their value can't be changed)", "Mutable (their value can be changed anytime)", "Always a number type", "Automatically deleted after 1 line"]}
+  correctIndex={0}
+  hints={["This is one of the most striking differences between Rust and other languages.", "You need an extra keyword to make a variable changeable."]}
+  explanation="let variables in Rust are immutable by default — you must explicitly write let mut if you want the variable's value to be changeable."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u1l2-ex3"
+  title="Complete the Mutable Declaration"
+  description="Complete the declaration of a variable whose value can be changed (mutable)."
+  type="fill-blank"
+  template="let {{BLANK}} score = 0;"
+  blanks={["mut"]}
+  hints={["The keyword that makes a variable changeable is written after let, before the variable name."]}
+  explanation="let mut score = 0; makes the score variable changeable later, unlike let score = 0; which would be immutable."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Single-line comment | `// comment` |
+| Multi-line comment | `/* comment */` |
+| Variable declaration (immutable) | `let x = 5;` |
+| Variable declaration (mutable) | `let mut x = 5;` |
+| Error when changed without `mut` | `error[E0384]: cannot assign twice to immutable variable` |
+
+In the next lesson, we'll cover **data types** — how Rust represents whole numbers, decimal numbers, text, and true/false values.

@@ -12,7 +12,7 @@ export const CURRICULUM_ID: UnitMetadata[] = [
     },
     estimatedHours: '1-2',
     projectTitle: { id: 'Tour Playground', en: 'Playground Tour' },
-    isAvailable: false,
+    isAvailable: true,
     lessons: [
       { slug: 'unit-0/01-apa-itu-rust', title: { id: 'Apa itu Rust?', en: 'What is Rust?' }, estimatedTime: 20, isProject: false },
       { slug: 'unit-0/02-setup-lingkungan', title: { id: 'Setup Lingkungan', en: 'Environment Setup' }, estimatedTime: 20, isProject: false },
@@ -29,7 +29,7 @@ export const CURRICULUM_ID: UnitMetadata[] = [
     },
     estimatedHours: '8-10',
     projectTitle: { id: 'Kalkulator Sederhana', en: 'Simple Calculator' },
-    isAvailable: false,
+    isAvailable: true,
     lessons: [
       { slug: 'unit-1/01-hello-world', title: { id: 'Hello, World!', en: 'Hello, World!' }, estimatedTime: 25, isProject: false },
       { slug: 'unit-1/02-komentar-variabel', title: { id: 'Komentar & Variabel', en: 'Comments & Variables' }, estimatedTime: 30, isProject: false },

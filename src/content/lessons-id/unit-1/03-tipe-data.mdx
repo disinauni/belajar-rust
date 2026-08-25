@@ -1,0 +1,159 @@
+---
+title: "Tipe Data"
+unit: 1
+lesson: 3
+description: "Mengenal tipe data dasar Rust: integer, float, boolean, dan char"
+objectives:
+  - "Mengenal empat tipe data scalar utama Rust: i32, f64, bool, char"
+  - "Memahami type inference dan cara menulis anotasi tipe eksplisit"
+  - "Bisa memilih tipe data yang tepat untuk kebutuhan tertentu"
+estimatedTime: 35
+prerequisites: ["unit-1/02-komentar-variabel"]
+difficulty: "beginner"
+tags: ["types", "i32", "f64", "bool", "char", "type-inference"]
+---
+
+# Tipe Data
+
+Rust adalah bahasa **statically typed** — setiap variabel punya tipe data yang pasti, dan tipe itu diketahui compiler **sebelum program dijalankan** (beda dari bahasa seperti Python yang baru tahu tipe data saat program berjalan). Ini adalah salah satu alasan Rust bisa secepat itu.
+
+## Empat Tipe Data Scalar Utama
+
+```rust
+fn main() {
+    let umur: i32 = 15;
+    let tinggi: f64 = 165.5;
+    let sudah_daftar: bool = true;
+    let inisial: char = 'A';
+
+    println!("Umur: {}", umur);
+    println!("Tinggi: {} cm", tinggi);
+    println!("Sudah daftar: {}", sudah_daftar);
+    println!("Inisial: {}", inisial);
+}
+```
+
+```
+Umur: 15
+Tinggi: 165.5 cm
+Sudah daftar: true
+Inisial: A
+```
+
+Mari bahas satu per satu.
+
+### `i32` — Bilangan Bulat (Integer)
+
+`i32` artinya *signed 32-bit integer* — bilangan bulat (bisa positif/negatif) yang disimpan dalam 32 bit memori. Ini adalah tipe integer default di Rust kalau kamu tidak menentukan yang lain.
+
+Rust punya banyak varian integer tergantung ukuran dan apakah boleh negatif: `i8`, `i16`, `i32`, `i64` (signed, boleh negatif) dan `u8`, `u16`, `u32`, `u64` (unsigned, hanya positif). Untuk sekarang, `i32` cukup untuk hampir semua kebutuhan.
+
+### `f64` — Bilangan Pecahan (Float)
+
+`f64` artinya *64-bit floating point* — bilangan dengan titik desimal. Ini adalah tipe float default di Rust (ada juga `f32` untuk presisi lebih rendah tapi lebih hemat memori).
+
+### `bool` — Boolean
+
+`bool` hanya punya dua kemungkinan nilai: `true` atau `false`. Dipakai untuk kondisi logika, akan sering kita pakai mulai Unit 2 (Percabangan).
+
+### `char` — Karakter Tunggal
+
+`char` menyimpan **satu karakter**, ditulis dengan tanda kutip **tunggal** `'A'` (beda dari string yang pakai kutip ganda `"teks"`). Uniknya, `char` di Rust bisa menyimpan karakter Unicode apapun — termasuk emoji seperti `'😀'` — karena `char` di Rust selalu 4 byte, bukan cuma 1 byte seperti di banyak bahasa lain.
+
+## Type Inference
+
+Rust sebenarnya cukup pintar untuk **menebak** tipe data dari nilai yang kamu berikan, jadi anotasi tipe (`: i32`, `: f64`, dst) sering kali opsional:
+
+```rust
+fn main() {
+    let a = 5;
+    let b = 5.0;
+    println!("{} {}", a, b);
+}
+```
+
+```
+5 5
+```
+
+Di kode ini, Rust otomatis menyimpulkan `a` bertipe `i32` (karena `5` tanpa titik desimal) dan `b` bertipe `f64` (karena `5.0` punya titik desimal) — tanpa kita tulis anotasinya sama sekali.
+
+:::tip
+Kapan sebaiknya tetap menulis anotasi tipe secara eksplisit? Kalau kamu ingin lebih jelas untuk pembaca kode, atau kalau Rust tidak bisa menebak sendiri (misalnya saat membaca input dari user, yang akan kita bahas di lesson berikutnya). Untuk kode sederhana, membiarkan Rust menebak (type inference) sudah cukup dan lebih ringkas.
+:::
+
+:::note
+Perhatikan lagi output di contoh pertama: `Tinggi: 165.5 cm` — nilainya tercetak apa adanya. Tapi kalau kamu mencoba `f64` dengan nilai bulat seperti `9.0`, Rust akan mencetaknya sebagai `9`, bukan `9.0`! Ini karena format default `{}` untuk `f64` menampilkan representasi paling singkat. Kalau kamu butuh selalu menampilkan angka desimal (misalnya untuk uang), kita akan pelajari cara format khusus di unit-unit berikutnya.
+:::
+
+## Kesalahan Umum
+
+1. **Menyimpan angka desimal ke variabel bertipe `i32`:**
+   ```rust
+   let umur: i32 = 15.5; // ERROR: expected integer, found floating-point number
+   ```
+   `i32` hanya bisa menyimpan bilangan bulat. Kalau butuh desimal, gunakan `f64`.
+
+2. **Memakai tanda kutip ganda untuk `char`:**
+   ```rust
+   let inisial: char = "A"; // ERROR: mismatched types, expected char, found &str
+   ```
+   `char` wajib pakai kutip **tunggal** (`'A'`), kutip ganda (`"A"`) menghasilkan `&str` (string), bukan `char` — tipe yang berbeda meski isinya terlihat sama.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l3-ex1"
+  title="Deklarasikan Berbagai Tipe Data"
+  description="Lengkapi program agar mencetak tiga baris: `Suhu: 36.6`, `Jumlah siswa: 32`, dan `Kelas: B` (gunakan tipe data yang sesuai untuk masing-masing: f64, i32, char)."
+  type="code-output"
+  expectedOutput={"Suhu: 36.6\nJumlah siswa: 32\nKelas: B"}
+  starterCode={`fn main() {
+    let suhu: f64 = 36.6;
+    let jumlah_siswa: i32 = 32;
+    let nama_kelas: char = 'B';
+    println!("Suhu: {}", suhu);
+    println!("Jumlah siswa: {}", jumlah_siswa);
+    println!("Kelas: {}", nama_kelas);
+}`}
+  hints={["Kode starter sudah benar — coba klik Run langsung untuk melihat hasilnya.", "Perhatikan char pakai kutip tunggal, bukan kutip ganda."]}
+  explanation="Program ini mendeklarasikan tiga variabel dengan tipe berbeda: f64 untuk suhu (desimal), i32 untuk jumlah siswa (bilangan bulat), dan char untuk kode kelas (satu karakter)."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u1l3-ex2"
+  title="Kutip Tunggal vs Ganda"
+  description="Apa perbedaan `'A'` dan `&quot;A&quot;` di Rust?"
+  type="multiple-choice"
+  options={["'A' adalah char (satu karakter), \"A\" adalah &str (string/teks)", "Tidak ada perbedaan sama sekali", "'A' hanya bisa dipakai di dalam fungsi main", "\"A\" lebih cepat diproses daripada 'A'"]}
+  correctIndex={0}
+  hints={["Kutip tunggal dan kutip ganda menghasilkan tipe data yang berbeda di Rust.", "char selalu berisi tepat satu karakter."]}
+  explanation="Tanda kutip tunggal ('A') menghasilkan tipe char (satu karakter), sedangkan tanda kutip ganda (&quot;A&quot;) menghasilkan tipe &str (string/teks) — keduanya tipe data yang berbeda meski terlihat mirip."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u1l3-ex3"
+  title="Tipe Data untuk Bilangan Desimal"
+  description="Lengkapi anotasi tipe untuk variabel yang menyimpan nilai desimal."
+  type="fill-blank"
+  template="let harga: {{BLANK}} = 15000.50;"
+  blanks={["f64"]}
+  hints={["Tipe untuk bilangan dengan titik desimal diawali huruf f (float)."]}
+  explanation="f64 adalah tipe data untuk bilangan pecahan (floating point) 64-bit, tipe default Rust untuk angka desimal."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Tipe | Contoh Nilai | Keterangan |
+|---|---|---|
+| `i32` | `15`, `-3`, `1000` | Bilangan bulat, signed 32-bit (default) |
+| `f64` | `165.5`, `3.14` | Bilangan pecahan, 64-bit (default) |
+| `bool` | `true`, `false` | Hanya dua kemungkinan nilai |
+| `char` | `'A'`, `'😀'` | Satu karakter, kutip tunggal, Unicode 4-byte |
+
+Di pelajaran berikutnya, kita akan bahas **konstanta** — cara menyimpan nilai yang benar-benar tidak boleh berubah sepanjang program, berbeda dari `let` biasa.

@@ -1,0 +1,125 @@
+---
+title: "Playground Tour"
+unit: 0
+lesson: 3
+description: "Get to know this site's interactive code editor — how to write, run, and read errors from Rust code"
+objectives:
+  - "Know how to write and run code in the playground"
+  - "Be able to read normal output as well as error messages from the Rust compiler"
+  - "Understand that Rust's compiler errors are helpful, not scary"
+estimatedTime: 15
+prerequisites: ["unit-0/02-setup-lingkungan"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["playground", "codeplayground", "compiler-error"]
+---
+
+# Playground Tour
+
+```rust
+fn main() {
+    println!("Welcome to the Learn Rust Playground!");
+    let step = 1;
+    println!("This is step {}. Click Run to try it out.", step);
+}
+```
+
+```
+Welcome to the Learn Rust Playground!
+This is step 1. Click Run to try it out.
+```
+
+Code boxes like the one above will show up in nearly every lesson. Let's get familiar with their parts.
+
+## Parts of the Playground
+
+1. **Code editing area** — where you write or change Rust code. Monospace font, with syntax highlighting to make code easier to read (keywords are colored differently from strings, numbers, etc).
+2. **Run button** — click to send your code to the server, compile it with the latest `rustc`, then run it. It usually only takes 1-2 seconds.
+3. **Output area** — shows whatever your program prints (via `println!`, etc), or an error message if something's wrong.
+
+:::note
+This playground runs **real** Rust — not a simulation or imitation. The code you write is genuinely compiled by `rustc` version 1.85.0 on the server, exactly as if you compiled it on your own computer. So everything you learn here applies 100% the same if you later move to `cargo` on your own machine.
+:::
+
+## Reading Compiler Errors
+
+One thing that makes Rust special is how clear its error messages are — the Rust compiler is famous for being one of the most helpful among all programming languages. Take a look at this deliberately broken code:
+
+```rust
+fn main() {
+    let age: i32 = "fifteen";
+    println!("Age: {}", age);
+}
+```
+
+Running this, the playground will show:
+
+```
+error[E0308]: mismatched types
+ --> main.rs:2:20
+  |
+2 |     let age: i32 = "fifteen";
+  |              ---   ^^^^^^^^^ expected `i32`, found `&str`
+  |              |
+  |              expected due to this
+
+error: aborting due to 1 previous error
+```
+
+Don't panic seeing a message like this! Let's read it together:
+
+- **`error[E0308]: mismatched types`** — the error type is "types don't match". Every Rust error has a code (`E0308`) you can look up for a full explanation.
+- **`--> main.rs:2:20`** — the exact location of the error: line 2, column 20.
+- **`expected i32, found &str`** — this is the most important part: the compiler is saying "I expected type `i32` (a whole number), but you gave me `&str` (text) instead". The variable `age` was declared as type `i32`, but got assigned the text `"fifteen"` — that's not allowed.
+
+:::tip
+A great habit to build early on with Rust: **always read the error message from the bottom up first**, then look for the `expected .../found ...` line — it's usually the most direct answer to what went wrong. Rust rarely gives a confusing error message without direction.
+:::
+
+## Common Mistakes
+
+1. **Giving up at the sight of lots of red text:** Rust's compiler errors do look long, but that's precisely because they contain *explanations*, not just an "ERROR" with no context like many other languages. Read slowly — the answer is usually right there.
+
+2. **Forgetting that code needs an `fn main()`:** This playground assumes every piece of code is a complete program. If you only write a code snippet without `fn main() { ... }` wrapping it, the compiler will complain because it doesn't know where the program should start running.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u0l3-ex1"
+  title="Run Your First Code"
+  description="Change the text inside `println!` so the program prints exactly: `I'm ready to learn Rust!`"
+  type="code-output"
+  expectedOutput="I'm ready to learn Rust!"
+  starterCode={`fn main() {
+    println!("Welcome to the Learn Rust Playground!");
+}`}
+  hints={["Replace the text inside the quotes in println!.", "Case and punctuation must match exactly."]}
+  explanation="Simply change the string inside println!(&quot;...&quot;) to &quot;I'm ready to learn Rust!&quot; — the rest of the program stays the same."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u0l3-ex2"
+  title="What the Error Code Means"
+  description="What does the message `error[E0308]: mismatched types` indicate?"
+  type="multiple-choice"
+  options={["The expected data type doesn't match the data type given", "A parenthesis was left unclosed", "A variable was used before being declared", "The program ran out of memory while running"]}
+  correctIndex={0}
+  hints={["'mismatched' means not matching / not aligned.", "'types' here refers to data types like i32, f64, &str, etc."]}
+  explanation="mismatched types means the compiler expected one data type (e.g. i32) but found a different one (e.g. &str) in the same spot — one of the most common errors when learning Rust, and usually easy to fix."
+  lang="en"
+/>
+
+## Summary
+
+| Playground Part | Purpose |
+|---|---|
+| Code editing area | Write/change Rust code |
+| Run button | Sends code to be compiled & run |
+| Output area | Shows the program's result or an error message |
+| `error[EXXXX]: ...` | Error code + short explanation |
+| `expected .../found ...` | The most important part: what was expected vs what was found |
+
+Congratulations, you've finished Unit 0! Now it's time to move on to **Unit 1: Fundamentals** — we'll start with your first `Hello, World!` program and learn variables, data types, all the way to building a simple calculator.

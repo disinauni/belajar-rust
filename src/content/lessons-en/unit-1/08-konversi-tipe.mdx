@@ -1,0 +1,158 @@
+---
+title: "Type Conversion"
+unit: 1
+lesson: 8
+description: "Converting numbers to text, text to numbers, and between number types with as and parse"
+objectives:
+  - "Convert between number types with the as keyword"
+  - "Convert text into numbers with .parse()"
+  - "Understand why .parse() can fail and get an early introduction to Result"
+estimatedTime: 25
+prerequisites: ["unit-1/07-string-dasar"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["type-conversion", "as", "parse", "result"]
+---
+
+# Type Conversion
+
+Sometimes we need to convert data from one type to another — a whole number into a decimal, or text typed by a user into a number we can compute with. Rust has two main ways to do this.
+
+## Converting Between Number Types with `as`
+
+```rust
+fn main() {
+    let whole_number: i32 = 9;
+    let fractional: f64 = whole_number as f64;
+    println!("Whole: {}", whole_number);
+    println!("Fractional: {}", fractional);
+
+    let fraction: f64 = 9.9;
+    let whole: i32 = fraction as i32;
+    println!("Truncated: {}", whole);
+}
+```
+
+```
+Whole: 9
+Fractional: 9
+Truncated: 9
+```
+
+The `as` keyword is used for explicit conversion between number types. Two important things to notice:
+
+1. **`i32` to `f64` (first line):** safe, no data is lost — `9` becomes `9.0`. But look at the output: `println!("{}", fractional)` prints `9`, not `9.0`! That's because the default `{}` format for `f64` shows the shortest representation (we already mentioned this in the Data Types lesson).
+
+2. **`f64` to `i32` (third line):** `9.9 as i32` gives `9`, **not `10`**. Converting `f64` to an integer in Rust always **truncates** the decimal part, it doesn't round. If you need mathematical rounding, use the `.round()` method before converting.
+
+:::note
+`as` is a conversion "you explicitly ask for" — Rust never silently converts types (*implicit conversion*) like some other languages do. This is intentional: type conversion can sometimes lose data (like `9.9 as i32` above), so Rust forces you to write `as` to make it clear this is really what you intended.
+:::
+
+## Converting Text to Numbers with `.parse()`
+
+Recall from the Input & Output lesson that input from `read_line` is always text (`String`), even if the user typed a number. To turn it into a number we can compute with, we use `.parse()`:
+
+```rust
+fn main() {
+    let text = "42";
+    let number: i32 = text.parse().unwrap();
+    println!("Number: {}", number + 8);
+}
+```
+
+```
+Number: 50
+```
+
+Notice `let number: i32 = ...` — the `i32` type annotation here is **required**, because `.parse()` can convert text into various number types (`i32`, `f64`, etc), and Rust needs to know which one you mean from context (here, from the variable's type annotation).
+
+## Why `.parse()` Can Fail
+
+Not every piece of text can be turned into a number. Let's guess what happens if we `.parse()` text that isn't a number:
+
+```rust
+fn main() {
+    let text = "abc";
+    let number: i32 = text.parse().unwrap();
+    println!("Number: {}", number);
+}
+```
+
+```
+thread 'main' panicked at main.rs:3:36:
+called `Result::unwrap()` on an `Err` value: ParseIntError { kind: InvalidDigit }
+```
+
+The program **stops abruptly** (called a *panic*) because `"abc"` isn't a valid number. This happens because `.parse()` actually returns a `Result` type — a kind of "envelope" that can hold either a successful result OR a failure message. `.unwrap()` means "force open the envelope, and if it's a failure, panic immediately".
+
+:::tip
+`.unwrap()` is a **quick but unsafe** way to handle possible failure — fine to use temporarily while learning or prototyping quickly, but **not recommended** for serious programs, since a single bad input could crash the entire program. In **Unit 8 (Error Handling)**, we'll learn a safer way to handle `Result` — checking first whether it succeeded or failed, without crashing the program outright.
+:::
+
+## Common Mistakes
+
+1. **Forgetting the type annotation when using `.parse()`:**
+   ```rust
+   let number = text.parse().unwrap(); // ERROR: type annotations needed
+   ```
+   Rust doesn't know if you want to parse into `i32`, `f64`, or another number type — the type annotation must be written: `let number: i32 = ...`.
+
+2. **Using `.unwrap()` on user input without validation:** If a program takes input from a user and immediately `.unwrap()`s the result of `.parse()`, the program will crash entirely if the user types something that isn't a number (e.g. a typo). For now we accept this as a temporary limitation — the safe solution comes in Unit 8.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l8-ex1"
+  title="Convert Age from Text"
+  description="Complete the program so it converts the text `15` into a number, adds 1, then prints `Next year you'll be 16 years old`."
+  type="code-output"
+  expectedOutput="Next year you'll be 16 years old"
+  starterCode={`fn main() {
+    let age_text = "15";
+    let age: i32 = age_text.parse().unwrap();
+    let age_next_year = age + 1;
+    println!("Next year you'll be {} years old", age_next_year);
+}`}
+  hints={["The starter code is already correct — just click Run.", ".parse() converts &str into i32, which can then be used like a regular number."]}
+  explanation='age_text.parse().unwrap() converts the text "15" into the i32 number 15, which is then increased by 1 to become 16.'
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u1l8-ex2"
+  title="Rounding When Converting Float to Integer"
+  description="What's the result of `9.9 as i32` in Rust?"
+  type="multiple-choice"
+  options={["9 (the decimal part is truncated, not rounded)", "10 (rounded up)", "9.9 (unchanged)", "Error, cannot be converted"]}
+  correctIndex={0}
+  hints={["Converting float to integer with as always truncates.", "Remember: truncate is different from round."]}
+  explanation="Converting f64 to i32 with as always truncates the decimal part rather than rounding — so 9.9 as i32 gives 9, not 10."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u1l8-ex3"
+  title="Complete the Number Type Conversion"
+  description="Complete the conversion from i32 to f64 using the right keyword."
+  type="fill-blank"
+  template="let result: f64 = number {{BLANK}} f64;"
+  blanks={["as"]}
+  hints={["The keyword for explicit conversion between number types in Rust."]}
+  explanation="The as keyword is used for explicit conversion between number types, e.g. number as f64 converts an i32 into an f64."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Converting between number types | `let y: f64 = x as f64;` |
+| Converting float to int | Truncates, doesn't round |
+| Text to number | `let n: i32 = text.parse().unwrap();` |
+| Why a type annotation is needed | `.parse()` can produce various number types |
+| `.unwrap()` | A quick but unsafe way to handle a `Result` |
+
+Congratulations, you've learned all the fundamental concepts! In this unit's final lesson, we'll bring it all together into a **real project**: a Simple Calculator.

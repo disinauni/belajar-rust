@@ -1,0 +1,143 @@
+---
+title: "Konstanta"
+unit: 1
+lesson: 4
+description: "Menyimpan nilai yang benar-benar tidak boleh berubah sepanjang program dengan const"
+objectives:
+  - "Mendeklarasikan konstanta dengan const"
+  - "Memahami perbedaan const dengan let (immutable)"
+  - "Mengikuti konvensi penamaan UPPER_SNAKE_CASE untuk konstanta"
+estimatedTime: 20
+prerequisites: ["unit-1/03-tipe-data"]
+difficulty: "beginner"
+tags: ["const", "constants", "naming-convention"]
+---
+
+# Konstanta
+
+Di pelajaran sebelumnya kita belajar `let` bersifat immutable secara default. Tapi Rust masih punya satu keyword lagi khusus untuk nilai yang **benar-benar** tidak boleh berubah: `const`.
+
+```rust
+const BATAS_KECEPATAN: i32 = 80;
+const PI: f64 = 3.14159;
+
+fn main() {
+    println!("Batas kecepatan: {} km/jam", BATAS_KECEPATAN);
+    println!("Nilai PI: {}", PI);
+}
+```
+
+```
+Batas kecepatan: 80 km/jam
+Nilai PI: 3.14159
+```
+
+## `const` vs `let` (immutable) — Apa Bedanya?
+
+Kalau `let` tanpa `mut` sudah immutable, kenapa Rust masih punya `const`? Ada tiga perbedaan penting:
+
+1. **Anotasi tipe wajib.** `let x = 5;` boleh tanpa anotasi tipe (Rust menebak sendiri). `const X: i32 = 5;` **wajib** menulis tipenya — tidak ada type inference untuk `const`.
+
+2. **Dievaluasi saat compile time.** Nilai `const` harus bisa dihitung compiler **sebelum program dijalankan** — tidak boleh berasal dari hasil fungsi yang baru bisa dihitung saat runtime.
+
+3. **Bisa dideklarasikan di luar fungsi (scope global).** Perhatikan contoh di atas: `BATAS_KECEPATAN` dan `PI` dideklarasikan **di luar** `fn main()`, di tingkat paling atas file. `let` **tidak bisa** dilakukan seperti ini — `let` hanya boleh di dalam fungsi.
+
+:::note
+Konvensi penamaan di Rust: konstanta ditulis dengan **UPPER_SNAKE_CASE** (huruf besar semua, dipisah underscore), seperti `BATAS_KECEPATAN` atau `MAX_SKOR`. Ini beda dari variabel biasa yang pakai `snake_case` huruf kecil, seperti `suhu` atau `nama_lengkap`. Ini bukan aturan wajib compiler, tapi konvensi kuat yang diikuti hampir semua kode Rust — dan compiler akan memberi *warning* kalau kamu tidak mengikutinya.
+:::
+
+Karena `const` immutable secara mutlak, mencoba mengubahnya selalu error:
+
+```rust
+fn main() {
+    const MAKS_NILAI: i32 = 100;
+    println!("Maks: {}", MAKS_NILAI);
+    MAKS_NILAI = 200;
+}
+```
+
+```
+error[E0070]: invalid left-hand side of assignment
+ --> main.rs:4:16
+  |
+4 |     MAKS_NILAI = 200;
+  |     ---------- ^
+  |     |
+  |     cannot assign to this expression
+```
+
+Perhatikan pesan errornya berbeda dari error `let` immutable sebelumnya (`E0384`) — `const` bahkan tidak dianggap sebagai "binding yang bisa diubah jadi mutable" sama sekali, karena `mut` tidak berlaku untuk `const`. Tidak ada `const mut` di Rust.
+
+:::tip
+Kapan pakai `const` vs `let`? Gunakan `const` untuk nilai yang secara konsep memang tetap sepanjang hidup program — batas maksimum, nilai matematis seperti PI, konfigurasi tetap. Gunakan `let` untuk nilai yang dihitung atau berasal dari input saat program berjalan, meski nantinya immutable.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa anotasi tipe pada const:**
+   ```rust
+   const MAX_SKOR = 100; // ERROR: missing type for `const` item
+   ```
+   Beda dari `let`, `const` **wajib** ditulis tipenya secara eksplisit: `const MAX_SKOR: i32 = 100;`.
+
+2. **Mencoba `const mut`:**
+   ```rust
+   const mut HITUNGAN: i32 = 0; // ERROR: const globals cannot be mutable
+   ```
+   Tidak ada konstanta yang mutable — kalau butuh nilai yang berubah, gunakan `let mut`, bukan `const`.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l4-ex1"
+  title="Deklarasikan Konstanta"
+  description="Lengkapi program agar mendeklarasikan konstanta `JUMLAH_HARI_SEMINGGU` bertipe i32 dengan nilai 7, lalu mencetak `Dalam seminggu ada 7 hari`."
+  type="code-output"
+  expectedOutput="Dalam seminggu ada 7 hari"
+  starterCode={`const JUMLAH_HARI_SEMINGGU: i32 = 7;
+
+fn main() {
+    println!("Dalam seminggu ada {} hari", JUMLAH_HARI_SEMINGGU);
+}`}
+  hints={["Kode starter sudah lengkap dan benar — coba klik Run.", "Perhatikan const dideklarasikan di luar fn main()."]}
+  explanation="Konstanta JUMLAH_HARI_SEMINGGU dideklarasikan di scope global (di luar main), dengan anotasi tipe i32 yang wajib ditulis eksplisit."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u1l4-ex2"
+  title="Beda const dan let"
+  description="Manakah pernyataan yang BENAR tentang perbedaan `const` dan `let`?"
+  type="multiple-choice"
+  options={["const wajib punya anotasi tipe eksplisit, let tidak wajib", "const bisa diubah dengan mut, let tidak bisa", "let hanya bisa dipakai di luar fungsi, const hanya di dalam fungsi", "Keduanya sama persis, cuma beda nama"]}
+  correctIndex={0}
+  hints={["Coba bandingkan let x = 5; dengan const X: i32 = 5;", "Salah satu dari keduanya TIDAK punya versi mutable sama sekali."]}
+  explanation="const wajib menulis anotasi tipe secara eksplisit (const X: i32 = 5;), sedangkan let boleh mengandalkan type inference (let x = 5;). Selain itu, const tidak pernah bisa jadi mutable (tidak ada const mut), sementara let bisa jadi mutable dengan let mut."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u1l4-ex3"
+  title="Konvensi Penamaan Konstanta"
+  description="Lengkapi deklarasi konstanta mengikuti konvensi penamaan Rust untuk nilai tetap 'batas maksimum percobaan'."
+  type="fill-blank"
+  template="const {{BLANK}}: i32 = 3;"
+  blanks={["MAKS_PERCOBAAN"]}
+  hints={["Konvensi Rust untuk const: huruf besar semua, dipisah underscore (UPPER_SNAKE_CASE)."]}
+  explanation="Konstanta di Rust ditulis dengan UPPER_SNAKE_CASE, misalnya MAKS_PERCOBAAN — beda dari variabel biasa yang pakai snake_case huruf kecil."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Aspek | `let` (immutable) | `const` |
+|---|---|---|
+| Anotasi tipe | Opsional (type inference) | Wajib |
+| Bisa jadi mutable? | Ya, dengan `let mut` | Tidak, tidak ada `const mut` |
+| Boleh di luar fungsi? | Tidak | Ya |
+| Nilai dihitung kapan | Bisa saat runtime | Wajib saat compile time |
+| Konvensi nama | `snake_case` | `UPPER_SNAKE_CASE` |
+
+Di pelajaran berikutnya, kita akan belajar **input & output** — cara program membaca sesuatu yang diketik user, bukan cuma menampilkan teks tetap.

@@ -1,0 +1,441 @@
+---
+title: "Project: Kalkulator Sederhana"
+unit: 1
+lesson: 9
+description: "Membuat kalkulator sederhana yang menggabungkan semua konsep Unit 1"
+objectives:
+  - "Merencanakan program dari awal (planning dan pseudocode)"
+  - "Mengimplementasikan kalkulator dengan input, output, dan operasi aritmatika"
+  - "Menguji program dengan berbagai skenario"
+estimatedTime: 60
+prerequisites: ["unit-1/08-konversi-tipe"]
+difficulty: "beginner"
+tags: ["project", "calculator", "practice", "integration"]
+---
+
+# Project: Kalkulator Sederhana
+
+Selamat! Kamu sudah mempelajari semua konsep dasar di Unit 1. Sekarang saatnya menggabungkan semuanya dalam satu project nyata — **Kalkulator Sederhana**.
+
+Ini adalah project pertamamu, jadi kita akan melewati setiap tahap secara perlahan: dari perencanaan sampai implementasi dan pengujian. Ini adalah cara programmer profesional bekerja — tidak langsung coding, tapi **planning dulu**.
+
+## Spesifikasi Program
+
+Kalkulator kita harus bisa:
+
+1. Meminta user memasukkan **angka pertama**
+2. Meminta user memasukkan **operator** (+, -, *, /)
+3. Meminta user memasukkan **angka kedua**
+4. Menghitung dan menampilkan **hasil operasi**
+
+Contoh interaksi yang diharapkan:
+```
+=============================
+   KALKULATOR SEDERHANA RUST
+=============================
+
+Masukkan angka pertama: 15
+Masukkan operator (+, -, *, /): *
+Masukkan angka kedua: 4
+
+-----------------------------
+  15.00 * 4.00 = 60.00
+-----------------------------
+```
+
+## Tahap 1: Planning
+
+Sebelum menulis satu baris kode pun, mari pikirkan:
+
+**Data apa yang perlu disimpan?**
+- Angka pertama (desimal — `f64`)
+- Angka kedua (desimal — `f64`)
+- Operator (satu simbol — kita simpan sebagai `String`, karena input dari `read_line` selalu berupa teks)
+- Hasil perhitungan (desimal — `f64`)
+
+**Alur program:**
+1. Tampilkan judul kalkulator
+2. Minta input angka pertama
+3. Minta input operator
+4. Minta input angka kedua
+5. Hitung berdasarkan operator yang dipilih
+6. Tampilkan hasil
+
+**Edge case yang perlu dipikirkan:**
+- Bagaimana kalau user membagi dengan 0?
+- Bagaimana kalau user memasukkan operator yang tidak valid?
+
+## Tahap 2: Pseudocode
+
+Pseudocode adalah "kode palsu" — menuliskan logika program dalam bahasa manusia sebelum menulisnya dalam Rust. Ini membantu kita berpikir tentang logika tanpa terganggu oleh syntax.
+
+```
+PROGRAM Kalkulator:
+    TAMPILKAN judul "KALKULATOR SEDERHANA"
+
+    MINTA input angka1 (f64)
+    MINTA input operasi (String)
+    MINTA input angka2 (f64)
+
+    JIKA operasi adalah "+":
+        hasil = angka1 + angka2
+    JIKA operasi adalah "-":
+        hasil = angka1 - angka2
+    JIKA operasi adalah "*":
+        hasil = angka1 * angka2
+    JIKA operasi adalah "/":
+        JIKA angka2 adalah 0:
+            TAMPILKAN "Error: tidak bisa membagi dengan 0!"
+        SELAIN ITU:
+            hasil = angka1 / angka2
+    SELAIN ITU:
+        TAMPILKAN "Operator tidak valid!"
+
+    TAMPILKAN "angka1 operasi angka2 = hasil"
+```
+
+Pseudocode ini belum bisa dijalankan, tapi sudah memberikan gambaran jelas tentang apa yang harus ditulis.
+
+## Tahap 3: Implementasi
+
+Sekarang saatnya menulis kode Rust yang sesungguhnya. Kita akan membangunnya bertahap.
+
+### Versi 1: Kerangka Dasar
+
+Mulai dari kerangka program yang cuma membaca input, belum menghitung apapun:
+
+```rust
+use std::io;
+
+fn main() {
+    println!("=== KALKULATOR SEDERHANA ===");
+    println!();
+
+    println!("Masukkan angka pertama:");
+    let mut angka1 = String::new();
+    io::stdin().read_line(&mut angka1).expect("Gagal membaca input");
+    let angka1: f64 = angka1.trim().parse().unwrap();
+
+    println!("Masukkan operator (+, -, *, /):");
+    let mut operasi = String::new();
+    io::stdin().read_line(&mut operasi).expect("Gagal membaca input");
+    let operasi = operasi.trim().to_string();
+
+    println!("Masukkan angka kedua:");
+    let mut angka2 = String::new();
+    io::stdin().read_line(&mut angka2).expect("Gagal membaca input");
+    let angka2: f64 = angka2.trim().parse().unwrap();
+
+    // TODO: Hitung hasil
+    // TODO: Tampilkan hasil
+    println!("{} {} {}", angka1, operasi, angka2);
+}
+```
+
+Coba jalankan di halaman **Playground** dengan stdin `15`, `*`, `4` (satu nilai per baris) — program sudah bisa menerima input, meskipun belum menghitung apa-apa (baris terakhir cuma untuk memastikan variabelnya kepakai).
+
+Perhatikan pola yang berulang tiga kali: buat `String` kosong, `read_line(&mut ...)`, lalu `.trim().parse()`. Supaya tidak menulis ulang pola ini terus-menerus, di versi final nanti kita akan bungkus jadi satu fungsi kecil bernama `baca_baris()`.
+
+### Versi 2: Tambahkan Perhitungan
+
+Sekarang tambahkan logika perhitungan. Kita akan menggunakan `match` — meskipun kita belum mempelajarinya secara formal (itu di Unit 2), konsepnya cukup intuitif: "cocokkan nilai operasi dengan salah satu pola, jalankan blok yang cocok".
+
+```rust
+use std::io;
+
+fn main() {
+    println!("=== KALKULATOR SEDERHANA ===");
+    println!();
+
+    println!("Masukkan angka pertama:");
+    let mut angka1 = String::new();
+    io::stdin().read_line(&mut angka1).expect("Gagal membaca input");
+    let angka1: f64 = angka1.trim().parse().unwrap();
+
+    println!("Masukkan operator (+, -, *, /):");
+    let mut operasi = String::new();
+    io::stdin().read_line(&mut operasi).expect("Gagal membaca input");
+    let operasi = operasi.trim().to_string();
+
+    println!("Masukkan angka kedua:");
+    let mut angka2 = String::new();
+    io::stdin().read_line(&mut angka2).expect("Gagal membaca input");
+    let angka2: f64 = angka2.trim().parse().unwrap();
+
+    let mut hasil = 0.0;
+    let mut valid = true; // penanda apakah operasi valid
+
+    match operasi.as_str() {
+        "+" => hasil = angka1 + angka2,
+        "-" => hasil = angka1 - angka2,
+        "*" => hasil = angka1 * angka2,
+        "/" => {
+            if angka2 == 0.0 {
+                println!("\n[ERROR] Tidak bisa membagi dengan nol!");
+                valid = false;
+            } else {
+                hasil = angka1 / angka2;
+            }
+        }
+        _ => {
+            println!("\n[ERROR] Operator '{}' tidak dikenali.", operasi);
+            println!("Operator yang tersedia: +, -, *, /");
+            valid = false;
+        }
+    }
+
+    if valid {
+        println!("\nHasil: {:.2} {} {:.2} = {:.2}", angka1, operasi, angka2, hasil);
+    }
+}
+```
+
+Ini adalah versi lengkap kalkulator kita! Mari kita pahami bagian-bagian pentingnya.
+
+## Memahami Kode
+
+### Variabel yang Digunakan
+
+```rust
+let mut hasil = 0.0;   // dideklarasikan mutable karena diisi belakangan, di dalam match
+let mut valid = true;  // penanda: apakah operasi berhasil?
+let angka1: f64 = angka1.trim().parse().unwrap(); // shadowing, langsung diisi hasil parse
+```
+
+Kita pakai `f64` (bukan `i32`) untuk `angka1`, `angka2`, dan `hasil` agar kalkulator bisa menangani bilangan desimal. `operasi` disimpan sebagai `String` karena begitulah `read_line` mengembalikan nilainya. `valid` adalah "bendera" (`bool`) yang menandai apakah perhitungan berhasil.
+
+Perhatikan `hasil` dan `valid` dideklarasikan dengan `let mut ... = ...` (nilai awal `0.0`/`true`), bukan langsung dihitung saat dideklarasikan — karena nilai `hasil` yang sesungguhnya baru diisi di dalam blok `match` nanti.
+
+### Percabangan `match`
+
+Meskipun kita belum belajar ini secara formal, logikanya sederhana:
+
+```rust
+match operasi.as_str() {
+    "+" => hasil = angka1 + angka2,   // Jika operasi sama dengan "+"
+    "-" => hasil = angka1 - angka2,   // Selain itu, jika operasi sama dengan "-"
+    _ => { /* handle error */ }        // Selain itu semua (operator tidak dikenal)
+}
+```
+
+Perhatikan `operasi.as_str()` — `match` di sini membandingkan **potongan teks** (`&str`), sedangkan `operasi` sendiri bertipe `String`. `.as_str()` meminjam `String` sebagai `&str` supaya bisa dibandingkan dengan pola string literal seperti `"+"`. Detail soal `String` vs `&str` akan kita bahas tuntas di Unit 5 dan Unit 6 — untuk sekarang, cukup ingat: **kalau mau `match` sebuah `String` dengan literal teks, tambahkan `.as_str()`**.
+
+Perhatikan juga: **tidak ada fallthrough** seperti di beberapa bahasa — begitu satu pola cocok, Rust langsung menjalankan blok itu dan berhenti, tidak "tembus" ke pola berikutnya. Tanda `_` di baris terakhir wajib ada sebagai pola "selain itu semua" — `match` di Rust **wajib** menangani semua kemungkinan (disebut *exhaustiveness*), kalau tidak, compiler akan menolak compile.
+
+### Penanganan Division by Zero
+
+```rust
+"/" => {
+    if angka2 == 0.0 {
+        println!("\n[ERROR] Tidak bisa membagi dengan nol!");
+        valid = false;
+    } else {
+        hasil = angka1 / angka2;
+    }
+}
+```
+
+Pembagian dengan nol pada `f64` di Rust sebenarnya tidak crash — hasilnya `inf` (infinity) atau `NaN` (bukan error runtime seperti pembagian integer). Tapi menampilkan "inf" ke pengguna itu membingungkan, jadi kita tetap mengecek `angka2 == 0.0` secara eksplisit untuk memberi pesan yang jelas.
+
+## Tahap 4: Testing
+
+Program yang baik harus diuji dengan berbagai skenario. Coba jalankan dengan input berikut:
+
+**Test 1: Penjumlahan biasa**
+```
+Angka pertama: 10
+Operator: +
+Angka kedua: 5
+Expected: 10.00 + 5.00 = 15.00
+```
+
+**Test 2: Pembagian desimal**
+```
+Angka pertama: 7
+Operator: /
+Angka kedua: 2
+Expected: 7.00 / 2.00 = 3.50
+```
+
+**Test 3: Division by zero**
+```
+Angka pertama: 10
+Operator: /
+Angka kedua: 0
+Expected: Error message
+```
+
+**Test 4: Operator invalid**
+```
+Angka pertama: 5
+Operator: ^
+Angka kedua: 3
+Expected: Error message
+```
+
+**Test 5: Angka negatif**
+```
+Angka pertama: -8
+Operator: *
+Angka kedua: 3
+Expected: -8.00 * 3.00 = -24.00
+```
+
+:::tip
+Testing itu penting! Setiap programmer profesional menguji programnya dengan berbagai skenario — termasuk skenario "aneh" seperti angka negatif, nol, dan input tidak valid. Biasakan menguji programmu sebelum menganggapnya selesai.
+:::
+
+## Kode Solusi Lengkap (Final Version)
+
+Berikut kode lengkap yang sudah rapi, dengan fungsi `baca_baris()` untuk menghindari pengulangan pola input:
+
+```rust
+use std::io;
+
+fn baca_baris() -> String {
+    let mut input = String::new();
+    io::stdin()
+        .read_line(&mut input)
+        .expect("Gagal membaca input");
+    input.trim().to_string()
+}
+
+fn main() {
+    // === Header ===
+    println!("=============================");
+    println!("   KALKULATOR SEDERHANA RUST ");
+    println!("=============================");
+    println!();
+
+    // === Input ===
+    println!("Masukkan angka pertama:");
+    let angka1: f64 = baca_baris().parse().expect("Bukan angka yang valid");
+
+    println!("Masukkan operator (+, -, *, /):");
+    let operasi = baca_baris();
+
+    println!("Masukkan angka kedua:");
+    let angka2: f64 = baca_baris().parse().expect("Bukan angka yang valid");
+
+    // === Perhitungan ===
+    let mut hasil = 0.0;
+    let mut valid = true;
+
+    match operasi.as_str() {
+        "+" => hasil = angka1 + angka2,
+        "-" => hasil = angka1 - angka2,
+        "*" => hasil = angka1 * angka2,
+        "/" => {
+            if angka2 == 0.0 {
+                println!("\n[ERROR] Tidak bisa membagi dengan nol!");
+                valid = false;
+            } else {
+                hasil = angka1 / angka2;
+            }
+        }
+        _ => {
+            println!("\n[ERROR] Operator '{}' tidak dikenali.", operasi);
+            println!("Operator yang tersedia: +, -, *, /");
+            valid = false;
+        }
+    }
+
+    // === Output ===
+    if valid {
+        println!();
+        println!("-----------------------------");
+        println!("  {:.2} {} {:.2} = {:.2}", angka1, operasi, angka2, hasil);
+        println!("-----------------------------");
+    }
+
+    println!("\nTerima kasih telah menggunakan kalkulator!");
+}
+```
+
+Contoh interaksi lengkap (input: `12.5`, `*`, `4`):
+```
+=============================
+   KALKULATOR SEDERHANA RUST
+=============================
+
+Masukkan angka pertama:
+Masukkan operator (+, -, *, /):
+Masukkan angka kedua:
+
+-----------------------------
+  12.50 * 4.00 = 50.00
+-----------------------------
+
+Terima kasih telah menggunakan kalkulator!
+```
+
+:::note
+Fungsi `baca_baris()` bertipe kembalian `String` (ditulis `-> String`) — ini pengenalan awal ke fungsi dengan return value, yang akan kita pelajari formal di Unit 4. Untuk sekarang, cukup tahu: fungsi ini menjalankan tiga langkah (buat String kosong, baca input, trim) dan **mengembalikan** hasilnya, supaya bisa dipanggil tiga kali (`baca_baris()`) tanpa mengulang kodenya.
+:::
+
+## Challenge Bonus
+
+Sudah selesai? Coba tantangan tambahan ini untuk menguji kemampuanmu:
+
+**Challenge 1: Operator Modulo**
+
+Tambahkan dukungan untuk operator `%` (modulo/sisa bagi). Berbeda dari beberapa bahasa lain, operator `%` di Rust bekerja langsung pada `f64` — tidak perlu konversi ke integer:
+
+```rust
+"%" => {
+    if angka2 == 0.0 {
+        println!("Error: Tidak bisa modulo dengan nol!");
+        valid = false;
+    } else {
+        hasil = angka1 % angka2;
+    }
+}
+```
+
+**Challenge 2: Menampilkan Informasi Tambahan**
+
+Sebelum menampilkan hasil, tampilkan juga informasi tambahan:
+- Jenis operasi (Penjumlahan/Pengurangan/Perkalian/Pembagian)
+- Apakah hasilnya positif, negatif, atau nol
+
+**Challenge 3: Multiple Calculations**
+
+Bungkus seluruh program dalam loop supaya kalkulator bisa dipakai berkali-kali tanpa restart. Kita akan belajar `loop` — salah satu dari tiga keyword loop di Rust — secara formal di Unit 3, tapi kalau penasaran, coba bungkus dengan `loop { ... }` (infinite loop) dan `break` saat user mengetik "keluar".
+
+## Refleksi: Apa yang Sudah Dipelajari
+
+Dalam project ini, kamu menggunakan **hampir semua konsep** dari Unit 1:
+
+| Konsep | Dipakai Untuk |
+|--------|---------------|
+| `fn main()` | Struktur & entry point program |
+| `println!` / format `{:.2}` | Menampilkan teks dan hasil dengan presisi |
+| `io::stdin().read_line()` | Menerima input dari user |
+| `.parse()` | Mengonversi input teks jadi angka |
+| Variabel (`f64`, `String`, `bool`) | Menyimpan data |
+| `let mut` | Variabel yang nilainya diisi belakangan |
+| Operator aritmatika (`+`, `-`, `*`, `/`) | Perhitungan |
+| Komentar (`//`) | Dokumentasi kode |
+| `match` (pengenalan awal) | Memilih perhitungan sesuai operator |
+| Fungsi dengan return value (pengenalan awal) | Membungkus pola input berulang |
+
+## Penutup Unit 1
+
+Selamat! Kamu sudah menyelesaikan **Unit 1: Dasar-Dasar Rust**! Mari recap apa yang sudah kamu kuasai:
+
+- Menulis dan menjalankan program Rust dari nol
+- Memahami struktur program: `fn main()`, macro `println!`
+- Menulis komentar untuk mendokumentasikan kode
+- Menggunakan variabel dan berbagai tipe data (`i32`, `f64`, `bool`, `char`) — serta immutability by default
+- Menggunakan konstanta (`const`) dan bedanya dengan `let`
+- Menerima input dari user dan menampilkan output terformat
+- Melakukan operasi aritmatika (termasuk jebakan pembagian integer)
+- Memanipulasi string dasar (`&str` vs `String`)
+- Mengonversi antar tipe data dengan `as` dan `.parse()`
+- Membangun program yang utuh dari planning sampai testing
+
+Ini adalah fondasi yang kuat. Setiap konsep yang kamu pelajari di sini akan dipakai terus-menerus di unit-unit berikutnya.
+
+Di **Unit 2**, kamu akan belajar tentang **percabangan** (`if/else`, `match`) secara formal. Kalkulator kita tadi sebenarnya sudah mengintip sedikit ke Unit 2 dengan menggunakan `match` — jadi kamu sudah punya gambaran!
+
+Terus semangat belajar, dan jangan lupa: setiap programmer hebat pernah ada di titik ini. Kamu sudah memulai perjalananmu!

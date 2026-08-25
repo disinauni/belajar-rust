@@ -1,0 +1,146 @@
+---
+title: "Arithmetic Operations"
+unit: 1
+lesson: 6
+description: "Rust's basic math operators and the integer vs float division gotcha"
+objectives:
+  - "Use arithmetic operators: +, -, *, /, %"
+  - "Understand the difference between integer division and float division"
+  - "Know that Rust checks for integer overflow in debug mode"
+estimatedTime: 30
+prerequisites: ["unit-1/05-input-output"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["arithmetic", "operators", "division", "modulo"]
+---
+
+# Arithmetic Operations
+
+Rust has five basic arithmetic operators, same as most programming languages:
+
+```rust
+fn main() {
+    let a = 10;
+    let b = 3;
+
+    println!("Addition: {}", a + b);
+    println!("Subtraction: {}", a - b);
+    println!("Multiplication: {}", a * b);
+    println!("Integer division: {}", a / b);
+    println!("Remainder (modulo): {}", a % b);
+}
+```
+
+```
+Addition: 13
+Subtraction: 7
+Multiplication: 30
+Integer division: 3
+Remainder (modulo): 1
+```
+
+The first three operators (`+ - *`) work exactly as you'd expect. But look closely at the division result: `10 / 3` gives `3`, not `3.333...`! This isn't a bug — it's **integer division**, and you need to understand it well.
+
+## Integer Division vs Float Division
+
+```rust
+fn main() {
+    let a = 10.0;
+    let b = 3.0;
+    println!("Float division: {}", a / b);
+
+    let c = 10;
+    let d = 3;
+    println!("Integer division: {}", c / d);
+}
+```
+
+```
+Float division: 3.3333333333333335
+Integer division: 3
+```
+
+The rule is simple: **if both operands are integers (like `i32`), the division result is also an integer** — the decimal part is simply discarded (truncated, not rounded). But if either or both operands are floats (like `f64`), the result is a float with the correct decimal part.
+
+:::note
+This is one of the most common gotchas for beginners in almost every statically typed language, including Rust. If you need a division result with decimals from two integer variables, you have to convert one (or both) to a float first — we'll cover how in the **Type Conversion** lesson later in this unit.
+:::
+
+## Modulo (`%`)
+
+The `%` operator gives the **remainder** of a division, not the quotient. `10 % 3` means "if 10 is divided by 3, what's left over?" — the answer is `1` (since 3×3=9, remainder 1). Modulo is very useful for checking if a number is even/odd (`number % 2 == 0`), or for cases like "every nth item".
+
+:::tip
+Unlike some other languages, the `%` operator in Rust can also be used directly on `f64` (decimal numbers), not just integers — for example, `10.0 % 3.0` gives `1.0`. This will come in handy later if you tackle the Bonus Challenge in the calculator project.
+:::
+
+## Integer Overflow
+
+Every integer type has a maximum value limit — `i32`, for example, can only hold values from roughly -2.1 billion to 2.1 billion. If a computation's result exceeds this limit (called an *overflow*), Rust has a unique behavior: **in debug mode (including this playground), the program will immediately `panic` (stop with an error) instead of silently producing a wrong number** like many other languages. This is part of Rust's safety philosophy — better for a program to stop clearly than to produce a wrong number without any warning.
+
+## Common Mistakes
+
+1. **Assuming integer division will automatically produce a decimal:**
+   ```rust
+   let average = 7 / 2; // this is 3, NOT 3.5!
+   ```
+   If you need a decimal result, make sure at least one operand is `f64`.
+
+2. **Forgetting that `%` isn't "percent":** In many non-programming contexts, `%` means percent. In Rust (and almost every programming language), `%` is the modulo (remainder) operator — a completely different concept.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l6-ex1"
+  title="Compute Rectangle Area"
+  description="Complete the program so it computes and prints `Rectangle area: 40` from a length of 8 and width of 5."
+  type="code-output"
+  expectedOutput="Rectangle area: 40"
+  starterCode={`fn main() {
+    let length = 8;
+    let width = 5;
+    let area = length * width;
+    println!("Rectangle area: {}", area);
+}`}
+  hints={["The starter code is already correct — just click Run.", "A rectangle's area = length × width."]}
+  explanation="area is computed by multiplying length (8) and width (5), giving 40."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u1l6-ex2"
+  title="Integer Division Result"
+  description="What's the result of `let result = 7 / 2;` in Rust (both operands are i32)?"
+  type="multiple-choice"
+  options={["3 (the decimal part is discarded)", "3.5", "4 (rounded up)", "Error, can't be divided"]}
+  correctIndex={0}
+  hints={["Remember: if both operands are integers, the result is also an integer.", "The decimal part is truncated, not rounded."]}
+  explanation="Since 7 and 2 are both integers (i32), Rust performs integer division: the result is 3, with the decimal part (0.5) simply discarded, not rounded."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u1l6-ex3"
+  title="Complete the Modulo Operator"
+  description="Complete the code to check whether a number is even (remainder of division by 2 equals 0)."
+  type="fill-blank"
+  template="let is_even = number {{BLANK}} 2 == 0;"
+  blanks={["%"]}
+  hints={["Rust's remainder (modulo) operator is written with a single percent sign."]}
+  explanation="number % 2 == 0 checks whether the remainder of number divided by 2 is 0 — if so, the number is even."
+  lang="en"
+/>
+
+## Summary
+
+| Operator | Purpose | Example |
+|---|---|---|
+| `+` | Addition | `10 + 3` → `13` |
+| `-` | Subtraction | `10 - 3` → `7` |
+| `*` | Multiplication | `10 * 3` → `30` |
+| `/` | Division | `10 / 3` → `3` (integer) or `3.33...` (float) |
+| `%` | Modulo (remainder) | `10 % 3` → `1` |
+
+In the next lesson, we'll cover **basic strings** — Rust's two string types (`&str` and `String`) and how to combine them.

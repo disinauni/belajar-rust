@@ -1,0 +1,146 @@
+---
+title: "Basic Strings"
+unit: 1
+lesson: 7
+description: "Rust's two string types — &str and String — and how to combine text"
+objectives:
+  - "Get to know the difference between &str and String"
+  - "Combine strings with format! and the + operator"
+  - "Use basic String methods like push_str"
+estimatedTime: 30
+prerequisites: ["unit-1/06-operasi-aritmatika"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["string", "str", "String", "format"]
+---
+
+# Basic Strings
+
+Rust has something that can surprise beginners: **there are two kinds of strings**, not just one. For now we'll get acquainted with the surface — the *why* behind having two kinds will be covered deeply in Unit 5 (Ownership) and Unit 6 (Data Structures), because the reason is directly tied to how Rust manages memory.
+
+```rust
+fn main() {
+    let greeting: &str = "Hello";
+    let mut name: String = String::from("Rust");
+
+    name.push_str(", beginner!");
+
+    let message = format!("{}, {}", greeting, name);
+    println!("{}", message);
+}
+```
+
+```
+Hello, Rust, beginner!
+```
+
+## `&str` vs `String` — A Quick Introduction
+
+- **`&str`** (read "string slice") — text that **can't be resized**, typically used for text literals like `"Hello"` written directly in code. Lightweight and fast.
+- **`String`** — text that **can grow and change**, stored on the heap (a memory area that can resize while the program runs). Created with `String::from("...")` or `String::new()` (an empty string).
+
+:::note
+Rust has two string types for performance and memory-safety reasons — `&str` is lightweight (it just "borrows" text that already exists somewhere), while `String` fully owns its data and can grow. This will make a lot more sense once we learn **ownership** in Unit 5 — for now, just remember: **use `&str` for fixed text, use `String` when the text needs to be changed/combined later.**
+:::
+
+## Combining Strings
+
+There are two common ways to combine text in Rust:
+
+### 1. With `format!`
+
+```rust
+fn main() {
+    let first_name = "Dewi";
+    let last_name = "Lestari";
+    let full_name = format!("{} {}", first_name, last_name);
+    println!("{}", full_name);
+}
+```
+
+```
+Dewi Lestari
+```
+
+`format!` works exactly like `println!`, but instead of printing to the screen, it **returns** the result as a new `String`. This is the most flexible and most commonly used way to combine text with variables.
+
+### 2. With the `+` Operator
+
+```rust
+fn main() {
+    let first = String::from("Learning ");
+    let second = String::from("Rust");
+    let combined = first + &second;
+    println!("{}", combined);
+}
+```
+
+```
+Learning Rust
+```
+
+Notice `first + &second` — the second operand needs a `&`. This is because the `+` operator for `String` actually "borrows" `second` to append to `first`, while `first` itself gets its **ownership moved** into the `combined` variable (after this line, `first` can no longer be used). This is our first taste of the *ownership* concept — don't worry if it doesn't fully click yet, we'll cover it thoroughly in Unit 5.
+
+:::tip
+For beginners, it's better to get in the habit of using `format!` rather than the `+` operator — it's easier to read, more flexible (you can combine more than 2 strings at once), and you don't need to worry about a variable's ownership "disappearing" after combining.
+:::
+
+## Common Mistakes
+
+1. **Trying to change a `&str` directly:**
+   ```rust
+   let text: &str = "Hello";
+   text.push_str(" World"); // ERROR: no method named `push_str` found for `&str`
+   ```
+   `&str` can't be resized. If you need text that can be changed, use `String` from the start.
+
+2. **Forgetting `&` when combining with `+`:**
+   ```rust
+   let result = first + second; // ERROR: expected &String, found String
+   ```
+   The second operand in `+` for `String` must be a reference (`&second`), not `second` directly.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l7-ex1"
+  title="Combine Names with format!"
+  description="Complete the program so it prints `Dewi Lestari` by combining first_name and last_name using format!."
+  type="code-output"
+  expectedOutput="Dewi Lestari"
+  starterCode={`fn main() {
+    let first_name = "Dewi";
+    let last_name = "Lestari";
+    let full_name = format!("{} {}", first_name, last_name);
+    println!("{}", full_name);
+}`}
+  hints={["The starter code is already correct — just click Run.", "format! combines strings and returns them as a new String."]}
+  explanation="format!(&quot;{} {}&quot;, first_name, last_name) combines both strings with a space between them, producing a new String which is then printed."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u1l7-ex2"
+  title="When to Use String vs &str"
+  description="When should you prefer `String` over `&str`?"
+  type="multiple-choice"
+  options={["When the text needs to change or grow while the program runs", "When the text is just one letter", "String is always faster than &str, so always use String", "&str is never used in modern Rust"]}
+  correctIndex={0}
+  hints={["&str is lightweight but has a fixed size.", "String can grow, useful when you need push_str/combining lots of text."]}
+  explanation="String is a good fit when text needs to change or be combined while the program runs (e.g. via push_str or format!), while &str suits fixed text that doesn't change, like a string literal."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| A fixed string literal | `let s: &str = "Hello";` |
+| A changeable string | `let mut s = String::from("Hello");` |
+| Append text to a String | `s.push_str(" World");` |
+| Combine with format! | `format!("{} {}", a, b)` |
+| Combine with the + operator | `a + &b` (a: String, b: String) |
+
+In the next lesson, we'll cover **type conversion** — turning numbers into text, text into numbers, and integers into floats (or vice versa).

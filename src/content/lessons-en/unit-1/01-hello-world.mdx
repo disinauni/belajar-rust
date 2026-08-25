@@ -1,0 +1,157 @@
+---
+title: "Hello, World!"
+unit: 1
+lesson: 1
+description: "Write your first Rust program and understand every line of it"
+objectives:
+  - "Write and run a Hello World program in Rust"
+  - "Understand fn main() as the program's entry point"
+  - "Get to know the println! macro and why it has an exclamation mark"
+estimatedTime: 25
+prerequisites: ["unit-0/03-tour-playground"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["hello-world", "println", "main", "macro", "basics"]
+---
+
+# Hello, World!
+
+There's a tradition in the programming world: the first program you write in a new language should display "Hello, World!" on the screen. This tradition started with the legendary 1978 book "The C Programming Language." Now it's your turn to carry on this tradition — this time in Rust!
+
+## Your First Program
+
+Here's the Hello World program in Rust:
+
+```rust
+fn main() {
+    println!("Hello, World!");
+}
+```
+
+Type this code into the playground, then click **Run**. You'll see:
+
+```
+Hello, World!
+```
+
+Congratulations! You just wrote your first Rust program! It looks much shorter than in other languages — just 3 lines. Let's break down **every line**.
+
+## Breaking Down Each Line
+
+### Line 1: `fn main() {`
+
+```rust
+fn main() {
+```
+
+This is the **main function** declaration — the program's entry point. Every runnable Rust program **must** have exactly one function named `main`.
+
+Think of your program as a building. `main()` is the front door — no matter how big the building is, everyone comes in through the front door. Same with a program: no matter how complex the code, execution always starts at `main()`.
+
+Let's break down the pieces:
+- `fn` — the keyword for declaring a function (short for *function*)
+- `main` — the function's name. This name **must** be `main` for the entry point, it can't be renamed
+- `()` — parentheses for parameters (empty means it takes no parameters)
+- `{` — opening curly brace, marks the start of the function *body*
+
+### Line 2: `println!("Hello, World!");`
+
+```rust
+    println!("Hello, World!");
+```
+
+This is the line that actually does something — printing text to the screen. Let's break it down piece by piece:
+
+**`println!`** — calls something called `println`, but notice the exclamation mark `!` right after it. That exclamation mark means `println!` isn't an ordinary function — it's a **macro**.
+
+**`("Hello, World!")`** — the parentheses contain the *argument*: the value passed to the macro. Here the argument is the string literal `"Hello, World!"` — text wrapped in double quotes, displayed exactly as written.
+
+Notice there's a **semicolon** (`;`) at the end of the line. Unlike some modern languages, Rust **requires** a semicolon at the end of every statement.
+
+### Line 3: `}`
+
+```rust
+}
+```
+
+The closing curly brace, marking the end of the `main()` function's *body*. Every `{` in Rust **must** have a matching `}` — if you forget one, the compiler will complain.
+
+:::note
+**Why the exclamation mark `!` in `println!`?** Because `println!` isn't an ordinary function — it's a **macro**, a Rust feature that can "write extra code" at compile time. `println!` needs to be a macro because it must accept a variable number of arguments and check its format string at compile time (not while the program runs). For now, just remember: **if there's an exclamation mark, it's a macro, not an ordinary function** — it behaves similarly to a function, but is more flexible.
+:::
+
+:::tip
+There are two similar print macros: `print!` (no automatic trailing newline) and `println!` (with an automatic trailing newline, so the next output moves to a new line). We'll use both throughout this course.
+:::
+
+## Common Mistakes
+
+1. **Forgetting the exclamation mark on println:**
+   ```rust
+   fn main() {
+       println("Hello!");  // ERROR: cannot find function `println`
+   }
+   ```
+   Rust refuses to compile because `println` (without `!`) doesn't exist — what exists is the `println!` macro.
+
+2. **Forgetting the semicolon at the end of a statement:**
+   ```rust
+   fn main() {
+       println!("Hello, World!")  // ERROR: expected `;`
+   }
+   ```
+   Incomplete parentheses or quotes also produce similar errors. Always make sure every `(` has a matching `)`, every opening `"` has a closing `"`, and every statement ends with `;`.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l1-ex1"
+  title="Change the Hello World Output"
+  description="Change the program to display `Hello, Rust!` (exactly, matching the same case)."
+  type="code-output"
+  expectedOutput="Hello, Rust!"
+  starterCode={`fn main() {
+    println!("Hello, World!");
+}`}
+  hints={["You only need to change the text inside the quotes.", "Make sure the case matches the target exactly."]}
+  explanation='Simply change the string inside println!("...") to "Hello, Rust!" — the rest of the program stays the same.'
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u1l1-ex2"
+  title="Macro vs Function"
+  description="Why is `println!` written with an exclamation mark after it?"
+  type="multiple-choice"
+  options={["Because println! is a macro, not an ordinary function", "The exclamation mark is just decoration, it means nothing", "Because Rust requires all function names to end with !", "To mark that the function is deprecated"]}
+  correctIndex={0}
+  hints={["The exclamation mark has a special meaning in Rust, not just a stylistic choice.", "This feature can accept a flexible number of arguments."]}
+  explanation="The exclamation mark marks println! as a macro — a Rust feature that runs at compile time, different from an ordinary function. Macros can accept a flexible number of arguments and check their format string before the program even runs."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u1l1-ex3"
+  title="Complete the Entry Point"
+  description="Complete the declaration of a Rust program's entry point function."
+  type="fill-blank"
+  template="fn {{BLANK}}() {"
+  blanks={["main"]}
+  hints={["Rust's entry point function name must be all lowercase."]}
+  explanation="Every runnable Rust program must have a function named exactly 'main'."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Program entry point | `fn main() { ... }` |
+| Print text + newline | `println!("text");` |
+| Print without newline | `print!("text");` |
+| Every statement ends with | `;` (semicolon) |
+| What `!` means | This is a macro, not an ordinary function |
+
+In the next lesson, we'll learn about **comments and variables** — how to write notes in your code and store data for later use, including a unique Rust concept: variables that **cannot be changed** by default!

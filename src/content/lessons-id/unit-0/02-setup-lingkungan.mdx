@@ -1,0 +1,121 @@
+---
+title: "Setup Lingkungan"
+unit: 0
+lesson: 2
+description: "Cara mulai belajar Rust — di browser tanpa install apapun, atau di komputer sendiri dengan rustup"
+objectives:
+  - "Memahami bahwa kursus ini tidak butuh instalasi apapun untuk mulai belajar"
+  - "Mengetahui cara install rustup, cargo, dan rustc di komputer sendiri (opsional)"
+  - "Mengenal perbedaan rustc dan cargo"
+estimatedTime: 20
+prerequisites: ["unit-0/01-apa-itu-rust"]
+difficulty: "beginner"
+tags: ["setup", "rustup", "cargo", "rustc"]
+---
+
+# Setup Lingkungan
+
+Kabar baik: **kamu tidak perlu install apapun untuk mengikuti kursus ini.** Setiap lesson punya *playground* — editor kode langsung di browser — yang bisa langsung kamu tulis dan jalankan. Di balik layar, kode kamu dikirim ke server yang benar-benar meng-compile dan menjalankan Rust asli, lalu hasilnya dikirim balik ke browsermu dalam hitungan detik.
+
+Tapi kalau suatu saat kamu ingin membuat project Rust sungguhan di komputermu sendiri — misalnya untuk aplikasi yang lebih besar — kamu akan butuh tiga tools ini terinstall.
+
+## Tiga Tools Utama Rust
+
+### 1. `rustup` — Pengelola Versi Rust
+
+`rustup` adalah installer resmi sekaligus pengelola versi Rust. Install sekali, dan `rustup` akan mengurus instalasi `rustc` dan `cargo` untukmu, termasuk update ke versi terbaru kapan saja kamu mau.
+
+Di Linux/macOS, instalasi cukup satu baris perintah di terminal:
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+Di Windows, kamu download installer `rustup-init.exe` dari situs resmi [rust-lang.org](https://rust-lang.org).
+
+### 2. `rustc` — Compiler Rust
+
+`rustc` adalah compiler yang mengubah kode `.rs` yang kamu tulis menjadi program yang bisa dijalankan komputer. Setelah `rustup` terinstall, cek versinya dengan:
+
+```bash
+rustc --version
+```
+
+Kamu akan melihat output mirip seperti ini (nomor versi bisa berbeda tergantung kapan kamu install):
+
+```
+rustc 1.85.0 (4d91de4e4 2025-02-17)
+```
+
+### 3. `cargo` — Manajer Project & Package
+
+`cargo` adalah tool serba bisa: membuat project baru, mengelola dependency (disebut *crate* di Rust), meng-compile, menjalankan, dan menguji kode. Hampir semua developer Rust memakai `cargo`, jarang sekali memanggil `rustc` secara langsung untuk project nyata.
+
+```bash
+cargo --version
+```
+
+```
+cargo 1.85.0 (d73d2caf9 2024-12-31)
+```
+
+Untuk membuat project baru:
+
+```bash
+cargo new proyek_pertamaku
+cd proyek_pertamaku
+cargo run
+```
+
+:::note
+Playground di situs ini memakai pendekatan yang lebih sederhana dari `cargo`: setiap kode langsung di-compile dengan `rustc` sebagai satu file (`main.rs`) dan dijalankan, tanpa dependency eksternal. Ini cukup untuk hampir semua lesson di kursus ini. `cargo` dengan dependency eksternal (crate pihak ketiga) baru relevan kalau kamu membuat project di komputer sendiri.
+:::
+
+:::tip
+Kalau kamu belum siap install apapun, tidak masalah! Semua lesson di kursus ini 100% bisa diselesaikan lewat playground browser. Instalasi lokal sepenuhnya opsional untuk sekarang.
+:::
+
+## Kesalahan Umum
+
+1. **Panik karena command `rustup`/`cargo` "not found" setelah install:** Ini biasanya karena terminal belum di-restart atau PATH environment belum ter-update. Coba tutup dan buka ulang terminal, atau jalankan `source $HOME/.cargo/env` (Linux/macOS).
+
+2. **Mengira harus paham `cargo` sepenuhnya sebelum lanjut belajar:** Tidak perlu! Kursus ini fokus ke bahasa Rust-nya dulu lewat playground. `cargo` akan dibahas lebih detail di Unit 10 (Practical Rust) setelah kamu sudah nyaman dengan dasar-dasar bahasanya.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u0l2-ex1"
+  title="Fungsi Utama rustup"
+  description="Apa fungsi utama dari `rustup`?"
+  type="multiple-choice"
+  options={["Installer & pengelola versi Rust (mengurus instalasi rustc dan cargo)", "Text editor khusus untuk menulis kode Rust", "Compiler yang mengubah kode Rust jadi program", "Website resmi dokumentasi Rust"]}
+  correctIndex={0}
+  hints={["'rustup' itu seperti 'setup untuk Rust'.", "Dia yang menginstall dua tools lain: rustc dan cargo."]}
+  explanation="rustup adalah installer resmi sekaligus pengelola versi Rust — dia menginstall dan mengelola update rustc (compiler) dan cargo (manajer project)."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u0l2-ex2"
+  title="Cargo vs Rustc"
+  description="Apa beda utama antara `cargo` dan `rustc`?"
+  type="multiple-choice"
+  options={["cargo adalah tool manajemen project (dependency, build, run, test), rustc adalah compiler murni", "Keduanya persis sama, cuma nama berbeda", "cargo hanya untuk Windows, rustc hanya untuk Linux", "rustc lebih baru dari cargo"]}
+  correctIndex={0}
+  hints={["cargo membungkus lebih banyak fitur di atas rustc.", "Kebanyakan developer Rust jarang memanggil rustc langsung."]}
+  explanation="rustc adalah compiler dasar yang mengubah satu file kode jadi program. cargo adalah tool level lebih tinggi yang mengelola seluruh project — dependency, build, run, test — dan memanggil rustc di baliknya."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Tool | Fungsi |
+|---|---|
+| `rustup` | Installer & pengelola versi Rust |
+| `rustc` | Compiler — mengubah kode `.rs` jadi program |
+| `cargo` | Manajer project, dependency, build, run, test |
+| Playground situs ini | Tidak butuh instalasi apapun, langsung tulis & run di browser |
+
+Di pelajaran berikutnya, kita akan langsung **tur singkat playground** situs ini — supaya kamu tahu persis cara pakai editor kode, tombol Run, dan cara membaca output/error dari compiler.

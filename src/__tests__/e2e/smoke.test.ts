@@ -2,10 +2,10 @@ import { test, expect } from '@playwright/test'
 
 // ── Smoke tests — verifikasi halaman utama bisa diakses dan render konten ──
 //
-// Konten lesson MDX (src/content/lessons-id, lessons-en) belum ditulis di tahap
-// scaffold ini (semua unit isAvailable:false di curriculum.ts). Test yang butuh
-// halaman lesson benar-benar render (unit-1/01-hello-world dkk) di-skip sampai
-// konten unit-0/unit-1 ditulis di sesi berikutnya.
+// Konten lesson MDX unit-0 dan unit-1 sudah ditulis (isAvailable:true di
+// curriculum.ts) sehingga test yang butuh halaman lesson render sungguhan
+// sudah aktif. Unit-2 s.d. unit-10 masih isAvailable:false — konten menyusul
+// di sesi-sesi berikutnya.
 
 test.describe('Home page', () => {
   test('loads and shows hero section', async ({ page }) => {
@@ -43,20 +43,18 @@ test.describe('Curriculum page', () => {
 })
 
 test.describe('Lesson page', () => {
-  // Menunggu konten unit-0/unit-1 ditulis — halaman lesson akan 404 sampai
-  // src/content/lessons-id/unit-1/01-hello-world.mdx ada.
-  test.skip('first lesson loads with content', async ({ page }) => {
+  test('first lesson loads with content', async ({ page }) => {
     await page.goto('/id/learn/unit-1/01-hello-world')
     await expect(page.locator('h1').first()).toBeVisible()
     await expect(page.locator('pre').first()).toBeVisible()
   })
 
-  test.skip('breadcrumb navigation is present', async ({ page }) => {
+  test('breadcrumb navigation is present', async ({ page }) => {
     await page.goto('/id/learn/unit-1/01-hello-world')
     await expect(page.locator('nav').filter({ hasText: 'Kurikulum' }).first()).toBeVisible()
   })
 
-  test.skip('mark complete button exists', async ({ page }) => {
+  test('mark complete button exists', async ({ page }) => {
     await page.goto('/id/learn/unit-1/01-hello-world')
     await expect(page.getByRole('button', { name: /Tandai Selesai/i })).toBeVisible()
   })

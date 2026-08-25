@@ -1,0 +1,105 @@
+---
+title: "What is Rust?"
+unit: 0
+lesson: 1
+description: "Get to know the Rust programming language and why it's worth learning"
+objectives:
+  - "Understand what Rust is and its brief history"
+  - "Know Rust's main strengths: performance and memory safety"
+  - "Recognize major software built with Rust"
+estimatedTime: 20
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["intro", "history", "overview"]
+---
+
+# What is Rust?
+
+```rust
+fn main() {
+    let language = "Rust";
+    println!("Hello from {}! Fast, safe, and garbage-collector free.", language);
+}
+```
+
+```
+Hello from Rust! Fast, safe, and garbage-collector free.
+```
+
+That sentence — "fast, safe, and garbage-collector free" — is the whole reason Rust exists. Let's unpack it.
+
+## A Brief History
+
+Rust started as a personal project by a Mozilla engineer named Graydon Hoare, back in 2006. Mozilla officially adopted it in 2009 to rebuild critical parts of the Firefox browser. Rust 1.0 was officially released in 2015, and it has since grown into one of the most loved languages by developers worldwide — Rust has topped Stack Overflow's "most loved language" survey for years in a row.
+
+## Why Was Rust Created?
+
+Before Rust, programmers often faced a tough choice:
+
+- **Fast but bug-prone languages** (like C/C++) — you get full control over the computer's memory, but if you manage it wrong, programs can crash, leak memory, or even open up security vulnerabilities.
+- **Safe but slower languages** (like Python or Java) — they have a *garbage collector* (GC) that automatically cleans up unused memory, but this process costs extra time and resources while the program runs.
+
+Rust offers something once thought impossible: **as fast as C/C++, as safe as a garbage-collected language — with no garbage collector at all.**
+
+:::note
+The secret is Rust's extremely strict **compiler**. Rust has a system called *ownership* that checks memory usage rules **at compile time**, not while the program runs. If there's a potential memory bug, the program simply **won't compile** at all — it won't crash midway like in other languages. We'll dive deep into ownership in Unit 5, and it's the single most distinctive feature Rust has that no other mainstream language shares.
+:::
+
+## Where Is It Used?
+
+Rust isn't just theory — it powers software you use every day:
+
+- **Firefox** — its rendering engine components (Servo/Stylo) were rewritten in Rust for better performance.
+- **Linux Kernel** — since 2022, Rust officially became the second language (after C) allowed for writing Linux kernel drivers.
+- **Dropbox, Discord, Cloudflare** — use Rust for high-performance backend components.
+- **Windows** — Microsoft uses Rust to rewrite operating system components prone to memory bugs.
+
+:::tip
+Rust is worth learning if you're interested in systems programming, game engine development, high-performance backends, WebAssembly, or even embedded programming (microcontrollers). But don't worry — this course starts from the absolute basics, no prior experience needed!
+:::
+
+## Common Mistakes
+
+1. **Assuming Rust is just like C++:** Rust does match C++ in performance, but its mindset is very different. Rust forces you to write correct code from the start through a strict compiler — many beginners get frustrated early because the compiler is "picky", but this is a feature, not a bug: mistakes get caught before the program runs, not after someone's already using it.
+
+2. **Thinking you need to install lots of tools before you can start learning:** In this course, you can write and run Rust code right in your browser through the playground — no installation needed. Local installation (`rustup`) is only needed if you want to build a real Rust project on your own computer (covered in the next lesson).
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u0l1-ex1"
+  title="Rust's Main Strengths"
+  description="What are the TWO main strengths Rust offers compared to other languages?"
+  type="multiple-choice"
+  options={["Performance on par with C/C++ AND memory safety without a garbage collector", "The easiest syntax to learn in the world", "It can run without a compiler at all", "It's automatically faster than every other language, no exceptions"]}
+  correctIndex={0}
+  hints={["Look at the sentence at the start of this lesson.", "The key words: performance AND safety, at the same time."]}
+  explanation="Rust offers a rare combination: performance on par with C/C++ (no garbage collector slowing the program down) while still being safe from memory bugs thanks to a compiler-checked ownership system."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u0l1-ex2"
+  title="Since When Has the Linux Kernel Supported Rust?"
+  description="Since what year has Rust officially become the second language (besides C) allowed for writing Linux kernel drivers?"
+  type="multiple-choice"
+  options={["2022", "2015", "2009", "2018"]}
+  correctIndex={0}
+  hints={["This happened fairly recently, about 7 years after Rust 1.0 was released (2015)."]}
+  explanation="The Linux kernel officially adopted Rust in 2022, a major milestone since the Linux kernel is famously conservative about which programming languages it allows."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Explanation |
+|---|---|
+| Created by | Graydon Hoare (2006), adopted by Mozilla (2009) |
+| First stable release | Rust 1.0, in 2015 |
+| Main strength | C/C++-level performance + memory safety without a garbage collector |
+| The secret behind it | An *ownership* system checked at compile time, not runtime |
+| Used in | Firefox, the Linux kernel, Discord, Dropbox, Cloudflare, Windows |
+
+In the next lesson, we'll cover **setting up your learning environment** — both in this site's playground (no installation needed) and on your own computer if you want to go further.

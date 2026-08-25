@@ -1,0 +1,147 @@
+---
+title: "Input & Output"
+unit: 1
+lesson: 5
+description: "Membaca input dari user lewat stdin, dan format cetak lanjutan dengan println!"
+objectives:
+  - "Membaca input teks dari user dengan std::io::stdin"
+  - "Memahami kenapa read_line butuh &mut"
+  - "Menggunakan format {} dan {:?} pada println!"
+estimatedTime: 30
+prerequisites: ["unit-1/04-konstanta"]
+difficulty: "beginner"
+tags: ["io", "stdin", "read_line", "format"]
+---
+
+# Input & Output
+
+Sejauh ini program kita selalu mencetak teks yang **sudah ditentukan sejak awal**. Sekarang saatnya membuat program yang bisa membaca apa yang diketik user — langkah penting menuju program interaktif.
+
+## Membaca Input dari Keyboard
+
+```rust
+use std::io;
+
+fn main() {
+    println!("Siapa namamu?");
+
+    let mut nama = String::new();
+    io::stdin()
+        .read_line(&mut nama)
+        .expect("Gagal membaca input");
+
+    let nama = nama.trim();
+    println!("Halo, {}! Senang berkenalan denganmu.", nama);
+}
+```
+
+Kalau kamu memasukkan `Rudi` sebagai input, outputnya:
+
+```
+Siapa namamu?
+Halo, Rudi! Senang berkenalan denganmu.
+```
+
+:::tip
+Untuk mencoba kode yang butuh input interaktif seperti ini, buka halaman **Playground** situs ini (bukan kotak Latihan di bawah) — di sana ada kolom **Input (stdin)** yang bisa kamu isi sebelum klik Run.
+:::
+
+## Membedah Kode
+
+**`use std::io;`** — mengimpor modul `io` (input/output) dari *standard library* Rust. Kita butuh ini untuk mengakses fungsi `stdin()`.
+
+**`let mut nama = String::new();`** — membuat `String` kosong yang **mutable**. Kita butuh `mut` di sini karena isi variabel ini akan diubah (diisi) oleh baris berikutnya.
+
+**`io::stdin().read_line(&mut nama)`** — ini bagian paling menarik. `io::stdin()` mengambil koneksi ke input keyboard, lalu `.read_line(...)` membaca satu baris teks yang diketik user dan **menyimpannya** ke dalam `nama`.
+
+:::note
+Perhatikan `&mut nama`, bukan cuma `nama`. Ada dua hal terjadi di sini:
+- **`&`** artinya kita memberikan *referensi* ke `nama`, bukan menyerahkan kepemilikan variabelnya sepenuhnya. Ini konsep **borrowing** yang akan kita pelajari mendalam di Unit 5 — untuk sekarang, anggap saja `&` seperti "meminjamkan" variabel ke fungsi `read_line` supaya dia bisa mengisi nilainya, tanpa kita kehilangan akses ke variabel itu setelahnya.
+- **`mut`** di sini wajib karena `read_line` perlu **mengubah** isi `nama` (mengisi teks yang dibaca) — dan seperti yang sudah kita pelajari, Rust hanya izinkan perubahan lewat referensi kalau eksplisit ditandai `mut`.
+:::
+
+**`.expect("Gagal membaca input")`** — `read_line` mengembalikan tipe `Result` (kita akan bahas detail di Unit 8), yang bisa berisi "berhasil" atau "gagal". `.expect(...)` artinya: "kalau berhasil, lanjutkan; kalau gagal, hentikan program dan tampilkan pesan ini". Untuk sekarang, anggap `.expect(...)` sebagai cara singkat menangani kemungkinan gagal.
+
+**`let nama = nama.trim();`** — `read_line` menyertakan karakter newline (`\n`) di akhir input (dari saat user menekan Enter). `.trim()` membuang spasi/newline di awal-akhir teks. Perhatikan kita menulis `let nama` lagi — ini disebut ***shadowing***, membuat variabel baru bernama sama yang "menutupi" yang lama. Kita akan bahas ini lebih lanjut nanti; untuk sekarang cukup tahu ini valid dan umum dipakai di Rust.
+
+## Format Output Lanjutan
+
+`println!` punya beberapa cara format:
+
+```rust
+fn main() {
+    let angka = 42;
+    let nama = "Bumi";
+    println!("{} {}", angka, nama);
+    println!("{:?} {:?}", angka, nama);
+}
+```
+
+```
+42 Bumi
+42 "Bumi"
+```
+
+**`{}`** — format *Display*, menampilkan nilai apa adanya untuk dibaca manusia. **`{:?}`** — format *Debug*, menampilkan representasi yang lebih "teknis" (perhatikan string `"Bumi"` tetap ditampilkan dengan tanda kutipnya). Format `{:?}` sangat berguna untuk debugging, terutama nanti saat kita bekerja dengan struct dan collection yang lebih kompleks di unit-unit berikutnya.
+
+Ada satu format lagi yang sering dipakai: **`{:.2}`** untuk membatasi jumlah angka di belakang koma pada bilangan desimal. Misalnya `println!("{:.2}", 88.5)` mencetak `88.50` — berguna untuk menampilkan nilai seperti uang atau nilai rata-rata dengan rapi.
+
+:::note
+Kotak **Latihan** di bagian bawah pelajaran ini tidak menyediakan kolom stdin, jadi latihan yang membutuhkan input interaktif sebaiknya kamu coba dulu di halaman **Playground**, bukan di kotak Latihan.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa `&mut` pada `read_line`:**
+   ```rust
+   io::stdin().read_line(nama).expect("Gagal membaca input"); // ERROR: mismatched types
+   ```
+   `read_line` butuh referensi mutable (`&mut`) supaya dia bisa **mengubah** isi variabel yang kamu berikan.
+
+2. **Lupa `.trim()` sebelum memakai hasil input untuk perbandingan:**
+   Kalau kamu lupa `.trim()`, input `"Rudi\n"` (dengan newline tersembunyi di akhir) tidak akan pernah persis sama dengan `"Rudi"` saat dibandingkan — sumber bug yang membingungkan bagi pemula.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l5-ex1"
+  title="Format Output dengan Presisi"
+  description="Lengkapi program agar mencetak persis `Skor: 95, Rata-rata: 88.50` — gunakan `{:.2}` untuk rata-rata."
+  type="code-output"
+  expectedOutput="Skor: 95, Rata-rata: 88.50"
+  starterCode={`fn main() {
+    let skor = 95;
+    let rata = 88.5;
+    println!("Skor: {}, Rata-rata: {:.2}", skor, rata);
+}`}
+  hints={["Kode starter sudah benar — coba klik Run.", "{:.2} membatasi bilangan desimal jadi 2 angka di belakang koma."]}
+  explanation="{} mencetak skor apa adanya, sedangkan {:.2} mencetak rata (88.5) dengan tepat 2 angka di belakang koma, menghasilkan 88.50."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u1l5-ex2"
+  title="Kenapa &mut Dibutuhkan"
+  description="Kenapa `read_line(&mut nama)` butuh `&mut`, bukan cuma `nama`?"
+  type="multiple-choice"
+  options={["Karena read_line perlu mengubah (mengisi) isi variabel nama", "Karena semua fungsi Rust wajib pakai &mut", "Karena nama harus selalu bertipe angka", "&mut hanya dekorasi, tidak ada fungsinya"]}
+  correctIndex={0}
+  hints={["read_line 'menaruh' teks yang dibaca ke dalam variabel yang kamu berikan.", "Untuk mengubah nilai lewat referensi, referensinya harus mutable."]}
+  explanation="read_line perlu mengisi/mengubah isi variabel nama dengan teks yang dibaca dari input. Karena perubahan ini dilakukan lewat referensi (&), referensinya harus ditandai mutable (&mut) agar diizinkan."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Import modul io | `use std::io;` |
+| String kosong mutable | `let mut teks = String::new();` |
+| Baca satu baris input | `io::stdin().read_line(&mut teks)` |
+| Buang whitespace/newline | `teks.trim()` |
+| Format Display | `println!("{}", nilai)` |
+| Format Debug | `println!("{:?}", nilai)` |
+
+Di pelajaran berikutnya, kita akan bahas **operasi aritmatika** — termasuk satu kejutan menarik: pembagian integer di Rust berperilaku berbeda dari pembagian float!

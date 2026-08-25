@@ -1,0 +1,442 @@
+---
+title: "Project: Simple Calculator"
+unit: 1
+lesson: 9
+description: "Build a simple calculator that ties together every concept from Unit 1"
+objectives:
+  - "Plan a program from scratch (planning and pseudocode)"
+  - "Implement a calculator with input, output, and arithmetic"
+  - "Test the program with multiple scenarios"
+estimatedTime: 60
+prerequisites: ["unit-1/08-konversi-tipe"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["project", "calculator", "practice", "integration"]
+---
+
+# Project: Simple Calculator
+
+Congratulations! You've learned all the fundamental concepts in Unit 1. Now it's time to combine everything into one real project — a **Simple Calculator**.
+
+This is your first project, so we'll go through every stage slowly: from planning to implementation and testing. This is how professional programmers work — not jumping straight into code, but **planning first**.
+
+## Program Specification
+
+Our calculator needs to:
+
+1. Ask the user for the **first number**
+2. Ask the user for an **operator** (+, -, *, /)
+3. Ask the user for the **second number**
+4. Compute and display the **operation's result**
+
+Expected interaction example:
+```
+=============================
+   SIMPLE RUST CALCULATOR
+=============================
+
+Enter the first number: 15
+Enter an operator (+, -, *, /): *
+Enter the second number: 4
+
+-----------------------------
+  15.00 * 4.00 = 60.00
+-----------------------------
+```
+
+## Stage 1: Planning
+
+Before writing a single line of code, let's think it through:
+
+**What data needs to be stored?**
+- The first number (decimal — `f64`)
+- The second number (decimal — `f64`)
+- The operator (a single symbol — we'll store it as a `String`, since input from `read_line` is always text)
+- The computed result (decimal — `f64`)
+
+**Program flow:**
+1. Display the calculator title
+2. Ask for the first number
+3. Ask for the operator
+4. Ask for the second number
+5. Compute based on the chosen operator
+6. Display the result
+
+**Edge cases to think about:**
+- What if the user divides by 0?
+- What if the user enters an invalid operator?
+
+## Stage 2: Pseudocode
+
+Pseudocode is "fake code" — writing out program logic in plain human language before writing it in Rust. This helps us think through the logic without getting tangled in syntax.
+
+```
+PROGRAM Calculator:
+    DISPLAY title "SIMPLE CALCULATOR"
+
+    ASK for input number1 (f64)
+    ASK for input operator (String)
+    ASK for input number2 (f64)
+
+    IF operator is "+":
+        result = number1 + number2
+    IF operator is "-":
+        result = number1 - number2
+    IF operator is "*":
+        result = number1 * number2
+    IF operator is "/":
+        IF number2 is 0:
+            DISPLAY "Error: cannot divide by 0!"
+        ELSE:
+            result = number1 / number2
+    ELSE:
+        DISPLAY "Invalid operator!"
+
+    DISPLAY "number1 operator number2 = result"
+```
+
+This pseudocode can't be run yet, but it already gives a clear picture of what needs to be written.
+
+## Stage 3: Implementation
+
+Now it's time to write the actual Rust code. We'll build it up in stages.
+
+### Version 1: Basic Skeleton
+
+Start with a skeleton that just reads input, without computing anything yet:
+
+```rust
+use std::io;
+
+fn main() {
+    println!("=== SIMPLE CALCULATOR ===");
+    println!();
+
+    println!("Enter the first number:");
+    let mut number1 = String::new();
+    io::stdin().read_line(&mut number1).expect("Failed to read input");
+    let number1: f64 = number1.trim().parse().unwrap();
+
+    println!("Enter an operator (+, -, *, /):");
+    let mut operator = String::new();
+    io::stdin().read_line(&mut operator).expect("Failed to read input");
+    let operator = operator.trim().to_string();
+
+    println!("Enter the second number:");
+    let mut number2 = String::new();
+    io::stdin().read_line(&mut number2).expect("Failed to read input");
+    let number2: f64 = number2.trim().parse().unwrap();
+
+    // TODO: Compute the result
+    // TODO: Display the result
+    println!("{} {} {}", number1, operator, number2);
+}
+```
+
+Try running it on the **Playground** page with stdin values `15`, `*`, `4` (one value per line) — the program can already take input, even though it doesn't compute anything yet (the last line is just there so the variables get used).
+
+Notice the pattern repeated three times: create an empty `String`, `read_line(&mut ...)`, then `.trim().parse()`. To avoid repeating this pattern over and over, in the final version below we'll wrap it into a small function called `read_line()`.
+
+### Version 2: Add the Computation
+
+Now let's add the computation logic. We'll use `match` — even though we haven't formally learned it yet (that's in Unit 2), the concept is fairly intuitive: "match the operator value against a pattern, run the matching block".
+
+```rust
+use std::io;
+
+fn main() {
+    println!("=== SIMPLE CALCULATOR ===");
+    println!();
+
+    println!("Enter the first number:");
+    let mut number1 = String::new();
+    io::stdin().read_line(&mut number1).expect("Failed to read input");
+    let number1: f64 = number1.trim().parse().unwrap();
+
+    println!("Enter an operator (+, -, *, /):");
+    let mut operator = String::new();
+    io::stdin().read_line(&mut operator).expect("Failed to read input");
+    let operator = operator.trim().to_string();
+
+    println!("Enter the second number:");
+    let mut number2 = String::new();
+    io::stdin().read_line(&mut number2).expect("Failed to read input");
+    let number2: f64 = number2.trim().parse().unwrap();
+
+    let mut result = 0.0;
+    let mut valid = true; // flag: was the operation valid?
+
+    match operator.as_str() {
+        "+" => result = number1 + number2,
+        "-" => result = number1 - number2,
+        "*" => result = number1 * number2,
+        "/" => {
+            if number2 == 0.0 {
+                println!("\n[ERROR] Cannot divide by zero!");
+                valid = false;
+            } else {
+                result = number1 / number2;
+            }
+        }
+        _ => {
+            println!("\n[ERROR] Unrecognized operator '{}'.", operator);
+            println!("Available operators: +, -, *, /");
+            valid = false;
+        }
+    }
+
+    if valid {
+        println!("\nResult: {:.2} {} {:.2} = {:.2}", number1, operator, number2, result);
+    }
+}
+```
+
+This is our calculator's full working version! Let's understand the key parts.
+
+## Understanding the Code
+
+### Variables Used
+
+```rust
+let mut result = 0.0;   // declared mutable since it's filled in later, inside match
+let mut valid = true;   // flag: did the operation succeed?
+let number1: f64 = number1.trim().parse().unwrap(); // shadowing, filled immediately from parse
+```
+
+We use `f64` (not `i32`) for `number1`, `number2`, and `result` so the calculator can handle decimal numbers. `operator` is stored as a `String` since that's what `read_line` returns. `valid` is a "flag" (`bool`) marking whether the computation succeeded.
+
+Notice `result` and `valid` are declared with `let mut ... = ...` (an initial value of `0.0`/`true`), rather than being computed directly at declaration — because `result`'s real value only gets filled in inside the `match` block later.
+
+### The `match` Branch
+
+Even though we haven't formally learned this yet, the logic is simple:
+
+```rust
+match operator.as_str() {
+    "+" => result = number1 + number2,   // If operator equals "+"
+    "-" => result = number1 - number2,   // Otherwise, if operator equals "-"
+    _ => { /* handle error */ }           // Anything else (unrecognized operator)
+}
+```
+
+Notice `operator.as_str()` — `match` here compares against a **text slice** (`&str`), while `operator` itself is a `String`. `.as_str()` borrows the `String` as a `&str` so it can be compared against string literal patterns like `"+"`. The full details of `String` vs `&str` will be covered in Unit 5 and Unit 6 — for now, just remember: **to `match` a `String` against text literals, add `.as_str()`**.
+
+Also notice: **there's no fallthrough** like in some languages — once one pattern matches, Rust runs that block and stops, it doesn't "fall through" to the next pattern. The `_` pattern on the last line is required as the "anything else" catch-all — `match` in Rust **must** handle every possibility (called *exhaustiveness*); if it doesn't, the compiler will refuse to compile.
+
+### Handling Division by Zero
+
+```rust
+"/" => {
+    if number2 == 0.0 {
+        println!("\n[ERROR] Cannot divide by zero!");
+        valid = false;
+    } else {
+        result = number1 / number2;
+    }
+}
+```
+
+Dividing by zero on an `f64` in Rust doesn't actually crash — the result is `inf` (infinity) or `NaN` (not a runtime error like integer division). But showing "inf" to a user is confusing, so we still check `number2 == 0.0` explicitly to give a clear message.
+
+## Stage 4: Testing
+
+A good program needs to be tested with different scenarios. Try running it with the following inputs:
+
+**Test 1: Basic addition**
+```
+First number: 10
+Operator: +
+Second number: 5
+Expected: 10.00 + 5.00 = 15.00
+```
+
+**Test 2: Decimal division**
+```
+First number: 7
+Operator: /
+Second number: 2
+Expected: 7.00 / 2.00 = 3.50
+```
+
+**Test 3: Division by zero**
+```
+First number: 10
+Operator: /
+Second number: 0
+Expected: Error message
+```
+
+**Test 4: Invalid operator**
+```
+First number: 5
+Operator: ^
+Second number: 3
+Expected: Error message
+```
+
+**Test 5: Negative numbers**
+```
+First number: -8
+Operator: *
+Second number: 3
+Expected: -8.00 * 3.00 = -24.00
+```
+
+:::tip
+Testing matters! Every professional programmer tests their program with a variety of scenarios — including "weird" ones like negative numbers, zero, and invalid input. Get in the habit of testing your program before considering it done.
+:::
+
+## Complete Solution Code (Final Version)
+
+Here's the polished final code, with a `read_line()` function to avoid repeating the input pattern:
+
+```rust
+use std::io;
+
+fn read_line() -> String {
+    let mut input = String::new();
+    io::stdin()
+        .read_line(&mut input)
+        .expect("Failed to read input");
+    input.trim().to_string()
+}
+
+fn main() {
+    // === Header ===
+    println!("=============================");
+    println!("   SIMPLE RUST CALCULATOR   ");
+    println!("=============================");
+    println!();
+
+    // === Input ===
+    println!("Enter the first number:");
+    let number1: f64 = read_line().parse().expect("Not a valid number");
+
+    println!("Enter an operator (+, -, *, /):");
+    let operator = read_line();
+
+    println!("Enter the second number:");
+    let number2: f64 = read_line().parse().expect("Not a valid number");
+
+    // === Computation ===
+    let mut result = 0.0;
+    let mut valid = true;
+
+    match operator.as_str() {
+        "+" => result = number1 + number2,
+        "-" => result = number1 - number2,
+        "*" => result = number1 * number2,
+        "/" => {
+            if number2 == 0.0 {
+                println!("\n[ERROR] Cannot divide by zero!");
+                valid = false;
+            } else {
+                result = number1 / number2;
+            }
+        }
+        _ => {
+            println!("\n[ERROR] Unrecognized operator '{}'.", operator);
+            println!("Available operators: +, -, *, /");
+            valid = false;
+        }
+    }
+
+    // === Output ===
+    if valid {
+        println!();
+        println!("-----------------------------");
+        println!("  {:.2} {} {:.2} = {:.2}", number1, operator, number2, result);
+        println!("-----------------------------");
+    }
+
+    println!("\nThanks for using the calculator!");
+}
+```
+
+Full interaction example (input: `12.5`, `*`, `4`):
+```
+=============================
+   SIMPLE RUST CALCULATOR   
+=============================
+
+Enter the first number:
+Enter an operator (+, -, *, /):
+Enter the second number:
+
+-----------------------------
+  12.50 * 4.00 = 50.00
+-----------------------------
+
+Thanks for using the calculator!
+```
+
+:::note
+The `read_line()` function has a return type of `String` (written `-> String`) — an early introduction to functions with return values, which we'll formally learn in Unit 4. For now, just know: this function runs three steps (create an empty String, read input, trim it) and **returns** the result, so it can be called three times (`read_line()`) without repeating the code.
+:::
+
+## Bonus Challenges
+
+Already done? Try these extra challenges to test your skills:
+
+**Challenge 1: Modulo Operator**
+
+Add support for the `%` (modulo/remainder) operator. Unlike some other languages, the `%` operator in Rust works directly on `f64` — no need to convert to an integer:
+
+```rust
+"%" => {
+    if number2 == 0.0 {
+        println!("Error: Cannot modulo by zero!");
+        valid = false;
+    } else {
+        result = number1 % number2;
+    }
+}
+```
+
+**Challenge 2: Show Extra Information**
+
+Before displaying the result, also show some extra info:
+- The operation type (Addition/Subtraction/Multiplication/Division)
+- Whether the result is positive, negative, or zero
+
+**Challenge 3: Multiple Calculations**
+
+Wrap the whole program in a loop so the calculator can be used repeatedly without restarting. We'll formally learn `loop` — one of Rust's three loop keywords — in Unit 3, but if you're curious, try wrapping it with `loop { ... }` (an infinite loop) and `break` when the user types "quit".
+
+## Reflection: What You've Learned
+
+In this project, you used **nearly every concept** from Unit 1:
+
+| Concept | Used For |
+|--------|---------------|
+| `fn main()` | Program structure & entry point |
+| `println!` / `{:.2}` format | Displaying text and results with precision |
+| `io::stdin().read_line()` | Receiving input from the user |
+| `.parse()` | Converting text input into numbers |
+| Variables (`f64`, `String`, `bool`) | Storing data |
+| `let mut` | Variables whose value gets filled in later |
+| Arithmetic operators (`+`, `-`, `*`, `/`) | Computation |
+| Comments (`//`) | Documenting code |
+| `match` (early introduction) | Choosing the computation based on the operator |
+| Functions with return values (early introduction) | Wrapping the repeated input pattern |
+
+## Wrapping Up Unit 1
+
+Congratulations! You've completed **Unit 1: Rust Fundamentals**! Let's recap what you've mastered:
+
+- Writing and running a Rust program from scratch
+- Understanding program structure: `fn main()`, the `println!` macro
+- Writing comments to document code
+- Using variables and various data types (`i32`, `f64`, `bool`, `char`) — and immutability by default
+- Using constants (`const`) and how they differ from `let`
+- Receiving input from a user and displaying formatted output
+- Performing arithmetic operations (including the integer division gotcha)
+- Basic string manipulation (`&str` vs `String`)
+- Converting between data types with `as` and `.parse()`
+- Building a complete program from planning through testing
+
+This is a solid foundation. Every concept you learned here will keep being used throughout the following units.
+
+In **Unit 2**, you'll formally learn about **decision making** (`if/else`, `match`). Our calculator already got a sneak peek into Unit 2 by using `match` — so you already have a head start!
+
+Keep up the momentum, and remember: every great programmer was once right where you are now. You've already started your journey!

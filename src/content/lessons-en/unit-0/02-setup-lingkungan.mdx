@@ -1,0 +1,122 @@
+---
+title: "Environment Setup"
+unit: 0
+lesson: 2
+description: "How to start learning Rust — in the browser with no installation, or on your own computer with rustup"
+objectives:
+  - "Understand that this course requires no installation to get started"
+  - "Know how to install rustup, cargo, and rustc on your own computer (optional)"
+  - "Understand the difference between rustc and cargo"
+estimatedTime: 20
+prerequisites: ["unit-0/01-apa-itu-rust"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["setup", "rustup", "cargo", "rustc"]
+---
+
+# Environment Setup
+
+Good news: **you don't need to install anything to follow this course.** Every lesson comes with a *playground* — an in-browser code editor — that you can write in and run immediately. Behind the scenes, your code is sent to a server that actually compiles and runs real Rust, and the result is sent back to your browser within seconds.
+
+But if you ever want to build a real Rust project on your own computer — say, for a bigger application — you'll need these three tools installed.
+
+## Rust's Three Main Tools
+
+### 1. `rustup` — The Rust Toolchain Manager
+
+`rustup` is the official installer and version manager for Rust. Install it once, and `rustup` handles installing `rustc` and `cargo` for you, including updating to the latest version whenever you want.
+
+On Linux/macOS, installation is a single terminal command:
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+On Windows, you download the `rustup-init.exe` installer from the official [rust-lang.org](https://rust-lang.org) site.
+
+### 2. `rustc` — The Rust Compiler
+
+`rustc` is the compiler that turns the `.rs` code you write into a program your computer can run. Once `rustup` is installed, check its version with:
+
+```bash
+rustc --version
+```
+
+You'll see output similar to this (the version number may differ depending on when you install it):
+
+```
+rustc 1.85.0 (4d91de4e4 2025-02-17)
+```
+
+### 3. `cargo` — The Project & Package Manager
+
+`cargo` is an all-in-one tool: creating new projects, managing dependencies (called *crates* in Rust), compiling, running, and testing code. Almost every Rust developer uses `cargo`; calling `rustc` directly for real projects is rare.
+
+```bash
+cargo --version
+```
+
+```
+cargo 1.85.0 (d73d2caf9 2024-12-31)
+```
+
+To create a new project:
+
+```bash
+cargo new my_first_project
+cd my_first_project
+cargo run
+```
+
+:::note
+This site's playground uses a simpler approach than `cargo`: every piece of code is compiled directly with `rustc` as a single file (`main.rs`) and executed, without external dependencies. That's enough for almost every lesson in this course. `cargo` with external dependencies (third-party crates) only becomes relevant once you build projects on your own computer.
+:::
+
+:::tip
+If you're not ready to install anything yet, that's fine! Every lesson in this course can be completed 100% through the browser playground. Local installation is completely optional for now.
+:::
+
+## Common Mistakes
+
+1. **Panicking because the `rustup`/`cargo` command is "not found" after installing:** This is usually because the terminal hasn't restarted or the PATH environment hasn't updated yet. Try closing and reopening your terminal, or run `source $HOME/.cargo/env` (Linux/macOS).
+
+2. **Thinking you need to fully understand `cargo` before continuing to learn:** You don't! This course focuses on the Rust language itself first, through the playground. `cargo` gets covered in more detail in Unit 10 (Practical Rust) once you're already comfortable with the language basics.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u0l2-ex1"
+  title="rustup's Main Purpose"
+  description="What is `rustup`'s main purpose?"
+  type="multiple-choice"
+  options={["Rust installer & version manager (handles installing rustc and cargo)", "A text editor specifically for writing Rust code", "The compiler that turns Rust code into a program", "The official Rust documentation website"]}
+  correctIndex={0}
+  hints={["'rustup' is like 'set up for Rust'.", "It's the one that installs the other two tools: rustc and cargo."]}
+  explanation="rustup is the official Rust installer and version manager — it installs and manages updates for rustc (the compiler) and cargo (the project manager)."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u0l2-ex2"
+  title="Cargo vs Rustc"
+  description="What's the main difference between `cargo` and `rustc`?"
+  type="multiple-choice"
+  options={["cargo is a project management tool (dependencies, build, run, test), rustc is the raw compiler", "They're exactly the same, just different names", "cargo is Windows-only, rustc is Linux-only", "rustc is newer than cargo"]}
+  correctIndex={0}
+  hints={["cargo wraps more features on top of rustc.", "Most Rust developers rarely call rustc directly."]}
+  explanation="rustc is the base compiler that turns a single file into a program. cargo is a higher-level tool that manages an entire project — dependencies, build, run, test — calling rustc behind the scenes."
+  lang="en"
+/>
+
+## Summary
+
+| Tool | Purpose |
+|---|---|
+| `rustup` | Rust installer & version manager |
+| `rustc` | Compiler — turns `.rs` code into a program |
+| `cargo` | Project, dependency, build, run, and test manager |
+| This site's playground | No installation needed, write & run right in your browser |
+
+In the next lesson, we'll take a quick **tour of the playground** on this site — so you know exactly how to use the code editor, the Run button, and how to read output/errors from the compiler.

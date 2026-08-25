@@ -1,0 +1,160 @@
+---
+title: "Data Types"
+unit: 1
+lesson: 3
+description: "Getting to know Rust's basic data types: integer, float, boolean, and char"
+objectives:
+  - "Get to know Rust's four main scalar data types: i32, f64, bool, char"
+  - "Understand type inference and how to write explicit type annotations"
+  - "Be able to choose the right data type for a given need"
+estimatedTime: 35
+prerequisites: ["unit-1/02-komentar-variabel"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["types", "i32", "f64", "bool", "char", "type-inference"]
+---
+
+# Data Types
+
+Rust is a **statically typed** language — every variable has a definite data type, and the compiler knows that type **before the program runs** (unlike a language like Python, which only figures out types while the program is running). This is one of the reasons Rust can be so fast.
+
+## Four Main Scalar Data Types
+
+```rust
+fn main() {
+    let age: i32 = 15;
+    let height: f64 = 165.5;
+    let is_registered: bool = true;
+    let initial: char = 'A';
+
+    println!("Age: {}", age);
+    println!("Height: {} cm", height);
+    println!("Registered: {}", is_registered);
+    println!("Initial: {}", initial);
+}
+```
+
+```
+Age: 15
+Height: 165.5 cm
+Registered: true
+Initial: A
+```
+
+Let's cover each one.
+
+### `i32` — Whole Numbers (Integer)
+
+`i32` means *signed 32-bit integer* — a whole number (positive or negative) stored in 32 bits of memory. It's Rust's default integer type if you don't specify otherwise.
+
+Rust has many integer variants depending on size and whether negative values are allowed: `i8`, `i16`, `i32`, `i64` (signed, can be negative) and `u8`, `u16`, `u32`, `u64` (unsigned, positive only). For now, `i32` is enough for almost every need.
+
+### `f64` — Decimal Numbers (Float)
+
+`f64` means *64-bit floating point* — a number with a decimal point. It's Rust's default float type (there's also `f32` for lower precision but less memory usage).
+
+### `bool` — Boolean
+
+`bool` only has two possible values: `true` or `false`. Used for logical conditions, which we'll use a lot starting in Unit 2 (Decision Making).
+
+### `char` — A Single Character
+
+`char` stores **one character**, written with **single** quotes `'A'` (unlike a string which uses double quotes `"text"`). Uniquely, Rust's `char` can hold any Unicode character — including emoji like `'😀'` — because a Rust `char` is always 4 bytes, not just 1 byte like in many other languages.
+
+## Type Inference
+
+Rust is actually smart enough to **guess** a variable's type from the value you give it, so type annotations (`: i32`, `: f64`, etc) are often optional:
+
+```rust
+fn main() {
+    let a = 5;
+    let b = 5.0;
+    println!("{} {}", a, b);
+}
+```
+
+```
+5 5
+```
+
+In this code, Rust automatically infers that `a` is `i32` (since `5` has no decimal point) and `b` is `f64` (since `5.0` has a decimal point) — without us writing any annotation at all.
+
+:::tip
+When should you still write an explicit type annotation? When you want extra clarity for readers of your code, or when Rust can't infer it on its own (for example, when reading input from a user, which we'll cover in the next lesson). For simple code, letting Rust infer the type (type inference) is enough and keeps things concise.
+:::
+
+:::note
+Look again at the output of the first example: `Height: 165.5 cm` — the value prints as-is. But if you try an `f64` with a whole number value like `9.0`, Rust will print it as `9`, not `9.0`! That's because the default `{}` format for `f64` shows the shortest representation. If you need to always show decimal digits (for example, for money), we'll cover custom formatting in later units.
+:::
+
+## Common Mistakes
+
+1. **Storing a decimal number into an `i32`-typed variable:**
+   ```rust
+   let age: i32 = 15.5; // ERROR: expected integer, found floating-point number
+   ```
+   `i32` can only hold whole numbers. If you need decimals, use `f64`.
+
+2. **Using double quotes for a `char`:**
+   ```rust
+   let initial: char = "A"; // ERROR: mismatched types, expected char, found &str
+   ```
+   `char` requires **single** quotes (`'A'`) — double quotes (`"A"`) produce `&str` (a string), not `char` — different types even though they look similar.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l3-ex1"
+  title="Declare Various Data Types"
+  description="Complete the program so it prints three lines: `Temperature: 36.6`, `Student count: 32`, and `Class: B` (use the matching type for each: f64, i32, char)."
+  type="code-output"
+  expectedOutput={"Temperature: 36.6\nStudent count: 32\nClass: B"}
+  starterCode={`fn main() {
+    let temperature: f64 = 36.6;
+    let student_count: i32 = 32;
+    let class_code: char = 'B';
+    println!("Temperature: {}", temperature);
+    println!("Student count: {}", student_count);
+    println!("Class: {}", class_code);
+}`}
+  hints={["The starter code is already correct — just click Run to see the result.", "Note that char uses single quotes, not double quotes."]}
+  explanation="This program declares three variables with different types: f64 for temperature (decimal), i32 for student count (whole number), and char for the class code (a single character)."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u1l3-ex2"
+  title="Single vs Double Quotes"
+  description="What's the difference between `'A'` and `&quot;A&quot;` in Rust?"
+  type="multiple-choice"
+  options={["'A' is a char (one character), \"A\" is a &str (string/text)", "There's no difference at all", "'A' can only be used inside fn main", "\"A\" is processed faster than 'A'"]}
+  correctIndex={0}
+  hints={["Single quotes and double quotes produce different types in Rust.", "char always holds exactly one character."]}
+  explanation="Single quotes ('A') produce the char type (one character), while double quotes (&quot;A&quot;) produce the &str type (string/text) — different types even though they look similar."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u1l3-ex3"
+  title="Type for a Decimal Value"
+  description="Complete the type annotation for a variable holding a decimal value."
+  type="fill-blank"
+  template="let price: {{BLANK}} = 15000.50;"
+  blanks={["f64"]}
+  hints={["The type for numbers with a decimal point starts with the letter f (float)."]}
+  explanation="f64 is the data type for floating-point (decimal) numbers, Rust's default type for decimal values."
+  lang="en"
+/>
+
+## Summary
+
+| Type | Example Value | Notes |
+|---|---|---|
+| `i32` | `15`, `-3`, `1000` | Whole number, signed 32-bit (default) |
+| `f64` | `165.5`, `3.14` | Decimal number, 64-bit (default) |
+| `bool` | `true`, `false` | Only two possible values |
+| `char` | `'A'`, `'😀'` | One character, single quotes, 4-byte Unicode |
+
+In the next lesson, we'll cover **constants** — how to store values that truly must never change throughout the program, unlike plain `let`.

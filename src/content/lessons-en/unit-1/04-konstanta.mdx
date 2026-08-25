@@ -1,0 +1,144 @@
+---
+title: "Constants"
+unit: 1
+lesson: 4
+description: "Storing values that truly must never change throughout the program with const"
+objectives:
+  - "Declare constants with const"
+  - "Understand the difference between const and let (immutable)"
+  - "Follow the UPPER_SNAKE_CASE naming convention for constants"
+estimatedTime: 20
+prerequisites: ["unit-1/03-tipe-data"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["const", "constants", "naming-convention"]
+---
+
+# Constants
+
+In the previous lesson we learned that `let` is immutable by default. But Rust still has one more keyword specifically for values that must **truly** never change: `const`.
+
+```rust
+const SPEED_LIMIT: i32 = 80;
+const PI: f64 = 3.14159;
+
+fn main() {
+    println!("Speed limit: {} km/h", SPEED_LIMIT);
+    println!("PI value: {}", PI);
+}
+```
+
+```
+Speed limit: 80 km/h
+PI value: 3.14159
+```
+
+## `const` vs `let` (immutable) — What's the Difference?
+
+If plain `let` (without `mut`) is already immutable, why does Rust still have `const`? There are three key differences:
+
+1. **A type annotation is required.** `let x = 5;` can skip the type annotation (Rust infers it). `const X: i32 = 5;` **must** have its type written out — there's no type inference for `const`.
+
+2. **Evaluated at compile time.** A `const`'s value must be computable by the compiler **before the program runs** — it can't come from a function result that's only computable at runtime.
+
+3. **Can be declared outside a function (global scope).** Notice in the example above: `SPEED_LIMIT` and `PI` are declared **outside** `fn main()`, at the very top level of the file. `let` **cannot** be used like this — `let` is only allowed inside functions.
+
+:::note
+Rust's naming convention: constants are written in **UPPER_SNAKE_CASE** (all uppercase, separated by underscores), like `SPEED_LIMIT` or `MAX_SCORE`. This differs from ordinary variables, which use lowercase `snake_case`, like `temperature` or `full_name`. This isn't a compiler-enforced rule, but a strong convention followed by nearly all Rust code — the compiler will even give a *warning* if you don't follow it.
+:::
+
+Since `const` is absolutely immutable, trying to change it is always an error:
+
+```rust
+fn main() {
+    const MAX_VALUE: i32 = 100;
+    println!("Max: {}", MAX_VALUE);
+    MAX_VALUE = 200;
+}
+```
+
+```
+error[E0070]: invalid left-hand side of assignment
+ --> main.rs:4:15
+  |
+4 |     MAX_VALUE = 200;
+  |     --------- ^
+  |     |
+  |     cannot assign to this expression
+```
+
+Notice this error message is different from the earlier `let` immutable error (`E0384`) — `const` isn't even treated as a "binding that could become mutable" at all, since `mut` doesn't apply to `const`. There's no `const mut` in Rust.
+
+:::tip
+When should you use `const` vs `let`? Use `const` for values that are conceptually fixed for the entire life of the program — maximum limits, mathematical values like PI, fixed configuration. Use `let` for values computed or derived from input while the program runs, even if they end up immutable.
+:::
+
+## Common Mistakes
+
+1. **Forgetting the type annotation on const:**
+   ```rust
+   const MAX_SCORE = 100; // ERROR: missing type for `const` item
+   ```
+   Unlike `let`, `const` **must** have its type written explicitly: `const MAX_SCORE: i32 = 100;`.
+
+2. **Trying `const mut`:**
+   ```rust
+   const mut COUNTER: i32 = 0; // ERROR: const globals cannot be mutable
+   ```
+   There's no such thing as a mutable constant — if you need a value that changes, use `let mut`, not `const`.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u1l4-ex1"
+  title="Declare a Constant"
+  description="Complete the program so it declares an i32 constant `DAYS_IN_WEEK` with value 7, then prints `There are 7 days in a week`."
+  type="code-output"
+  expectedOutput="There are 7 days in a week"
+  starterCode={`const DAYS_IN_WEEK: i32 = 7;
+
+fn main() {
+    println!("There are {} days in a week", DAYS_IN_WEEK);
+}`}
+  hints={["The starter code is already complete and correct — just click Run.", "Note const is declared outside fn main()."]}
+  explanation="The DAYS_IN_WEEK constant is declared in the global scope (outside main), with the required explicit i32 type annotation."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u1l4-ex2"
+  title="const vs let Differences"
+  description="Which statement is TRUE about the difference between `const` and `let`?"
+  type="multiple-choice"
+  options={["const requires an explicit type annotation, let does not", "const can be made mutable with mut, let cannot", "let can only be used outside functions, const only inside functions", "They're exactly the same, just different names"]}
+  correctIndex={0}
+  hints={["Compare let x = 5; with const X: i32 = 5;", "One of the two has NO mutable version at all."]}
+  explanation="const requires an explicit type annotation (const X: i32 = 5;), while let can rely on type inference (let x = 5;). Also, const can never become mutable (there's no const mut), while let can become mutable with let mut."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u1l4-ex3"
+  title="Constant Naming Convention"
+  description="Complete the constant declaration following Rust's naming convention for a fixed 'maximum attempts' value."
+  type="fill-blank"
+  template="const {{BLANK}}: i32 = 3;"
+  blanks={["MAX_ATTEMPTS"]}
+  hints={["Rust's convention for const: all uppercase, separated by underscores (UPPER_SNAKE_CASE)."]}
+  explanation="Constants in Rust are written in UPPER_SNAKE_CASE, like MAX_ATTEMPTS — different from ordinary variables, which use lowercase snake_case."
+  lang="en"
+/>
+
+## Summary
+
+| Aspect | `let` (immutable) | `const` |
+|---|---|---|
+| Type annotation | Optional (type inference) | Required |
+| Can become mutable? | Yes, with `let mut` | No, no `const mut` exists |
+| Allowed outside functions? | No | Yes |
+| When value is computed | Can be at runtime | Must be at compile time |
+| Naming convention | `snake_case` | `UPPER_SNAKE_CASE` |
+
+In the next lesson, we'll cover **input & output** — how a program can read what a user types, not just display fixed text.

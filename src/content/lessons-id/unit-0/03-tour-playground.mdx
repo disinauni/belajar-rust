@@ -1,0 +1,124 @@
+---
+title: "Tour Playground"
+unit: 0
+lesson: 3
+description: "Kenali editor kode interaktif situs ini — cara menulis, menjalankan, dan membaca error dari kode Rust"
+objectives:
+  - "Mengetahui cara menulis dan menjalankan kode di playground"
+  - "Bisa membaca output normal maupun pesan error dari compiler Rust"
+  - "Memahami bahwa error compiler Rust itu membantu, bukan menakutkan"
+estimatedTime: 15
+prerequisites: ["unit-0/02-setup-lingkungan"]
+difficulty: "beginner"
+tags: ["playground", "codeplayground", "compiler-error"]
+---
+
+# Tour Playground
+
+```rust
+fn main() {
+    println!("Selamat datang di Playground Belajar Rust!");
+    let langkah = 1;
+    println!("Ini adalah langkah ke-{}. Klik Run untuk mencoba.", langkah);
+}
+```
+
+```
+Selamat datang di Playground Belajar Rust!
+Ini adalah langkah ke-1. Klik Run untuk mencoba.
+```
+
+Kotak kode seperti di atas akan muncul di hampir setiap lesson. Sekarang mari kenali bagian-bagiannya.
+
+## Bagian-Bagian Playground
+
+1. **Area edit kode** — tempat kamu menulis atau mengubah kode Rust. Font monospace, ada syntax highlighting supaya kode lebih mudah dibaca (keyword berwarna beda dari string, angka, dsb).
+2. **Tombol Run** — klik untuk mengirim kodemu ke server, di-compile dengan `rustc` versi terbaru, lalu dijalankan. Prosesnya biasanya cuma butuh 1-2 detik.
+3. **Area output** — menampilkan apa yang program kamu cetak (lewat `println!`, dst), atau pesan error kalau ada yang salah.
+
+:::note
+Playground ini menjalankan Rust **sungguhan** — bukan simulasi atau tiruan. Kode yang kamu tulis benar-benar di-compile oleh `rustc` versi 1.85.0 di server, sama seperti kalau kamu compile di komputer sendiri. Jadi semua yang kamu pelajari di sini berlaku 100% sama kalau nanti kamu pindah ke `cargo` di komputermu.
+:::
+
+## Membaca Error Compiler
+
+Salah satu hal yang membuat Rust istimewa adalah pesan error-nya yang sangat jelas — compiler Rust terkenal sebagai salah satu yang paling membantu di antara semua bahasa pemrograman. Coba perhatikan kode yang sengaja salah berikut:
+
+```rust
+fn main() {
+    let umur: i32 = "lima belas";
+    println!("Umur: {}", umur);
+}
+```
+
+Kalau kode ini dijalankan, playground akan menampilkan:
+
+```
+error[E0308]: mismatched types
+ --> main.rs:2:21
+  |
+2 |     let umur: i32 = "lima belas";
+  |               ---   ^^^^^^^^^^^^ expected `i32`, found `&str`
+  |               |
+  |               expected due to this
+
+error: aborting due to 1 previous error
+```
+
+Jangan panik melihat pesan seperti ini! Mari kita baca bersama:
+
+- **`error[E0308]: mismatched types`** — jenis errornya adalah "tipe tidak cocok". Setiap error Rust punya kode (`E0308`) yang bisa kamu cari penjelasan lengkapnya.
+- **`--> main.rs:2:21`** — lokasi persis error: baris 2, kolom 21.
+- **`expected i32, found &str`** — ini bagian terpenting: compiler bilang "aku mengharapkan tipe `i32` (angka bulat), tapi yang kamu berikan malah `&str` (teks)". Variabel `umur` dideklarasikan bertipe `i32`, tapi diisi dengan teks `"lima belas"` — itu tidak diperbolehkan.
+
+:::tip
+Kebiasaan bagus sejak awal belajar Rust: **selalu baca pesan error dari bawah ke atas dulu**, lalu cari baris `expected .../found ...` — itu biasanya jawaban paling langsung soal apa yang salah. Rust jarang sekali memberi pesan error yang membingungkan tanpa arah.
+:::
+
+## Kesalahan Umum
+
+1. **Menyerah begitu melihat banyak teks merah:** Error compiler Rust memang terlihat panjang, tapi justru karena itu isinya *penjelasan*, bukan cuma "ERROR" tanpa konteks seperti banyak bahasa lain. Baca pelan-pelan, biasanya jawabannya ada di situ.
+
+2. **Lupa bahwa kode harus punya `fn main()`:** Playground ini mengasumsikan setiap kode adalah program lengkap. Kalau kamu hanya menulis potongan kode tanpa `fn main() { ... }` di sekelilingnya, compiler akan komplain karena tidak tahu dari mana program harus mulai berjalan.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u0l3-ex1"
+  title="Coba Jalankan Kode Pertamamu"
+  description="Ubah teks di dalam `println!` sehingga program mencetak persis: `Aku siap belajar Rust!`"
+  type="code-output"
+  expectedOutput="Aku siap belajar Rust!"
+  starterCode={`fn main() {
+    println!("Selamat datang di Playground Belajar Rust!");
+}`}
+  hints={["Ganti teks di dalam tanda kutip pada println!.", "Perhatikan besar-kecil huruf dan tanda seru harus persis sama."]}
+  explanation='Cukup ganti string di dalam println!("...") menjadi "Aku siap belajar Rust!" — struktur program lainnya tidak perlu diubah.'
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u0l3-ex2"
+  title="Arti Kode Error"
+  description="Pesan `error[E0308]: mismatched types` menandakan masalah apa?"
+  type="multiple-choice"
+  options={["Tipe data yang diharapkan tidak cocok dengan tipe data yang diberikan", "Ada tanda kurung yang lupa ditutup", "Variabel dipakai sebelum dideklarasikan", "Program kehabisan memori saat dijalankan"]}
+  correctIndex={0}
+  hints={["'mismatched' artinya tidak cocok/tidak sesuai.", "'types' di sini merujuk ke tipe data seperti i32, f64, &str, dst."]}
+  explanation="mismatched types berarti compiler mengharapkan satu tipe data (misalnya i32) tapi menemukan tipe data lain (misalnya &str) di tempat yang sama — ini salah satu error paling umum saat belajar Rust dan biasanya mudah diperbaiki."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Bagian Playground | Fungsi |
+|---|---|
+| Area edit kode | Menulis/mengubah kode Rust |
+| Tombol Run | Mengirim kode untuk di-compile & dijalankan |
+| Area output | Menampilkan hasil program atau pesan error |
+| `error[EXXXX]: ...` | Kode error + penjelasan singkat |
+| `expected .../found ...` | Bagian terpenting: apa yang diharapkan vs apa yang ditemukan |
+
+Selamat, kamu sudah menyelesaikan Unit 0! Sekarang saatnya masuk ke **Unit 1: Dasar-Dasar** — kita akan mulai dari program `Hello, World!` pertamamu dan belajar variabel, tipe data, hingga membuat kalkulator sederhana.
