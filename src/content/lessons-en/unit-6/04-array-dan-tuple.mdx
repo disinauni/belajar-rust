@@ -1,0 +1,130 @@
+---
+title: "Arrays & Tuples"
+unit: 6
+lesson: 4
+description: "Fixed-size Arrays and Tuples for grouping mixed-type values"
+objectives:
+  - "Distinguish an Array (fixed size) from a Vector (dynamic size)"
+  - "Create and access Array elements"
+  - "Create and destructure a Tuple"
+estimatedTime: 30
+prerequisites: ["unit-6/03-hashmap"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["array", "tuple", "collection"]
+---
+
+# Arrays & Tuples
+
+You already know `Vec` (dynamic size) from the first lesson of this unit, and got a glimpse of tuples back in Unit 4 (multiple return values). Now it's time to look at **Arrays** — `Vec`'s cousin with a **fixed** size — and dig deeper into **Tuples**.
+
+## Arrays: Fixed Size, Known at Compile Time
+
+```rust
+fn main() {
+    let numbers: [i32; 5] = [1, 2, 3, 4, 5];
+    println!("Array: {:?}", numbers);
+    println!("First element: {}", numbers[0]);
+    println!("Length: {}", numbers.len());
+}
+```
+
+```
+Array: [1, 2, 3, 4, 5]
+First element: 1
+Length: 5
+```
+
+## Breaking Down the Code
+
+**`[i32; 5]`** — an array type holding 5 `i32` elements. That `5` is part of the **type** itself, not just a value — arrays `[i32; 5]` and `[i32; 3]` are considered two different types by Rust.
+
+**How it differs from `Vec`:** An Array is stored on the **stack** (its size is fixed and known at compile time, remember Unit 5), while a `Vec` is stored on the **heap** because it can grow or shrink. Arrays don't have `.push()` — their size can't change after creation.
+
+:::tip
+When should you use an Array vs a `Vec`? Use an **Array** when the number of elements is fixed and known when you write the code (e.g. 7 days in a week). Use a **`Vec`** when the number of elements can change while the program runs (e.g. a list of students that can grow). In everyday practice, `Vec` is used far more often because it's more flexible.
+:::
+
+## Tuples: Grouping Mixed-Type Values
+
+Unlike an Array/`Vec`, where every element must share the same type, a Tuple can mix different types in one group:
+
+```rust
+fn main() {
+    let point: (i32, i32) = (3, 7);
+    let (x, y) = point;
+    println!("x = {}, y = {}", x, y);
+}
+```
+
+```
+x = 3, y = 7
+```
+
+**`let (x, y) = point;`** — this is called **destructuring**: splitting a tuple into separate variables all at once, much more concise than writing `point.0` and `point.1` individually (though accessing via `.0`/`.1` is also valid).
+
+:::note
+You've been using Tuples since Unit 4 for multiple return values (`fn min_max(...) -> (i32, i32)`). Now you know Tuples are also handy as a quick way to group a few related values without creating a struct — though for more complex data with clear field names, a struct (Unit 7) is usually the better choice.
+:::
+
+## Common Mistakes
+
+1. **Trying `.push()` on an Array:** Arrays have a fixed size — if you need to add elements, use a `Vec` from the start.
+
+2. **Forgetting that Tuple element order matters:** `let (x, y) = point;` assumes the first element is `x` and the second is `y`, matching the order the Tuple was created in. Mixing up the destructuring order produces mismatched values (not a compile error, since the types still match).
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u6l4-ex1"
+  title="Destructure a Tuple"
+  description="Complete the code so it prints `x = 3, y = 7` by destructuring the point tuple."
+  type="code-output"
+  expectedOutput="x = 3, y = 7"
+  starterCode={`fn main() {
+    let point: (i32, i32) = (3, 7);
+    let (x, y) = point;
+    println!("x = {}, y = {}", x, y);
+}`}
+  hints={["This code is actually already correct — try running it first.", "The tuple's first element becomes x, the second becomes y."]}
+  explanation="let (x, y) = point; splits the tuple (3, 7) so x = 3 and y = 7, matching the order of the original elements."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u6l4-ex2"
+  title="Array vs Vec"
+  description="What's the main difference between an Array and a Vec in Rust?"
+  type="multiple-choice"
+  options={["An Array has a fixed size (known at compile time), a Vec can grow/shrink while the program runs", "An Array and a Vec are actually identical", "A Vec can only store Strings, an Array can store any type", "An Array is stored on the heap, a Vec is stored on the stack"]}
+  correctIndex={0}
+  hints={["Think about the type [i32; 5] — the 5 is part of its type.", "Vec has a .push() method, Array does not."]}
+  explanation="An Array has a fixed size that's part of its own type ([i32; 5] is a different type from [i32; 3]) and is stored on the stack. A Vec is stored on the heap and can grow or shrink in size at any time while the program runs."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u6l4-ex3"
+  title="Complete the Array Declaration"
+  description="Complete the array type that holds 5 i32 elements."
+  type="fill-blank"
+  template="let numbers: [i32; {{BLANK}}] = [1, 2, 3, 4, 5];"
+  blanks={["5"]}
+  hints={["This number must match the number of elements in the literal."]}
+  explanation="[i32; 5] means an array holding exactly 5 elements of type i32 — this count must match the number of elements in the literal."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Array (fixed size) | `let a: [i32; 5] = [1,2,3,4,5];` |
+| Tuple (mixed types) | `let t: (i32, f64) = (1, 2.5);` |
+| Array access | `a[0]` |
+| Tuple access | `t.0`, `t.1` |
+| Tuple destructuring | `let (x, y) = t;` |
+
+The next lesson covers **iterators** — a concise way to process collections (Vectors, Arrays, etc.) with `.map()`, `.filter()`, and `.collect()`.

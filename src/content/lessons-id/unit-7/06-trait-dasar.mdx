@@ -1,0 +1,182 @@
+---
+title: "Trait Dasar"
+unit: 7
+lesson: 6
+description: "Mendefinisikan perilaku bersama yang bisa diimplementasikan banyak tipe berbeda"
+objectives:
+  - "Mendefinisikan trait dan mengimplementasikannya untuk beberapa struct"
+  - "Memahami default method implementation pada trait"
+estimatedTime: 35
+prerequisites: ["unit-7/05-generik-dasar"]
+difficulty: "beginner"
+tags: ["trait", "interface"]
+---
+
+# Trait Dasar
+
+Lesson sebelumnya kamu memakai trait bound (`T: PartialOrd`) tanpa mendefinisikan trait-nya sendiri. Sekarang saatnya belajar mendefinisikan **trait** kamu sendiri — cara Rust mendeskripsikan "perilaku apa yang harus dimiliki sebuah tipe", tanpa peduli tipe itu apa persisnya.
+
+## Mendefinisikan dan Mengimplementasikan Trait
+
+```rust
+trait Suara {
+    fn bunyi(&self) -> String;
+}
+
+struct Kucing;
+struct Anjing;
+
+impl Suara for Kucing {
+    fn bunyi(&self) -> String {
+        String::from("Meong")
+    }
+}
+
+impl Suara for Anjing {
+    fn bunyi(&self) -> String {
+        String::from("Guk")
+    }
+}
+
+fn main() {
+    let k = Kucing;
+    let a = Anjing;
+    println!("Kucing: {}", k.bunyi());
+    println!("Anjing: {}", a.bunyi());
+}
+```
+
+```
+Kucing: Meong
+Anjing: Guk
+```
+
+## Bedah Kode
+
+**`trait Suara { fn bunyi(&self) -> String; }`** — mendefinisikan trait `Suara`: setiap tipe yang mengimplementasikannya **wajib** menyediakan method `bunyi(&self) -> String`. Trait ini hanya mendeklarasikan **signature**-nya (tanpa `{ }` isi), belum ada implementasi.
+
+**`struct Kucing;`** — struct tanpa field sama sekali (disebut *unit struct*), cukup untuk kasus di mana kamu hanya butuh sebuah tipe untuk mengimplementasikan trait, tanpa data tambahan.
+
+**`impl Suara for Kucing { ... }`** — ini yang menyediakan **implementasi konkret** trait `Suara` khusus untuk `Kucing`. `Anjing` punya implementasinya sendiri yang berbeda.
+
+:::note
+Sekilas trait mirip **interface** di bahasa lain (Java, TypeScript, dst.) — dan analoginya cukup membantu di awal. Tapi ada perbedaan penting: trait di Rust bisa punya **default method implementation** (lihat contoh berikutnya), sesuatu yang interface di banyak bahasa lain tidak bisa lakukan secara langsung. Jadi trait itu seperti interface, tapi dengan kemampuan tambahan.
+:::
+
+## Default Method Implementation
+
+```rust
+trait Sapa {
+    fn nama(&self) -> String;
+    fn sapa(&self) -> String {
+        format!("Halo, saya {}", self.nama())
+    }
+}
+
+struct Orang {
+    nama: String,
+}
+
+impl Sapa for Orang {
+    fn nama(&self) -> String {
+        self.nama.clone()
+    }
+}
+
+fn main() {
+    let o = Orang { nama: String::from("Rani") };
+    println!("{}", o.sapa());
+}
+```
+
+```
+Halo, saya Rani
+```
+
+Perhatikan: `impl Sapa for Orang` hanya mengimplementasikan `nama()` — method `sapa()` **tidak** ditulis ulang, karena trait `Sapa` sudah menyediakan **implementasi default**-nya (`format!("Halo, saya {}", self.nama())`), yang otomatis dipakai kecuali `Orang` memilih menimpanya sendiri.
+
+:::tip
+Default method sangat berguna untuk perilaku "umum" yang biasanya sama di semua tipe, sambil tetap membiarkan bagian yang benar-benar unik (`nama()`) wajib diimplementasikan masing-masing tipe. Ini mengurangi duplikasi kode dibanding kalau setiap tipe harus menulis ulang `sapa()` sendiri-sendiri.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa mengimplementasikan method wajib (tanpa default) di trait:** Kalau trait punya method tanpa isi seperti `fn bunyi(&self) -> String;`, setiap `impl Trait for Tipe` **wajib** menyediakan implementasinya — compiler akan menolak compile kalau ada yang terlewat.
+
+2. **Mengira semua method trait harus diimplementasikan ulang:** Kalau trait punya default implementation seperti `sapa()`, kamu **boleh** (tapi tidak wajib) menimpanya di `impl` — kalau tidak ditulis ulang, versi default-nya yang dipakai.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l6-ex1"
+  title="Implementasikan Trait untuk Dua Tipe"
+  description="Lengkapi kode agar mencetak `Kucing: Meong` diikuti `Anjing: Guk`."
+  type="code-output"
+  expectedOutput="Kucing: Meong
+Anjing: Guk"
+  starterCode={`trait Suara {
+    fn bunyi(&self) -> String;
+}
+
+struct Kucing;
+struct Anjing;
+
+impl Suara for Kucing {
+    fn bunyi(&self) -> String {
+        String::from("Meong")
+    }
+}
+
+impl Suara for Anjing {
+    fn bunyi(&self) -> String {
+        String::from("Guk")
+    }
+}
+
+fn main() {
+    let k = Kucing;
+    let a = Anjing;
+    println!("Kucing: {}", k.bunyi());
+    println!("Anjing: {}", a.bunyi());
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "Kucing dan Anjing masing-masing punya implementasi bunyi() sendiri."]}
+  explanation="k.bunyi() memanggil implementasi Suara khusus Kucing (mengembalikan 'Meong'), sementara a.bunyi() memanggil implementasi khusus Anjing (mengembalikan 'Guk')."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u7l6-ex2"
+  title="Trait vs Interface"
+  description="Apa yang membuat trait Rust berbeda dari interface pada kebanyakan bahasa lain?"
+  type="multiple-choice"
+  options={["Trait bisa punya default method implementation, sementara interface biasanya hanya deklarasi tanpa isi", "Trait tidak bisa diimplementasikan oleh lebih dari satu tipe", "Trait hanya bisa dipakai untuk struct tanpa field", "Trait dan interface sebenarnya sama persis tanpa perbedaan apa pun"]}
+  correctIndex={0}
+  hints={["Ingat contoh sapa() yang tidak perlu ditulis ulang oleh Orang.", "Interface pada banyak bahasa lain murni deklarasi, tidak membawa implementasi."]}
+  explanation="Perbedaan utama: trait Rust bisa menyediakan default method implementation (seperti sapa() pada contoh), yang otomatis dipakai kecuali tipe pengimplementasi menimpanya sendiri — kemampuan yang tidak dimiliki interface murni di banyak bahasa lain."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u7l6-ex3"
+  title="Lengkapi Implementasi Trait"
+  description="Lengkapi sintaks untuk mengimplementasikan trait Suara untuk struct Kucing."
+  type="fill-blank"
+  template='impl Suara {{BLANK}} Kucing { fn bunyi(&self) -> String { String::from("Meong") } }'
+  blanks={["for"]}
+  hints={["Kata kunci yang menghubungkan nama trait dengan tipe yang mengimplementasikannya."]}
+  explanation="impl Suara for Kucing menghubungkan trait Suara dengan struct Kucing, menandakan bahwa Kucing mengimplementasikan trait tersebut."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Definisi trait | `trait Suara { fn bunyi(&self) -> String; }` |
+| Implementasi trait | `impl Suara for Kucing { ... }` |
+| Default method | Method dengan isi di dalam trait, boleh ditimpa |
+| Beda dari interface | Bisa punya default implementation |
+
+Lesson berikutnya membahas cara memakai trait sebagai **parameter fungsi** — menulis fungsi yang menerima "tipe apa pun yang mengimplementasikan trait X", menggabungkan konsep trait dan generik yang baru kamu pelajari.

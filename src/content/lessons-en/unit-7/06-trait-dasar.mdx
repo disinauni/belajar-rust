@@ -1,0 +1,183 @@
+---
+title: "Basic Traits"
+unit: 7
+lesson: 6
+description: "Defining shared behavior that many different types can implement"
+objectives:
+  - "Define a trait and implement it for multiple structs"
+  - "Understand default method implementations on a trait"
+estimatedTime: 35
+prerequisites: ["unit-7/05-generik-dasar"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["trait", "interface"]
+---
+
+# Basic Traits
+
+In the last lesson you used a trait bound (`T: PartialOrd`) without defining the trait yourself. Now it's time to learn to define your own **trait** — Rust's way of describing "what behavior a type must have", without caring exactly what that type is.
+
+## Defining and Implementing a Trait
+
+```rust
+trait Sound {
+    fn make_sound(&self) -> String;
+}
+
+struct Cat;
+struct Dog;
+
+impl Sound for Cat {
+    fn make_sound(&self) -> String {
+        String::from("Meow")
+    }
+}
+
+impl Sound for Dog {
+    fn make_sound(&self) -> String {
+        String::from("Woof")
+    }
+}
+
+fn main() {
+    let c = Cat;
+    let d = Dog;
+    println!("Cat: {}", c.make_sound());
+    println!("Dog: {}", d.make_sound());
+}
+```
+
+```
+Cat: Meow
+Dog: Woof
+```
+
+## Breaking Down the Code
+
+**`trait Sound { fn make_sound(&self) -> String; }`** — defines the `Sound` trait: any type that implements it **must** provide a `make_sound(&self) -> String` method. This trait only declares the **signature** (no `{ }` body), no implementation yet.
+
+**`struct Cat;`** — a struct with no fields at all (called a *unit struct*), enough for cases where you just need a type to implement a trait, with no extra data.
+
+**`impl Sound for Cat { ... }`** — this provides the **concrete implementation** of the `Sound` trait specifically for `Cat`. `Dog` has its own, different implementation.
+
+:::note
+At a glance, a trait resembles an **interface** in other languages (Java, TypeScript, etc.) — and that analogy is helpful at first. But there's an important difference: traits in Rust can have **default method implementations** (see the next example), something interfaces in many other languages can't do directly. So a trait is like an interface, but with extra capability.
+:::
+
+## Default Method Implementation
+
+```rust
+trait Greet {
+    fn name(&self) -> String;
+    fn greet(&self) -> String {
+        format!("Hi, I'm {}", self.name())
+    }
+}
+
+struct Person {
+    name: String,
+}
+
+impl Greet for Person {
+    fn name(&self) -> String {
+        self.name.clone()
+    }
+}
+
+fn main() {
+    let p = Person { name: String::from("Rani") };
+    println!("{}", p.greet());
+}
+```
+
+```
+Hi, I'm Rani
+```
+
+Notice: `impl Greet for Person` only implements `name()` — the `greet()` method **isn't** rewritten, because the `Greet` trait already provides a **default implementation** for it (`format!("Hi, I'm {}", self.name())`), which is used automatically unless `Person` chooses to override it.
+
+:::tip
+Default methods are great for "common" behavior that's usually the same across all types, while still leaving the truly unique part (`name()`) required for each type to implement. This reduces code duplication compared to every type having to rewrite `greet()` on its own.
+:::
+
+## Common Mistakes
+
+1. **Forgetting to implement a required (non-default) method of a trait:** If a trait has a method with no body, like `fn make_sound(&self) -> String;`, every `impl Trait for Type` **must** provide an implementation for it — the compiler refuses to compile if one is missing.
+
+2. **Assuming every trait method must be reimplemented:** If a trait has a default implementation like `greet()`, you're **allowed** (but not required) to override it in `impl` — if you don't rewrite it, the default version is used.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l6-ex1"
+  title="Implement a Trait for Two Types"
+  description="Complete the code so it prints `Cat: Meow` followed by `Dog: Woof`."
+  type="code-output"
+  expectedOutput="Cat: Meow
+Dog: Woof"
+  starterCode={`trait Sound {
+    fn make_sound(&self) -> String;
+}
+
+struct Cat;
+struct Dog;
+
+impl Sound for Cat {
+    fn make_sound(&self) -> String {
+        String::from("Meow")
+    }
+}
+
+impl Sound for Dog {
+    fn make_sound(&self) -> String {
+        String::from("Woof")
+    }
+}
+
+fn main() {
+    let c = Cat;
+    let d = Dog;
+    println!("Cat: {}", c.make_sound());
+    println!("Dog: {}", d.make_sound());
+}`}
+  hints={["This code is actually already correct — try running it first.", "Cat and Dog each have their own make_sound() implementation."]}
+  explanation="c.make_sound() calls Cat's Sound implementation (returning 'Meow'), while d.make_sound() calls Dog's own implementation (returning 'Woof')."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u7l6-ex2"
+  title="Trait vs Interface"
+  description="What makes a Rust trait different from an interface in most other languages?"
+  type="multiple-choice"
+  options={["A trait can have a default method implementation, while an interface is usually just a declaration with no body", "A trait can't be implemented by more than one type", "A trait can only be used with fieldless structs", "A trait and an interface are actually exactly the same, with no difference at all"]}
+  correctIndex={0}
+  hints={["Recall the greet() example that Person didn't need to rewrite.", "An interface in most other languages is purely a declaration, carrying no implementation."]}
+  explanation="The key difference: a Rust trait can provide a default method implementation (like greet() in the example), used automatically unless the implementing type overrides it — a capability that pure interfaces in many other languages don't have."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u7l6-ex3"
+  title="Complete the Trait Implementation"
+  description="Complete the syntax for implementing the Sound trait for the Cat struct."
+  type="fill-blank"
+  template='impl Sound {{BLANK}} Cat { fn make_sound(&self) -> String { String::from("Meow") } }'
+  blanks={["for"]}
+  hints={["The keyword that links a trait's name to the type implementing it."]}
+  explanation="impl Sound for Cat links the Sound trait to the Cat struct, indicating that Cat implements that trait."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Trait definition | `trait Sound { fn make_sound(&self) -> String; }` |
+| Trait implementation | `impl Sound for Cat { ... }` |
+| Default method | A method with a body inside the trait, can be overridden |
+| Difference from an interface | Can have a default implementation |
+
+The next lesson covers using a trait as a **function parameter** — writing functions that accept "any type that implements trait X", combining the trait and generics concepts you just learned.

@@ -1,0 +1,151 @@
+---
+title: "String Lengkap"
+unit: 6
+lesson: 2
+description: "Method-method umum String dan kenapa indexing per-karakter tidak sesederhana bahasa lain"
+objectives:
+  - "Memakai method String seperti .push_str(), .len(), .contains()"
+  - "Menggabungkan String dengan operator +"
+  - "Memahami kenapa String di Rust tidak bisa di-index langsung seperti s[0]"
+estimatedTime: 35
+prerequisites: ["unit-6/01-vector"]
+difficulty: "beginner"
+tags: ["string", "utf-8", "collection"]
+---
+
+# String Lengkap
+
+Kamu sudah memakai `String` sejak Unit 1, dan mempelajari ownership-nya di Unit 5. Sekarang saatnya melihat lebih dalam method-method praktis yang sering dipakai, plus satu keunikan Rust soal indexing string.
+
+## Method Umum String
+
+```rust
+fn main() {
+    let mut kalimat = String::from("Halo");
+    kalimat.push_str(", dunia!");
+    println!("{}", kalimat);
+    println!("Panjang: {}", kalimat.len());
+    println!("Mengandung dunia: {}", kalimat.contains("dunia"));
+}
+```
+
+```
+Halo, dunia!
+Panjang: 12
+Mengandung dunia: true
+```
+
+## Bedah Kode
+
+**`.push_str(", dunia!")`** — menambahkan potongan string (`&str`) ke akhir `String` yang sudah ada. Butuh `mut` karena mengubah `kalimat`.
+
+**`.len()`** — panjang string dalam **byte**, bukan selalu jumlah karakter (untuk teks ASCII biasa keduanya sama, tapi tidak selalu — lihat catatan di bawah).
+
+**`.contains("dunia")`** — mengecek apakah sebuah potongan teks ada di dalam string, mengembalikan `bool`.
+
+## Menggabungkan String dengan `+`
+
+```rust
+fn main() {
+    let s1 = String::from("Halo, ");
+    let s2 = String::from("Rust!");
+    let s3 = s1 + &s2;
+    println!("{}", s3);
+}
+```
+
+```
+Halo, Rust!
+```
+
+:::warning
+`s1 + &s2` **memindahkan (move)** ownership `s1` ke dalam `s3` — setelah baris ini, `s1` tidak valid lagi (tapi `s2` tetap valid karena hanya dipinjam lewat `&s2`). Ini konsisten dengan aturan ownership yang sudah kamu pelajari di Unit 5: `+` di sini sebenarnya memanggil method yang mengambil alih `self` (yaitu `s1`).
+:::
+
+## String Itu UTF-8 — Kenapa Tidak Bisa `s[0]`?
+
+Berbeda dari banyak bahasa lain, Rust **tidak mengizinkan** `s[0]` untuk mengambil karakter pertama sebuah `String`. Alasannya: `String` di Rust selalu berisi teks UTF-8, dan satu "karakter" bisa terdiri dari 1 sampai 4 byte tergantung karakternya (misalnya huruf beraksen atau emoji butuh lebih dari 1 byte) — jadi `s[0]` tidak selalu masuk akal sebagai "karakter pertama". Untuk mengakses karakter, pakai `.chars()`:
+
+```rust
+fn main() {
+    let kata = String::from("Rust");
+    for c in kata.chars() {
+        print!("{} ", c);
+    }
+    println!();
+    println!("Karakter pertama: {}", kata.chars().next().unwrap());
+}
+```
+
+```
+R u s t 
+Karakter pertama: R
+```
+
+:::note
+`.chars()` menghasilkan **iterator** karakter (dibahas lebih formal di lesson berikutnya soal iterator). `.next()` mengambil karakter pertama dari iterator itu, dikembalikan sebagai `Option<char>` — makanya perlu `.unwrap()` untuk mengeluarkan nilainya (mengambil risiko panic kalau string-nya kosong; cara yang lebih aman akan dibahas di Unit 8).
+:::
+
+## Kesalahan Umum
+
+1. **Mencoba `kata[0]` untuk ambil karakter pertama:** Ini tidak akan compile di Rust. Gunakan `.chars().next()` atau `.chars().nth(0)` sebagai gantinya.
+
+2. **Kaget karena `s1` tidak valid lagi setelah `s1 + &s2`:** Ingat, `+` pada String memindahkan ownership operand kiri. Kalau `s1` masih dibutuhkan setelahnya, gunakan `format!("{}{}", s1, s2)` yang tidak memindahkan ownership keduanya.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u6l2-ex1"
+  title="Gabungkan Dua String"
+  description="Lengkapi kode agar s3 berisi gabungan s1 dan s2, mencetak `Halo, Rust!`."
+  type="code-output"
+  expectedOutput="Halo, Rust!"
+  starterCode={`fn main() {
+    let s1 = String::from("Halo, ");
+    let s2 = String::from("Rust!");
+    let s3 = s1 + &s2;
+    println!("{}", s3);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "Operator + pada String membutuhkan operand kanan berupa referensi (&s2)."]}
+  explanation="s1 + &s2 menggabungkan kedua string. Operator + mengambil alih ownership s1 dan meminjam s2 lewat referensi, hasilnya disimpan ke s3."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u6l2-ex2"
+  title="Kenapa Tidak Bisa s[0]?"
+  description="Kenapa Rust tidak mengizinkan mengambil karakter pertama String langsung dengan s[0]?"
+  type="multiple-choice"
+  options={["Karena String di Rust adalah UTF-8, dan satu karakter bisa terdiri dari lebih dari satu byte", "Karena Rust tidak mendukung indexing sama sekali untuk semua tipe", "Karena String selalu kosong sampai diisi manual", "Karena s[0] hanya bisa dipakai untuk Vector, bukan String"]}
+  correctIndex={0}
+  hints={["Pikirkan karakter beraksen atau emoji.", "len() mengembalikan jumlah byte, bukan selalu jumlah karakter."]}
+  explanation="Karena String di Rust berisi teks UTF-8 dan satu karakter bisa terdiri dari 1-4 byte, indexing byte tunggal s[0] tidak selalu menghasilkan satu karakter penuh yang valid — makanya Rust melarangnya dan mewajibkan pakai .chars() untuk akses per-karakter."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u6l2-ex3"
+  title="Lengkapi Pengecekan Isi String"
+  description="Lengkapi method untuk mengecek apakah sebuah String mengandung potongan teks tertentu."
+  type="fill-blank"
+  template='kalimat.{{BLANK}}("dunia");'
+  blanks={["contains"]}
+  hints={["Method ini mengembalikan bool."]}
+  explanation='kalimat.contains("dunia") mengecek apakah teks "dunia" ada di dalam kalimat, mengembalikan true atau false.'
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Tambah teks ke akhir | `s.push_str("...")` |
+| Panjang (dalam byte) | `s.len()` |
+| Cek keberadaan teks | `s.contains("...")` |
+| Gabung (memindahkan s1) | `let s3 = s1 + &s2;` |
+| Gabung tanpa memindahkan | `format!("{}{}", s1, s2)` |
+| Akses per-karakter | `s.chars()` |
+
+Lesson berikutnya membahas `HashMap` — cara menyimpan data sebagai pasangan kunci-nilai, misalnya nama siswa dan nilainya.

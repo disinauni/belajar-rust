@@ -1,0 +1,118 @@
+---
+title: "Struct Dasar"
+unit: 7
+lesson: 1
+description: "Mengorganisir data terkait ke dalam satu tipe kustom dengan struct"
+objectives:
+  - "Mendefinisikan struct dengan field bernama"
+  - "Membuat instance struct dan mengakses field-nya"
+estimatedTime: 30
+prerequisites: ["unit-6/06-project-buku-nilai"]
+difficulty: "beginner"
+tags: ["struct", "data"]
+---
+
+# Struct Dasar
+
+Di project Unit 6, kamu menyimpan data siswa sebagai `(String, f64)` — tuple tanpa nama field, jadi kamu harus ingat sendiri "elemen 0 itu nama, elemen 1 itu nilai". Rust punya cara yang jauh lebih jelas: **struct** — tipe data kustom dengan field bernama.
+
+## Mendefinisikan dan Memakai Struct
+
+```rust
+struct Siswa {
+    nama: String,
+    umur: u32,
+}
+
+fn main() {
+    let s1 = Siswa {
+        nama: String::from("Andi"),
+        umur: 16,
+    };
+    println!("{} berumur {} tahun", s1.nama, s1.umur);
+}
+```
+
+```
+Andi berumur 16 tahun
+```
+
+## Bedah Kode
+
+**`struct Siswa { nama: String, umur: u32 }`** — mendefinisikan tipe baru bernama `Siswa` dengan dua **field**: `nama` bertipe `String`, `umur` bertipe `u32`. Ini seperti "cetakan" — belum ada data sungguhan, baru bentuknya.
+
+**`Siswa { nama: ..., umur: ... }`** — membuat **instance** (nilai nyata) dari struct `Siswa`, mengisi setiap field-nya. Urutan pengisian field tidak harus sama dengan urutan definisi, asal namanya cocok.
+
+**`s1.nama`, `s1.umur`** — mengakses field lewat titik, jauh lebih jelas dibanding `s1.0`/`s1.1` ala tuple.
+
+:::note
+Ingat Unit 5: field `nama` bertipe `String` berarti struct `Siswa` **memiliki (own)** data string itu. Kalau `Siswa` di-drop (keluar scope), `nama`-nya ikut dibersihkan. Ini konsisten dengan aturan ownership yang sudah kamu pelajari — struct bukan pengecualian.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa mengisi salah satu field saat membuat instance:** Rust mewajibkan **semua** field diisi saat instance dibuat (kecuali kamu pakai fitur lanjutan seperti `Default` yang tidak dibahas di sini) — tidak ada instance struct yang "sebagian kosong".
+
+2. **Mengira struct otomatis bisa dicetak dengan `{}`:** Berbeda dari tipe bawaan seperti `i32`, struct kustom **tidak** otomatis bisa dicetak dengan `println!("{}", ...)` atau bahkan `{:?}` kecuali kamu menambahkan anotasi khusus (`#[derive(Debug)]`) — sedikit di luar cakupan lesson dasar ini, cukup diketahui dulu bahwa mengakses field satu-satu seperti contoh di atas selalu berhasil.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l1-ex1"
+  title="Buat dan Cetak Struct"
+  description="Lengkapi kode agar mencetak `Andi berumur 16 tahun`."
+  type="code-output"
+  expectedOutput="Andi berumur 16 tahun"
+  starterCode={`struct Siswa {
+    nama: String,
+    umur: u32,
+}
+
+fn main() {
+    let s1 = Siswa {
+        nama: String::from("Andi"),
+        umur: 16,
+    };
+    println!("{} berumur {} tahun", s1.nama, s1.umur);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "Akses field struct pakai tanda titik: s1.nama, s1.umur."]}
+  explanation="s1.nama dan s1.umur mengakses field-field struct Siswa yang sudah diisi saat instance dibuat."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u7l1-ex2"
+  title="Kenapa Pakai Struct, Bukan Tuple?"
+  description="Apa keuntungan utama struct dibanding tuple untuk menyimpan data seperti nama dan umur siswa?"
+  type="multiple-choice"
+  options={["Field struct punya nama, jadi kode lebih jelas dan tidak perlu mengingat urutan elemen", "Struct berjalan lebih cepat daripada tuple", "Tuple tidak bisa menyimpan String sama sekali", "Struct otomatis tersimpan permanen di file"]}
+  correctIndex={0}
+  hints={["Bandingkan s1.nama dengan s1.0.", "Field bernama membuat kode lebih mudah dibaca dan dipelihara."]}
+  explanation="Keuntungan utama struct adalah field-nya punya nama (nama, umur) sehingga kode lebih jelas dibaca — s1.nama jauh lebih deskriptif dibanding s1.0 yang mengharuskan kamu mengingat urutan elemen tuple."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u7l1-ex3"
+  title="Lengkapi Definisi Struct"
+  description="Lengkapi definisi struct Siswa dengan keyword yang benar."
+  type="fill-blank"
+  template="{{BLANK}} Siswa { nama: String, umur: u32 }"
+  blanks={["struct"]}
+  hints={["Keyword untuk mendefinisikan tipe data kustom dengan field bernama."]}
+  explanation="Keyword struct dipakai untuk mendefinisikan tipe data kustom dengan field bernama."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Definisi struct | `struct Siswa { nama: String, umur: u32 }` |
+| Buat instance | `Siswa { nama: ..., umur: ... }` |
+| Akses field | `s1.nama` |
+| Ownership field | Struct memiliki (own) data field-nya |
+
+Lesson berikutnya menambahkan **perilaku** ke struct lewat method — fungsi yang "melekat" pada sebuah struct.

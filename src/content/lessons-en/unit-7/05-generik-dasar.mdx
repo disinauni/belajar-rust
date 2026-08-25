@@ -1,0 +1,157 @@
+---
+title: "Basic Generics"
+unit: 7
+lesson: 5
+description: "Writing code that works across many data types without duplication, using generics"
+objectives:
+  - "Write a generic function with a simple trait bound"
+  - "Write a generic struct"
+estimatedTime: 35
+prerequisites: ["unit-7/04-pattern-matching-lanjut"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["generics", "trait-bound"]
+---
+
+# Basic Generics
+
+Imagine you need a "find the largest value" function — but sometimes for a `Vec<i32>`, sometimes for a `Vec<f64>`. Writing two nearly-identical separate functions is wasteful. Rust has **generics**: a way to write code that works across many different types, written just once.
+
+## A Generic Function
+
+```rust
+fn largest<T: PartialOrd + Copy>(list: &[T]) -> T {
+    let mut result = list[0];
+    for &item in list {
+        if item > result {
+            result = item;
+        }
+    }
+    result
+}
+
+fn main() {
+    let numbers = vec![3, 7, 2, 9, 4];
+    println!("Largest: {}", largest(&numbers));
+}
+```
+
+```
+Largest: 9
+```
+
+## Breaking Down the Code
+
+**`fn largest<T: PartialOrd + Copy>(list: &[T]) -> T`** — `<T: ...>` declares `T` as a **generic type parameter**: `T` could be `i32`, `f64`, or any type that satisfies what follows the colon.
+
+**`T: PartialOrd + Copy`** — this is called a **trait bound**: a requirement that type `T` must implement the `PartialOrd` trait (can be compared with `>`, `<`, etc.) **and** `Copy` (can be cheaply copied, remember Unit 5 — so `list[0]` can be copied into `result` without ownership issues). Without this trait bound, the compiler wouldn't know whether `T` can be compared with `>`.
+
+**`&[T]`** — the parameter accepts a **slice** (remember Unit 5) of any type `T`, not a specific `Vec<i32>` — so this function works for `Vec<i32>`, `Vec<f64>`, even a plain array.
+
+:::note
+Generics in Rust **don't** slow the program down at runtime — the compiler generates a separate version of the code for each concrete type that's actually used (a process called *monomorphization*), so the result is just as fast as manually writing a separate function for each type.
+:::
+
+## A Generic Struct
+
+Generics also apply to structs, not just functions:
+
+```rust
+struct Box<T> {
+    contents: T,
+}
+
+impl<T> Box<T> {
+    fn new(contents: T) -> Box<T> {
+        Box { contents }
+    }
+}
+
+fn main() {
+    let b1 = Box::new(5);
+    let b2 = Box::new("hello");
+    println!("{}", b1.contents);
+    println!("{}", b2.contents);
+}
+```
+
+```
+5
+hello
+```
+
+`Box<T>` can wrap **any type** — `Box<i32>` for `b1`, `Box<&str>` for `b2` — without needing to write a separate `Box` struct for every type.
+
+:::warning
+This custom `Box<T>` is just a teaching example with the same name as Rust's real built-in `Box<T>` (a smart pointer type you may encounter later) — they're unrelated here. In your own code, pick a name that doesn't collide with a standard library type to avoid confusion.
+:::
+
+## Common Mistakes
+
+1. **Forgetting a trait bound when a generic is used for a specific operation:** If your function compares (`>`, `<`) or copies (`list[0]` into a variable) a generic value, the compiler will ask for the matching trait bound (`PartialOrd`, `Copy`, etc.) — read the error message, the Rust compiler is usually quite clear about which trait is missing.
+
+2. **Assuming `T` can be different types within one instance:** The same `Box<T>` only holds **one** consistent type `T` — you can't create a single `Box` that's sometimes `i32` and sometimes `&str` at the same time.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l5-ex1"
+  title="Find the Largest Number"
+  description="Complete the code so it prints `Largest: 9`."
+  type="code-output"
+  expectedOutput="Largest: 9"
+  starterCode={`fn largest<T: PartialOrd + Copy>(list: &[T]) -> T {
+    let mut result = list[0];
+    for &item in list {
+        if item > result {
+            result = item;
+        }
+    }
+    result
+}
+
+fn main() {
+    let numbers = vec![3, 7, 2, 9, 4];
+    println!("Largest: {}", largest(&numbers));
+}`}
+  hints={["This code is actually already correct — try running it first.", "9 is the largest element among 3, 7, 2, 9, 4."]}
+  explanation="The largest function compares every element, keeping the largest one in result. For [3, 7, 2, 9, 4], the final result is 9."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u7l5-ex2"
+  title="Why Is a Trait Bound Needed?"
+  description="Why does the generic function largest<T> need the PartialOrd trait bound?"
+  type="multiple-choice"
+  options={["Because the function compares values of type T with the > operator, and the compiler needs a guarantee that T supports comparison", "Because every generic function is required to have a trait bound with no exceptions", "Because PartialOrd makes the function run faster", "Because T must be a number, and PartialOrd turns T into a number"]}
+  correctIndex={0}
+  hints={["Look at the line if item > result inside the function.", "Not every type in Rust can automatically be compared with >."]}
+  explanation="The PartialOrd trait bound is needed because the largest function compares T values with item > result — the compiler needs a guarantee that whatever type T is used actually supports that comparison operator, not just any arbitrary type."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u7l5-ex3"
+  title="Complete the Generic Struct"
+  description="Complete the Box struct's definition so it's generic over type T."
+  type="fill-blank"
+  template="struct Box{{BLANK}} { contents: T }"
+  blanks={["<T>"]}
+  hints={["A generic type parameter is written in angle brackets right after the struct's name."]}
+  explanation="struct Box<T> { contents: T } makes Box generic over type T, so it can wrap any data type."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Generic function | `fn f<T>(x: T) -> T` |
+| Trait bound | `fn f<T: PartialOrd>(x: T)` |
+| Generic struct | `struct Box<T> { contents: T }` |
+| Performance cost | None — *monomorphized* at compile time |
+
+The next lesson covers **traits** formally — how to define "shared behavior" that many different types can implement, including how it connects to the trait bound you just used here.

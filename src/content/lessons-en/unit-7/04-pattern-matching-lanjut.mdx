@@ -1,0 +1,129 @@
+---
+title: "Advanced Pattern Matching"
+unit: 7
+lesson: 4
+description: "if let and while let as concise shorthands for match on a single pattern"
+objectives:
+  - "Use if let as shorthand for match on a single pattern"
+  - "Use while let for a loop that stops once a pattern no longer matches"
+estimatedTime: 35
+prerequisites: ["unit-7/03-enum-dasar"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["pattern-matching", "if-let", "while-let", "option"]
+---
+
+# Advanced Pattern Matching
+
+`match` is very useful, but it can feel verbose when you only care about **one** pattern and want to ignore the rest. Rust has two more concise shorthands: `if let` and `while let`.
+
+## `if let`: Matching a Single Pattern
+
+```rust
+fn main() {
+    let number: Option<i32> = Some(7);
+    if let Some(n) = number {
+        println!("Got a number: {}", n);
+    } else {
+        println!("No number");
+    }
+}
+```
+
+```
+Got a number: 7
+```
+
+## Breaking Down the Code
+
+**`if let Some(n) = number`** — read as "if `number` matches the pattern `Some(n)`, run this block with `n` extracted from it". This is equivalent to:
+
+```rust
+match number {
+    Some(n) => println!("Got a number: {}", n),
+    None => println!("No number"),
+}
+```
+
+...but much more concise when you only have one pattern that truly matters (`Some(n)`) and the rest (`None`) just needs simple handling via `else` — or doesn't even need an `else` at all if that case can genuinely be ignored.
+
+:::tip
+Rule of thumb: use `match` when you need to handle **all** (or many) variants differently. Use `if let` when you only care about **one** specific variant and the rest can be ignored or handled uniformly.
+:::
+
+## `while let`: Loop While a Pattern Matches
+
+```rust
+fn main() {
+    let mut stack = vec![1, 2, 3];
+    while let Some(top) = stack.pop() {
+        println!("Popped: {}", top);
+    }
+}
+```
+
+```
+Popped: 3
+Popped: 2
+Popped: 1
+```
+
+**`stack.pop()`** — a `Vec` method that **removes and returns** the last element, returning `Option<T>` (`Some(value)` if there's still an element, `None` if the Vector is already empty).
+
+**`while let Some(top) = stack.pop()`** — this loop keeps running **as long as** `.pop()` produces `Some(...)`, and stops automatically once `.pop()` returns `None` (the Vector is empty). No need to write a manual stopping condition like `while !stack.is_empty()`.
+
+:::note
+Notice the output order: `3, 2, 1` — not `1, 2, 3`. `.pop()` always takes the **last** element, so the last one pushed in (`3`) is the first one popped out. This pattern is called LIFO (*Last In, First Out*) — the basis of a data structure called a *stack*.
+:::
+
+## Common Mistakes
+
+1. **Using `if let` when every variant matters equally:** If you need to handle many variants explicitly and in detail, `match` is usually clearer to read than a chain of `if let`/`else if let`.
+
+2. **Forgetting that `while let` needs something that can "run out":** `while let` works well with `.pop()` because the Vector eventually empties out (`None`). If the pattern being checked never becomes `None`/never stops matching, the loop will run forever (an infinite loop).
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l4-ex1"
+  title="Pop Every Element with while let"
+  description="Complete the code so it prints every element of the stack from the top, `Popped: 3` then `Popped: 2` then `Popped: 1`."
+  type="code-output"
+  expectedOutput="Popped: 3
+Popped: 2
+Popped: 1"
+  starterCode={`fn main() {
+    let mut stack = vec![1, 2, 3];
+    while let Some(top) = stack.pop() {
+        println!("Popped: {}", top);
+    }
+}`}
+  hints={["This code is actually already correct — try running it first.", "pop() always removes the last element first."]}
+  explanation="while let Some(top) = stack.pop() keeps taking the Vector's last element as long as one exists (Some), stopping automatically once the Vector is empty (None) — the pop order is back-to-front: 3, 2, 1."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u7l4-ex2"
+  title="When to Use if let vs match?"
+  description="When is if let a better fit than a full match?"
+  type="multiple-choice"
+  options={["When you only care about one specific pattern and the rest can be ignored or handled uniformly", "When the enum has more than 5 variants", "if let is always better than match in every situation", "When you want the code to fail to compile if a case is missed"]}
+  correctIndex={0}
+  hints={["if let isn't exhaustive like match.", "Think about when an if let's else feels sufficient, versus needing to write out many match arms."]}
+  explanation="if let is the best fit when you only care about one specific pattern (e.g. Some(n)) and the rest can be entirely ignored or handled uniformly via else — unlike match, which requires explicit handling of every variant."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| if let | `if let Some(n) = number { ... }` |
+| if let + else | `if let Some(n) = number { ... } else { ... }` |
+| while let | `while let Some(x) = v.pop() { ... }` |
+| When to use match vs if let | match: many variants matter; if let: only one pattern matters |
+
+The next lesson covers **generics** — writing code that works across many different data types without duplicating logic.

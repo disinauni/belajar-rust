@@ -1,0 +1,151 @@
+---
+title: "HashMap"
+unit: 6
+lesson: 3
+description: "Menyimpan data sebagai pasangan kunci-nilai dengan HashMap"
+objectives:
+  - "Membuat HashMap dan menambah data dengan .insert()"
+  - "Mengambil data dengan .get() dan menangani kemungkinan kunci tidak ada"
+  - "Memahami bahwa urutan iterasi HashMap tidak dijamin"
+estimatedTime: 35
+prerequisites: ["unit-6/02-string-lengkap"]
+difficulty: "beginner"
+tags: ["hashmap", "collection", "option"]
+---
+
+# HashMap
+
+Vector cocok untuk daftar berurutan. Tapi bagaimana kalau kamu ingin mencari data lewat sebuah "nama" atau "kunci", bukan lewat nomor urut? Misalnya: "berapa nilai Andi?" — bukan "apa isi elemen ke-2?". Untuk kasus ini, Rust punya `HashMap<K, V>`: struktur data pasangan **kunci** (key) dan **nilai** (value).
+
+## Membuat dan Mengisi HashMap
+
+```rust
+use std::collections::HashMap;
+
+fn main() {
+    let mut nilai: HashMap<String, i32> = HashMap::new();
+    nilai.insert(String::from("Andi"), 85);
+    nilai.insert(String::from("Budi"), 90);
+
+    match nilai.get("Andi") {
+        Some(n) => println!("Nilai Andi: {}", n),
+        None => println!("Andi tidak ditemukan"),
+    }
+}
+```
+
+```
+Nilai Andi: 85
+```
+
+## Bedah Kode
+
+**`use std::collections::HashMap;`** — berbeda dari `Vec` dan `String` yang otomatis tersedia, `HashMap` harus diimpor eksplisit dari standard library.
+
+**`HashMap<String, i32>`** — tipe kunci `String`, tipe nilai `i32`. Kamu bisa memakai kombinasi tipe apa pun untuk kunci dan nilai.
+
+**`.insert(kunci, nilai)`** — menambahkan pasangan baru, atau **menimpa** nilai lama kalau kuncinya sudah ada.
+
+**`.get("Andi")`** — mengambil nilai berdasarkan kunci, mengembalikan `Option<&i32>` — `Some(nilai)` kalau kuncinya ditemukan, `None` kalau tidak. Ini kenapa kita pakai `match` untuk menangani kedua kemungkinan, bukan langsung mengasumsikan datanya selalu ada.
+
+:::note
+`Option` adalah enum bawaan Rust untuk merepresentasikan "mungkin ada nilai, mungkin tidak" — jauh lebih aman daripada mengembalikan `null`/`nil` seperti banyak bahasa lain, karena compiler **memaksa** kamu menangani kasus "tidak ada" sebelum memakai nilainya. Kamu akan belajar `Option` secara formal dan mendalam di Unit 8.
+:::
+
+## Urutan Iterasi HashMap Tidak Dijamin
+
+```rust
+use std::collections::HashMap;
+
+fn main() {
+    let mut nilai: HashMap<String, i32> = HashMap::new();
+    nilai.insert(String::from("Andi"), 85);
+    nilai.insert(String::from("Budi"), 90);
+    nilai.insert(String::from("Citra"), 78);
+
+    let mut nama: Vec<&String> = nilai.keys().collect();
+    nama.sort();
+    for n in nama {
+        println!("{}: {}", n, nilai[n]);
+    }
+}
+```
+
+```
+Andi: 85
+Budi: 90
+Citra: 78
+```
+
+:::warning
+Kalau kamu langsung menulis `for (nama, n) in &nilai { ... }`, urutannya **tidak dijamin sama** setiap kali program dijalankan — HashMap tidak menyimpan urutan penyisipan seperti Vector. Kalau urutan penting untuk kebutuhanmu (misalnya ingin tampilan yang konsisten), kumpulkan dulu kuncinya ke `Vec` lewat `.keys().collect()`, urutkan dengan `.sort()`, baru iterasi — seperti contoh di atas.
+:::
+
+## Kesalahan Umum
+
+1. **Mengasumsikan `.get()` selalu mengembalikan nilai:** `.get()` mengembalikan `Option`, bukan nilai langsung. Kalau kuncinya tidak ada, kamu akan mendapat `None` — selalu tangani kedua kasus dengan `match` atau (dengan hati-hati) `.unwrap()`.
+
+2. **Berharap urutan iterasi HashMap konsisten:** Kalau butuh urutan tertentu, urutkan dulu kuncinya secara eksplisit — jangan berasumsi HashMap akan selalu mengembalikan data dalam urutan yang sama.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u6l3-ex1"
+  title="Ambil Nilai dari HashMap"
+  description="Lengkapi kode agar mencetak nilai Budi, yaitu `Nilai Budi: 90`."
+  type="code-output"
+  expectedOutput="Nilai Budi: 90"
+  starterCode={`use std::collections::HashMap;
+
+fn main() {
+    let mut nilai: HashMap<String, i32> = HashMap::new();
+    nilai.insert(String::from("Andi"), 85);
+    nilai.insert(String::from("Budi"), 90);
+
+    match nilai.get("Budi") {
+        Some(n) => println!("Nilai Budi: {}", n),
+        None => println!("Budi tidak ditemukan"),
+    }
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "get(\"Budi\") mengembalikan Some(90) karena kuncinya ada."]}
+  explanation='nilai.get("Budi") mengembalikan Some(&90) karena kunci "Budi" ada di HashMap, sehingga cabang Some(n) di match yang dijalankan.'
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u6l3-ex2"
+  title="Kenapa .get() Mengembalikan Option?"
+  description="Kenapa method .get() pada HashMap mengembalikan Option, bukan langsung nilainya?"
+  type="multiple-choice"
+  options={["Karena kuncinya mungkin tidak ada di HashMap, dan Option memaksa kode menangani kemungkinan itu", "Karena HashMap selalu kosong di awal", "Karena Option membuat program berjalan lebih cepat", "Karena get() sebenarnya method Vector, bukan HashMap"]}
+  correctIndex={0}
+  hints={["Bandingkan dengan v[0] pada Vector yang bisa panic kalau indeksnya salah.", "Option memaksa kamu menangani kasus 'tidak ditemukan' secara eksplisit."]}
+  explanation=".get() mengembalikan Option karena kunci yang dicari mungkin tidak ada di HashMap. Dengan Option, compiler memaksa kode menangani kedua kemungkinan (Some atau None) alih-alih diam-diam mengembalikan nilai kosong yang bisa menyebabkan bug tersembunyi."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u6l3-ex3"
+  title="Lengkapi Insert"
+  description="Lengkapi kode untuk menambahkan pasangan kunci-nilai baru ke HashMap nilai."
+  type="fill-blank"
+  template='nilai.{{BLANK}}(String::from("Citra"), 78);'
+  blanks={["insert"]}
+  hints={["Method untuk menambah/mengganti pasangan kunci-nilai."]}
+  explanation='nilai.insert(String::from("Citra"), 78); menambahkan pasangan kunci "Citra" dengan nilai 78 ke HashMap.'
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Import | `use std::collections::HashMap;` |
+| Buat kosong | `HashMap::new()` |
+| Tambah/timpa | `map.insert(kunci, nilai)` |
+| Ambil (aman) | `map.get(&kunci)` → `Option<&V>` |
+| Urutan iterasi | Tidak dijamin — urutkan manual kalau perlu |
+
+Lesson berikutnya melengkapi bagian Struktur Data dengan Array (ukuran tetap) dan Tuple (kumpulan nilai bertipe campuran).

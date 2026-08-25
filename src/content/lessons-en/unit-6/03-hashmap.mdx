@@ -1,0 +1,152 @@
+---
+title: "HashMaps"
+unit: 6
+lesson: 3
+description: "Storing data as key-value pairs with HashMap"
+objectives:
+  - "Create a HashMap and add data with .insert()"
+  - "Retrieve data with .get() and handle the case where a key doesn't exist"
+  - "Understand that HashMap iteration order is not guaranteed"
+estimatedTime: 35
+prerequisites: ["unit-6/02-string-lengkap"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["hashmap", "collection", "option"]
+---
+
+# HashMaps
+
+A Vector is great for ordered lists. But what if you want to look up data by a "name" or "key" instead of a position number? For example: "what's Andy's score?" — not "what's in element #2?". For this, Rust has `HashMap<K, V>`: a data structure of **key**-**value** pairs.
+
+## Creating and Filling a HashMap
+
+```rust
+use std::collections::HashMap;
+
+fn main() {
+    let mut scores: HashMap<String, i32> = HashMap::new();
+    scores.insert(String::from("Andy"), 85);
+    scores.insert(String::from("Beth"), 90);
+
+    match scores.get("Andy") {
+        Some(n) => println!("Andy's score: {}", n),
+        None => println!("Andy not found"),
+    }
+}
+```
+
+```
+Andy's score: 85
+```
+
+## Breaking Down the Code
+
+**`use std::collections::HashMap;`** — unlike `Vec` and `String`, which are always available, `HashMap` must be explicitly imported from the standard library.
+
+**`HashMap<String, i32>`** — key type `String`, value type `i32`. You can use any combination of types for keys and values.
+
+**`.insert(key, value)`** — adds a new pair, or **overwrites** the old value if the key already exists.
+
+**`.get("Andy")`** — retrieves a value by key, returning `Option<&i32>` — `Some(value)` if the key is found, `None` if not. That's why we use `match` to handle both possibilities, instead of assuming the data always exists.
+
+:::note
+`Option` is a built-in Rust enum for representing "there might be a value, there might not" — much safer than returning `null`/`nil` like many other languages, because the compiler **forces** you to handle the "not found" case before using the value. You'll learn `Option` formally and in depth in Unit 8.
+:::
+
+## HashMap Iteration Order Is Not Guaranteed
+
+```rust
+use std::collections::HashMap;
+
+fn main() {
+    let mut scores: HashMap<String, i32> = HashMap::new();
+    scores.insert(String::from("Andy"), 85);
+    scores.insert(String::from("Beth"), 90);
+    scores.insert(String::from("Cara"), 78);
+
+    let mut names: Vec<&String> = scores.keys().collect();
+    names.sort();
+    for n in names {
+        println!("{}: {}", n, scores[n]);
+    }
+}
+```
+
+```
+Andy: 85
+Beth: 90
+Cara: 78
+```
+
+:::warning
+If you write `for (name, n) in &scores { ... }` directly, the order **isn't guaranteed to be the same** every run — a HashMap doesn't preserve insertion order like a Vector does. If order matters for your needs (say, a consistent display), collect the keys into a `Vec` with `.keys().collect()`, sort them with `.sort()`, then iterate — as shown above.
+:::
+
+## Common Mistakes
+
+1. **Assuming `.get()` always returns a value:** `.get()` returns an `Option`, not a value directly. If the key doesn't exist, you'll get `None` — always handle both cases with `match` or (carefully) `.unwrap()`.
+
+2. **Expecting HashMap iteration order to stay consistent:** If you need a specific order, sort the keys explicitly first — don't assume a HashMap will always return data in the same order.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u6l3-ex1"
+  title="Retrieve a Value from a HashMap"
+  description="Complete the code so it prints Beth's score, `Beth's score: 90`."
+  type="code-output"
+  expectedOutput="Beth's score: 90"
+  starterCode={`use std::collections::HashMap;
+
+fn main() {
+    let mut scores: HashMap<String, i32> = HashMap::new();
+    scores.insert(String::from("Andy"), 85);
+    scores.insert(String::from("Beth"), 90);
+
+    match scores.get("Beth") {
+        Some(n) => println!("Beth's score: {}", n),
+        None => println!("Beth not found"),
+    }
+}`}
+  hints={["This code is actually already correct — try running it first.", "get(\"Beth\") returns Some(90) because that key exists."]}
+  explanation='scores.get("Beth") returns Some(&90) because the key "Beth" exists in the HashMap, so the Some(n) branch of the match runs.'
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u6l3-ex2"
+  title="Why Does .get() Return an Option?"
+  description="Why does the .get() method on a HashMap return an Option, instead of the value directly?"
+  type="multiple-choice"
+  options={["Because the key might not exist in the HashMap, and Option forces the code to handle that possibility", "Because a HashMap is always empty at first", "Because Option makes the program run faster", "Because get() is actually a Vector method, not a HashMap one"]}
+  correctIndex={0}
+  hints={["Compare it to v[0] on a Vector, which can panic if the index is wrong.", "Option forces you to explicitly handle the 'not found' case."]}
+  explanation=".get() returns an Option because the key being searched for might not exist in the HashMap. With Option, the compiler forces you to handle both possibilities (Some or None) instead of silently returning an empty value that could cause hidden bugs."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u6l3-ex3"
+  title="Complete the Insert"
+  description="Complete the code to add a new key-value pair to the scores HashMap."
+  type="fill-blank"
+  template='scores.{{BLANK}}(String::from("Cara"), 78);'
+  blanks={["insert"]}
+  hints={["The method for adding/replacing a key-value pair."]}
+  explanation='scores.insert(String::from("Cara"), 78); adds the key "Cara" with value 78 to the HashMap.'
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Import | `use std::collections::HashMap;` |
+| Create empty | `HashMap::new()` |
+| Add/overwrite | `map.insert(key, value)` |
+| Retrieve (safely) | `map.get(&key)` → `Option<&V>` |
+| Iteration order | Not guaranteed — sort manually if needed |
+
+The next lesson rounds out the Data Structures unit with Arrays (fixed size) and Tuples (a grouping of mixed-type values).

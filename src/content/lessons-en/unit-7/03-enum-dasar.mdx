@@ -1,0 +1,165 @@
+---
+title: "Basic Enums"
+unit: 7
+lesson: 3
+description: "Representing a value that can be one of several variants, including data-carrying variants"
+objectives:
+  - "Define an enum with several variants"
+  - "Create an enum whose variants carry data"
+  - "Use match to handle every variant of an enum"
+estimatedTime: 30
+prerequisites: ["unit-7/02-method-dan-impl"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["enum", "match"]
+---
+
+# Basic Enums
+
+A struct groups data that must **all** be present at once (a name **and** an age). Sometimes you instead need to represent "this value is one **of** several possibilities" — like a compass direction, or an order status. For this, Rust has **enums** (enumerations).
+
+## A Simple Enum
+
+```rust
+enum Direction {
+    North,
+    South,
+    East,
+    West,
+}
+
+fn main() {
+    let d = Direction::North;
+    match d {
+        Direction::North => println!("Facing north"),
+        Direction::South => println!("Facing south"),
+        Direction::East => println!("Facing east"),
+        Direction::West => println!("Facing west"),
+    }
+}
+```
+
+```
+Facing north
+```
+
+## Breaking Down the Code
+
+**`enum Direction { North, South, East, West }`** — defines a `Direction` type whose value must be one of these 4 **variants**, with no other possibility.
+
+**`Direction::North`** — accessing one variant via `::` (not a dot, unlike struct fields).
+
+**`match d { ... }`** — remember from Unit 2, `match` must be **exhaustive** (handle every possibility). For an enum, that means every variant needs its own branch (or gets caught by `_`) — the compiler will **refuse to compile** if a variant is missed. This is a big advantage: you won't accidentally forget to handle a case.
+
+## An Enum with Data per Variant
+
+The feature that makes Rust's enums far more powerful than enums in most other languages: each variant can **carry its own data**.
+
+```rust
+enum Shape {
+    Circle(f64),
+    Square(f64),
+}
+
+fn area(s: &Shape) -> f64 {
+    match s {
+        Shape::Circle(r) => 3.14159 * r * r,
+        Shape::Square(side) => side * side,
+    }
+}
+
+fn main() {
+    let c = Shape::Circle(3.0);
+    let sq = Shape::Square(4.0);
+    println!("Circle area: {:.2}", area(&c));
+    println!("Square area: {:.2}", area(&sq));
+}
+```
+
+```
+Circle area: 28.27
+Square area: 16.00
+```
+
+**`Shape::Circle(f64)`** — the `Circle` variant carries a single `f64` value (its radius). **`Shape::Square(f64)`** — the `Square` variant also carries an `f64` (its side length), but means something different.
+
+**`match s { Shape::Circle(r) => ..., Shape::Square(side) => ... }`** — `match` here simultaneously **extracts** the data carried by each variant (`r`, `side`) directly into a usable variable within each branch.
+
+:::note
+This ability for an enum to "carry different data per variant" is the foundation of `Option` and `Result`, which you'll learn formally in Unit 8 — `Option<T>` is actually just an enum with two variants: `Some(T)` (carries data) and `None` (carries nothing). Now you know how it works under the hood!
+:::
+
+## Common Mistakes
+
+1. **Forgetting to handle one of the variants in `match`:** The compiler will refuse to compile with a message like "non-exhaustive patterns" — this is a safety feature, not an annoyance. Add the missing branch, or `_ => ...` as a catch-all if you genuinely don't care about the rest.
+
+2. **Assuming every enum variant must carry the same kind of data:** As in the `Shape` example, each variant can carry a genuinely different kind of data (or none at all, like `Direction`).
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l3-ex1"
+  title="Compute a Shape's Area"
+  description="Complete the code so it prints `Circle area: 28.27` followed by `Square area: 16.00`."
+  type="code-output"
+  expectedOutput="Circle area: 28.27
+Square area: 16.00"
+  starterCode={`enum Shape {
+    Circle(f64),
+    Square(f64),
+}
+
+fn area(s: &Shape) -> f64 {
+    match s {
+        Shape::Circle(r) => 3.14159 * r * r,
+        Shape::Square(side) => side * side,
+    }
+}
+
+fn main() {
+    let c = Shape::Circle(3.0);
+    let sq = Shape::Square(4.0);
+    println!("Circle area: {:.2}", area(&c));
+    println!("Square area: {:.2}", area(&sq));
+}`}
+  hints={["This code is actually already correct — try running it first.", "3.14159 x 3.0 x 3.0 rounded to 2 decimals is 28.27."]}
+  explanation="match s extracts the data carried by each variant (r for Circle, side for Square), then computes the matching area formula."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u7l3-ex2"
+  title="Why Must an Enum match Be Exhaustive?"
+  description="Why does Rust require a match on an enum to handle ALL possible variants?"
+  type="multiple-choice"
+  options={["So the compiler can catch a missed case at compile time, instead of it surfacing at runtime", "Because an enum in Rust can only ever have 2 variants at most", "Because match can only be used on enums, not on other types", "So the program runs faster"]}
+  correctIndex={0}
+  hints={["Compare it to a language that allows a switch with no default case, where a missed case only surfaces at runtime.", "Exhaustiveness is a Rust safety feature."]}
+  explanation="Rust requires match to handle every enum variant (exhaustiveness) so the compiler can catch a missed case at compile time — preventing a bug where a missed possibility is only discovered once the program is already running in production."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u7l3-ex3"
+  title="Complete the Data-Carrying Enum Definition"
+  description="Complete the Circle variant's definition so it carries a radius of type f64."
+  type="fill-blank"
+  template="enum Shape { Circle({{BLANK}}), Square(f64) }"
+  blanks={["f64"]}
+  hints={["The data type for a decimal number used as a radius."]}
+  explanation="Circle(f64) means the Circle variant carries a single value of type f64, used as the circle's radius."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Simple enum | `enum Direction { North, South, East, West }` |
+| Access a variant | `Direction::North` |
+| Data-carrying enum | `enum Shape { Circle(f64), Square(f64) }` |
+| Exhaustive match | Every variant must be handled |
+
+The next lesson covers more advanced pattern matching — `if let` and `while let` as concise shorthands for `match` when you only care about one pattern.

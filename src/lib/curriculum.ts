@@ -131,7 +131,7 @@ export const CURRICULUM_ID: UnitMetadata[] = [
     },
     estimatedHours: '8-10',
     projectTitle: { id: 'Buku Nilai Siswa', en: 'Student Grade Book' },
-    isAvailable: false,
+    isAvailable: true,
     lessons: [
       { slug: 'unit-6/01-vector', title: { id: 'Vector', en: 'Vectors' }, estimatedTime: 35, isProject: false },
       { slug: 'unit-6/02-string-lengkap', title: { id: 'String Lengkap', en: 'Strings in Depth' }, estimatedTime: 35, isProject: false },
@@ -151,7 +151,7 @@ export const CURRICULUM_ID: UnitMetadata[] = [
     },
     estimatedHours: '10-12',
     projectTitle: { id: 'Bank Account Sederhana', en: 'Simple Bank Account' },
-    isAvailable: false,
+    isAvailable: true,
     lessons: [
       { slug: 'unit-7/01-struct-dasar', title: { id: 'Struct Dasar', en: 'Basic Structs' }, estimatedTime: 30, isProject: false },
       { slug: 'unit-7/02-method-dan-impl', title: { id: 'Method & impl', en: 'Methods & impl' }, estimatedTime: 35, isProject: false },

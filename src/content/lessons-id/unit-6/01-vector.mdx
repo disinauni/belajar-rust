@@ -1,0 +1,141 @@
+---
+title: "Vector"
+unit: 6
+lesson: 1
+description: "Menyimpan kumpulan data yang bisa bertambah/berkurang ukurannya dengan Vec<T>"
+objectives:
+  - "Membuat Vector dengan Vec::new() dan macro vec![]"
+  - "Menambah elemen dengan .push() dan mengakses lewat indeks"
+  - "Mengiterasi Vector dengan referensi (&) supaya tidak kehilangan ownership"
+estimatedTime: 35
+prerequisites: ["unit-5/07-project-validator-string"]
+difficulty: "beginner"
+tags: ["vector", "vec", "collection", "ownership"]
+---
+
+# Vector
+
+Sejauh ini kamu sudah bekerja dengan satu nilai dalam satu variabel. Tapi program nyata sering butuh menyimpan **banyak** nilai sekaligus — daftar nama siswa, kumpulan nilai ujian, dan sebagainya. Di Rust, struktur data paling umum untuk ini adalah `Vec<T>` (dibaca "vector"): daftar yang bisa bertambah atau berkurang ukurannya saat program berjalan.
+
+## Membuat dan Mengisi Vector
+
+```rust
+fn main() {
+    let mut angka: Vec<i32> = Vec::new();
+    angka.push(10);
+    angka.push(20);
+    angka.push(30);
+    println!("Vector: {:?}", angka);
+    println!("Jumlah elemen: {}", angka.len());
+}
+```
+
+```
+Vector: [10, 20, 30]
+Jumlah elemen: 3
+```
+
+## Bedah Kode
+
+**`Vec<i32>`** — tipe Vector yang menyimpan elemen bertipe `i32`. Sama seperti `String`, `Vec` menyimpan datanya di **heap** (ingat Unit 5) supaya ukurannya bisa berubah-ubah.
+
+**`Vec::new()`** — membuat Vector kosong. Karena kosong, Rust perlu tahu tipe elemennya lewat anotasi `: Vec<i32>` — begitu ada elemen pertama, Rust biasanya bisa infer sendiri.
+
+**`.push(10)`** — menambah elemen ke akhir Vector. Vector harus dideklarasikan `mut` supaya bisa di-push (ingat Unit 1 — aturan mutability berlaku di sini juga).
+
+**`{:?}`** — format specifier "debug" di `println!`, dipakai untuk mencetak struktur data seperti Vector secara langsung (`{}` biasa tidak bisa dipakai untuk Vector).
+
+## Membuat Vector Langsung Berisi: macro `vec![]`
+
+Kalau kamu sudah tahu isinya sejak awal, macro `vec![]` lebih ringkas daripada `Vec::new()` + banyak `.push()`:
+
+```rust
+fn main() {
+    let buah = vec!["apel", "jeruk", "mangga"];
+    println!("Buah pertama: {}", buah[0]);
+    for b in &buah {
+        println!("- {}", b);
+    }
+}
+```
+
+```
+Buah pertama: apel
+- apel
+- jeruk
+- mangga
+```
+
+:::note
+Perhatikan `for b in &buah`, bukan `for b in buah`. Ini bukan kebetulan — mengiterasi `buah` langsung (tanpa `&`) akan **memindahkan (move)** kepemilikan Vector ke dalam loop, membuat `buah` tidak valid lagi setelahnya (ingat Unit 5!). Dengan `&buah`, kita hanya **meminjam** Vector-nya untuk dibaca satu per satu, dan `buah` tetap bisa dipakai kalau dibutuhkan lagi setelah loop.
+:::
+
+## Mengakses Elemen
+
+`buah[0]` mengambil elemen di indeks 0 (indeks Rust dimulai dari 0, seperti kebanyakan bahasa). Kalau indeksnya di luar batas Vector, program akan **panic** (berhenti dengan error) saat runtime — Rust tidak mengembalikan nilai "kosong" secara diam-diam seperti beberapa bahasa lain.
+
+## Kesalahan Umum
+
+1. **Lupa `mut` saat ingin `.push()`:** Sama seperti variabel biasa, `Vec` yang ingin diubah (ditambah/dihapus elemennya) harus dideklarasikan dengan `let mut`.
+
+2. **Mengiterasi tanpa `&` padahal Vector-nya masih dibutuhkan setelah loop:** `for x in vektor` memindahkan ownership `vektor` ke dalam loop. Kalau kamu masih perlu memakai `vektor` setelah loop selesai, selalu pakai `for x in &vektor`.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u6l1-ex1"
+  title="Jumlahkan Semua Elemen"
+  description="Lengkapi kode untuk menjumlahkan semua elemen dalam Vector angka dan mencetak totalnya sebagai `Total: 100`."
+  type="code-output"
+  expectedOutput="Total: 100"
+  starterCode={`fn main() {
+    let angka = vec![10, 20, 30, 40];
+    let mut total = 0;
+    for n in &angka {
+        total += n;
+    }
+    println!("Total: {}", total);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "10 + 20 + 30 + 40 = 100."]}
+  explanation="Loop for n in &angka meminjam setiap elemen Vector satu per satu tanpa memindahkan ownership-nya, lalu menjumlahkannya ke total."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u6l1-ex2"
+  title="Kenapa Pakai Referensi Saat Iterasi?"
+  description="Kenapa mengiterasi Vector sebaiknya ditulis for x in &vektor, bukan for x in vektor?"
+  type="multiple-choice"
+  options={["Karena for x in vektor memindahkan ownership Vector ke dalam loop, membuatnya tidak valid lagi setelahnya", "Karena for x in vektor akan menghasilkan error compile langsung", "Karena keduanya sebenarnya sama saja, tidak ada bedanya", "Karena & membuat loop berjalan lebih cepat"]}
+  correctIndex={0}
+  hints={["Ingat konsep move dari Unit 5.", "Vec bukan tipe Copy, sama seperti String."]}
+  explanation="for x in vektor memindahkan (move) ownership Vector ke dalam loop karena Vec bukan tipe Copy. Kalau kamu masih butuh memakai vektor setelah loop, gunakan for x in &vektor untuk meminjam saja."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u6l1-ex3"
+  title="Lengkapi Push"
+  description="Lengkapi kode agar elemen 99 ditambahkan ke akhir Vector angka."
+  type="fill-blank"
+  template="angka.{{BLANK}}(99);"
+  blanks={["push"]}
+  hints={["Method untuk menambah elemen ke akhir Vector."]}
+  explanation="angka.push(99); menambahkan nilai 99 ke akhir Vector angka."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Vector kosong | `let mut v: Vec<i32> = Vec::new();` |
+| Vector langsung berisi | `let v = vec![1, 2, 3];` |
+| Tambah elemen | `v.push(4);` |
+| Akses elemen | `v[0]` |
+| Jumlah elemen | `v.len()` |
+| Iterasi aman (tanpa move) | `for x in &v { ... }` |
+
+Vector adalah koleksi angka/data sejenis. Lesson berikutnya membahas `String` lebih dalam — koleksi karakter yang punya beberapa keunikan tersendiri di Rust.

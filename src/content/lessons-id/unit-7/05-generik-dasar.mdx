@@ -1,0 +1,152 @@
+---
+title: "Generik Dasar"
+unit: 7
+lesson: 5
+description: "Menulis kode yang bekerja untuk banyak tipe data tanpa duplikasi lewat generik"
+objectives:
+  - "Menulis fungsi generik dengan trait bound sederhana"
+  - "Menulis struct generik"
+estimatedTime: 35
+prerequisites: ["unit-7/04-pattern-matching-lanjut"]
+difficulty: "beginner"
+tags: ["generics", "trait-bound"]
+---
+
+# Generik Dasar
+
+Bayangkan kamu perlu fungsi "cari nilai terbesar" — tapi kadang untuk `Vec<i32>`, kadang untuk `Vec<f64>`. Menulis dua fungsi terpisah yang isinya nyaris sama itu boros. Rust punya **generik**: cara menulis kode yang bekerja untuk banyak tipe berbeda, ditulis sekali saja.
+
+## Fungsi Generik
+
+```rust
+fn terbesar<T: PartialOrd + Copy>(daftar: &[T]) -> T {
+    let mut hasil = daftar[0];
+    for &item in daftar {
+        if item > hasil {
+            hasil = item;
+        }
+    }
+    hasil
+}
+
+fn main() {
+    let angka = vec![3, 7, 2, 9, 4];
+    println!("Terbesar: {}", terbesar(&angka));
+}
+```
+
+```
+Terbesar: 9
+```
+
+## Bedah Kode
+
+**`fn terbesar<T: PartialOrd + Copy>(daftar: &[T]) -> T`** — `<T: ...>` mendeklarasikan `T` sebagai **parameter tipe generik**: `T` bisa jadi `i32`, `f64`, atau tipe apa pun yang memenuhi syarat setelah titik dua.
+
+**`T: PartialOrd + Copy`** — ini disebut **trait bound**: syarat bahwa tipe `T` harus mengimplementasikan trait `PartialOrd` (bisa dibandingkan dengan `>`, `<`, dst.) **dan** `Copy` (bisa disalin murah, ingat Unit 5 — supaya `daftar[0]` bisa disalin ke `hasil` tanpa masalah ownership). Tanpa trait bound ini, compiler tidak akan tahu apakah `T` bisa dibandingkan dengan `>`.
+
+**`&[T]`** — parameter menerima **slice** (ingat Unit 5) dari tipe `T` apa pun, bukan spesifik `Vec<i32>` — jadi fungsi ini bisa dipakai untuk `Vec<i32>`, `Vec<f64>`, bahkan array biasa.
+
+:::note
+Generik di Rust **tidak** memperlambat program saat runtime — compiler membuat versi kode terpisah untuk setiap tipe konkret yang benar-benar dipakai (proses ini disebut *monomorphization*), jadi hasilnya sama cepatnya dengan menulis fungsi terpisah manual untuk tiap tipe.
+:::
+
+## Struct Generik
+
+Generik juga berlaku untuk struct, bukan cuma fungsi:
+
+```rust
+struct Kotak<T> {
+    isi: T,
+}
+
+impl<T> Kotak<T> {
+    fn baru(isi: T) -> Kotak<T> {
+        Kotak { isi }
+    }
+}
+
+fn main() {
+    let k1 = Kotak::baru(5);
+    let k2 = Kotak::baru("halo");
+    println!("{}", k1.isi);
+    println!("{}", k2.isi);
+}
+```
+
+```
+5
+halo
+```
+
+`Kotak<T>` bisa membungkus **tipe apa pun** — `Kotak<i32>` untuk `k1`, `Kotak<&str>` untuk `k2` — tanpa perlu menulis struct `Kotak` terpisah untuk setiap tipe.
+
+## Kesalahan Umum
+
+1. **Lupa trait bound saat generik dipakai untuk operasi tertentu:** Kalau fungsimu membandingkan (`>`, `<`) atau menyalin (`daftar[0]` ke variabel) nilai generik, compiler akan meminta trait bound yang sesuai (`PartialOrd`, `Copy`, dll.) — baca pesan errornya, biasanya compiler Rust cukup jelas menyebutkan trait apa yang kurang.
+
+2. **Mengira `T` boleh berupa tipe berbeda dalam satu instance:** `Kotak<T>` yang sama hanya menyimpan **satu** tipe `T` yang konsisten — kamu tidak bisa membuat satu `Kotak` yang isinya kadang `i32` kadang `&str` dalam waktu bersamaan.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l5-ex1"
+  title="Cari Angka Terbesar"
+  description="Lengkapi kode agar mencetak `Terbesar: 9`."
+  type="code-output"
+  expectedOutput="Terbesar: 9"
+  starterCode={`fn terbesar<T: PartialOrd + Copy>(daftar: &[T]) -> T {
+    let mut hasil = daftar[0];
+    for &item in daftar {
+        if item > hasil {
+            hasil = item;
+        }
+    }
+    hasil
+}
+
+fn main() {
+    let angka = vec![3, 7, 2, 9, 4];
+    println!("Terbesar: {}", terbesar(&angka));
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "9 adalah elemen terbesar di antara 3, 7, 2, 9, 4."]}
+  explanation="Fungsi terbesar membandingkan setiap elemen, menyimpan yang terbesar ke hasil. Untuk [3, 7, 2, 9, 4], hasil akhirnya adalah 9."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u7l5-ex2"
+  title="Kenapa Perlu Trait Bound?"
+  description="Kenapa fungsi generik terbesar<T> perlu trait bound PartialOrd?"
+  type="multiple-choice"
+  options={["Karena fungsi tersebut membandingkan nilai bertipe T dengan operator >, dan compiler perlu jaminan T mendukung perbandingan", "Karena semua fungsi generik wajib punya trait bound tanpa terkecuali", "Karena PartialOrd membuat fungsi berjalan lebih cepat", "Karena T harus berupa angka, dan PartialOrd mengubah T jadi angka"]}
+  correctIndex={0}
+  hints={["Perhatikan baris if item > hasil di dalam fungsi.", "Tidak semua tipe di Rust otomatis bisa dibandingkan dengan >."]}
+  explanation="Trait bound PartialOrd diperlukan karena fungsi terbesar membandingkan nilai T dengan item > hasil — compiler perlu jaminan bahwa tipe T yang dipakai memang mendukung operator perbandingan tersebut, bukan sembarang tipe."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u7l5-ex3"
+  title="Lengkapi Struct Generik"
+  description="Lengkapi definisi struct Kotak agar generik terhadap tipe T."
+  type="fill-blank"
+  template="struct Kotak{{BLANK}} { isi: T }"
+  blanks={["<T>"]}
+  hints={["Parameter tipe generik ditulis dalam tanda kurung siku setelah nama struct."]}
+  explanation="struct Kotak<T> { isi: T } membuat Kotak generik terhadap tipe T, sehingga bisa membungkus tipe data apa pun."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Fungsi generik | `fn f<T>(x: T) -> T` |
+| Trait bound | `fn f<T: PartialOrd>(x: T)` |
+| Struct generik | `struct Kotak<T> { isi: T }` |
+| Biaya performa | Tidak ada — di-*monomorphize* saat compile |
+
+Lesson berikutnya membahas **trait** secara formal — cara mendefinisikan "perilaku bersama" yang bisa diimplementasikan banyak tipe berbeda, termasuk kaitannya dengan trait bound yang baru kamu pakai di sini.

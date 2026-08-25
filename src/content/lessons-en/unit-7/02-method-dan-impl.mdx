@@ -1,0 +1,150 @@
+---
+title: "Methods & impl"
+unit: 7
+lesson: 2
+description: "Adding behavior to a struct through methods with an impl block"
+objectives:
+  - "Define methods with an impl block"
+  - "Distinguish &self, &mut self, and self on a method"
+estimatedTime: 35
+prerequisites: ["unit-7/01-struct-dasar"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["struct", "method", "impl", "self"]
+---
+
+# Methods & impl
+
+The struct in the last lesson only stored data. Now let's add **behavior** — functions "attached" to a struct, called with dot syntax (`instance.method()`) like the `.len()` or `.push()` methods you've already used often.
+
+## A Method with `&self`
+
+```rust
+struct Square {
+    side: f64,
+}
+
+impl Square {
+    fn area(&self) -> f64 {
+        self.side * self.side
+    }
+}
+
+fn main() {
+    let s = Square { side: 4.0 };
+    println!("Area: {}", s.area());
+}
+```
+
+```
+Area: 16
+```
+
+## Breaking Down the Code
+
+**`impl Square { ... }`** — an **implementation** block, where you define methods for the `Square` struct.
+
+**`fn area(&self) -> f64`** — `&self` is the first parameter marking this as a method (not a plain function), and this method **borrows** its instance (`&self`, not `self`) — enough to **read** data (`self.side`) without changing it.
+
+**`s.area()`** — Rust automatically inserts a `&` before `s` when calling a method that takes `&self` — you don't need to write `(&s).area()`.
+
+## `&mut self` for Methods That Mutate Data
+
+```rust
+struct Counter {
+    value: i32,
+}
+
+impl Counter {
+    fn increment(&mut self) {
+        self.value += 1;
+    }
+}
+
+fn main() {
+    let mut c = Counter { value: 0 };
+    c.increment();
+    c.increment();
+    println!("Value: {}", c.value);
+}
+```
+
+```
+Value: 2
+```
+
+`&mut self` borrows its instance **mutably**, needed when a method has to **change** a field (here, `self.value += 1`). Consistent with Unit 5's borrowing rules: the `c` instance itself must also be declared `mut` in `main`.
+
+:::note
+There are three forms of the `self` parameter in Rust: `&self` (borrows for reading), `&mut self` (borrows for mutating), and plain `self` with no `&` (takes full ownership of/consumes the instance — rarely used for simple cases, usually for methods that "transform" a value into another type as a one-time operation). Choose the "lightest" form that fits your need: `&self` for reading only, `&mut self` when you need to mutate.
+:::
+
+## Common Mistakes
+
+1. **Calling a `&mut self` method on an instance that isn't `mut`:** If `c` was declared as `let c = Counter { ... };` (no `mut`), calling `c.increment()` fails to compile — same as the regular variable mutability rule from Unit 1.
+
+2. **Using `&mut self` when `&self` would be enough:** If a method only reads data (never mutates a field), use `&self`. Using `&mut self` unnecessarily restricts how flexibly the method can be called.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l2-ex1"
+  title="Compute a Square's Area"
+  description="Complete the code so it prints `Area: 16`."
+  type="code-output"
+  expectedOutput="Area: 16"
+  starterCode={`struct Square {
+    side: f64,
+}
+
+impl Square {
+    fn area(&self) -> f64 {
+        self.side * self.side
+    }
+}
+
+fn main() {
+    let s = Square { side: 4.0 };
+    println!("Area: {}", s.area());
+}`}
+  hints={["This code is actually already correct — try running it first.", "4.0 * 4.0 = 16."]}
+  explanation="s.area() calls the area() method, which computes self.side * self.side, i.e. 4.0 * 4.0 = 16."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u7l2-ex2"
+  title="&self vs &mut self"
+  description="When should a method use &mut self instead of &self?"
+  type="multiple-choice"
+  options={["When the method needs to change one of the instance's fields", "When the method doesn't return any value", "When the struct has more than one field", "&mut self and &self can actually always be used interchangeably"]}
+  correctIndex={0}
+  hints={["Recall the borrowing rules from Unit 5 — a mutable reference is needed to change data.", "increment() in the example changes self.value."]}
+  explanation="&mut self is used when a method needs to mutate one of the instance's fields, like self.value += 1; in the increment() example. If a method only reads data, &self is enough."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u7l2-ex3"
+  title="Complete the Mutable Method"
+  description="Complete the increment method's signature so it can mutate the value field."
+  type="fill-blank"
+  template="fn increment({{BLANK}} self) { self.value += 1; }"
+  blanks={["&mut"]}
+  hints={["A method that mutates a field needs a mutable reference to its instance."]}
+  explanation="&mut self borrows the instance mutably, allowing the method to change a field like self.value += 1;."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Implementation block | `impl Square { ... }` |
+| Read-only method | `fn area(&self) -> f64` |
+| Mutating method | `fn increment(&mut self)` |
+| Calling a method | `instance.method()` |
+
+The next lesson introduces **enums** — how Rust represents a value that can be one of several distinct variants, each of which can carry its own data.

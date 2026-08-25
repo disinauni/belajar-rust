@@ -1,0 +1,148 @@
+---
+title: "Traits as Parameters"
+unit: 7
+lesson: 7
+description: "Writing functions that accept any type, as long as it implements a given trait"
+objectives:
+  - "Use the impl Trait syntax as a parameter type"
+  - "Use a generic trait bound as an alternative to impl Trait"
+estimatedTime: 30
+prerequisites: ["unit-7/06-trait-dasar"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["trait", "generics", "impl-trait"]
+---
+
+# Traits as Parameters
+
+The trait bound (`T: PartialOrd`) from Unit 7 Lesson 5 is actually a way of using a trait as a **requirement** for a generic parameter. Now let's look at two ways to write functions that accept "any type that implements a given trait" — more flexible than requiring one specific concrete type.
+
+## The `impl Trait` Syntax
+
+```rust
+trait Sound {
+    fn make_sound(&self) -> String;
+}
+
+struct Cat;
+impl Sound for Cat {
+    fn make_sound(&self) -> String {
+        String::from("Meow")
+    }
+}
+
+fn introduce(animal: &impl Sound) {
+    println!("This animal says: {}", animal.make_sound());
+}
+
+fn main() {
+    let c = Cat;
+    introduce(&c);
+}
+```
+
+```
+This animal says: Meow
+```
+
+## Breaking Down the Code
+
+**`fn introduce(animal: &impl Sound)`** — the `animal` parameter can be a **reference to any type**, as long as that type implements the `Sound` trait. This function doesn't care whether it's `Cat`, `Dog`, or some other type you haven't even written yet — as long as it has a `make_sound()` method.
+
+This is far more flexible than writing `fn introduce(animal: &Cat)`, which could only ever accept `Cat`.
+
+## An Alternative Syntax: Generic Trait Bound
+
+```rust
+trait Sound {
+    fn make_sound(&self) -> String;
+}
+
+struct Dog;
+impl Sound for Dog {
+    fn make_sound(&self) -> String {
+        String::from("Woof")
+    }
+}
+
+fn introduce<T: Sound>(animal: &T) {
+    println!("This animal says: {}", animal.make_sound());
+}
+
+fn main() {
+    let d = Dog;
+    introduce(&d);
+}
+```
+
+```
+This animal says: Woof
+```
+
+`fn introduce<T: Sound>(animal: &T)` does **exactly the same thing** as `fn introduce(animal: &impl Sound)` — both are just two ways of writing the same concept: "accept a reference to any type that implements `Sound`".
+
+:::note
+Which one should you use? `&impl Trait` is more concise and fine for most simple cases. The `<T: Trait>` syntax (generic trait bound) is more explicit and **required** when you need to guarantee that **two parameters** share the **exact same** concrete type (e.g. `fn compare<T: Sound>(a: &T, b: &T)` — `a` and `b` must be the same type `T`, something that can't be expressed with two separate `&impl Sound` parameters).
+:::
+
+## Common Mistakes
+
+1. **Assuming `&impl Trait` and `<T: Trait>` can always be swapped without limit:** For simple cases (one parameter), they're equivalent. But once you need two parameters with concrete types that **must match**, only a generic trait bound (`<T: Trait>`) can express that.
+
+2. **Forgetting that a trait parameter still requires a valid trait implementation:** Calling `introduce(&something)` is only valid if the type of `something` truly implements the `Sound` trait — if it doesn't, the compiler will reject it with a message that the trait bound isn't satisfied.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l7-ex1"
+  title="Call a Function with impl Trait"
+  description="Complete the code so it prints `This animal says: Meow`."
+  type="code-output"
+  expectedOutput="This animal says: Meow"
+  starterCode={`trait Sound {
+    fn make_sound(&self) -> String;
+}
+
+struct Cat;
+impl Sound for Cat {
+    fn make_sound(&self) -> String {
+        String::from("Meow")
+    }
+}
+
+fn introduce(animal: &impl Sound) {
+    println!("This animal says: {}", animal.make_sound());
+}
+
+fn main() {
+    let c = Cat;
+    introduce(&c);
+}`}
+  hints={["This code is actually already correct — try running it first.", "introduce accepts a reference to any type that implements Sound."]}
+  explanation="introduce(&c) calls the function with a reference to Cat, which is valid because Cat implements the Sound trait. Inside the function, animal.make_sound() calls Cat's implementation."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u7l7-ex2"
+  title="When Is a Generic Trait Bound Required?"
+  description="When MUST you use <T: Trait> (instead of &impl Trait) for a function parameter?"
+  type="multiple-choice"
+  options={["When two or more parameters must be the exact same concrete type", "When the function doesn't return any value", "When the trait doesn't have a default method", "&impl Trait is never valid, so <T: Trait> is always required"]}
+  correctIndex={0}
+  hints={["Think about a function compare(a: &T, b: &T) that needs a and b to be the same type.", "&impl Trait on two separate parameters could each end up being a different concrete type."]}
+  explanation="A generic trait bound <T: Trait> is required when you need to guarantee that several parameters are the exact same concrete type (e.g. two parameters both being T) — something that can't be guaranteed when each parameter is written separately as &impl Trait."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| impl Trait as a parameter | `fn f(x: &impl Sound)` |
+| Generic trait bound | `fn f<T: Sound>(x: &T)` |
+| When to use a generic trait bound | When several parameters must share the exact same type |
+
+The final lesson of this unit is a project: building a **Simple Bank Account** using the structs and methods you've learned throughout this unit.

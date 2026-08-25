@@ -1,0 +1,164 @@
+---
+title: "Enum Dasar"
+unit: 7
+lesson: 3
+description: "Merepresentasikan nilai yang bisa berupa salah satu dari beberapa varian, termasuk varian berdata"
+objectives:
+  - "Mendefinisikan enum dengan beberapa varian"
+  - "Membuat enum yang varian-nya membawa data"
+  - "Memakai match untuk menangani setiap varian enum"
+estimatedTime: 30
+prerequisites: ["unit-7/02-method-dan-impl"]
+difficulty: "beginner"
+tags: ["enum", "match"]
+---
+
+# Enum Dasar
+
+Struct mengelompokkan data yang **semuanya** harus ada sekaligus (nama **dan** umur). Kadang kamu justru butuh merepresentasikan "nilai ini salah satu **dari** beberapa kemungkinan" — misalnya arah mata angin, atau status pesanan. Untuk ini, Rust punya **enum** (enumeration).
+
+## Enum Sederhana
+
+```rust
+enum Arah {
+    Utara,
+    Selatan,
+    Timur,
+    Barat,
+}
+
+fn main() {
+    let a = Arah::Utara;
+    match a {
+        Arah::Utara => println!("Menghadap utara"),
+        Arah::Selatan => println!("Menghadap selatan"),
+        Arah::Timur => println!("Menghadap timur"),
+        Arah::Barat => println!("Menghadap barat"),
+    }
+}
+```
+
+```
+Menghadap utara
+```
+
+## Bedah Kode
+
+**`enum Arah { Utara, Selatan, Timur, Barat }`** — mendefinisikan tipe `Arah` yang nilainya harus salah satu dari 4 **varian** ini, tidak ada kemungkinan lain.
+
+**`Arah::Utara`** — mengakses satu varian lewat `::` (bukan titik seperti field struct).
+
+**`match a { ... }`** — ingat dari Unit 2, `match` harus **exhaustive** (menangani semua kemungkinan). Untuk enum, ini berarti setiap varian harus punya cabangnya sendiri (atau ditangkap `_`) — compiler akan **menolak compile** kalau ada varian yang lupa ditangani. Ini keuntungan besar: kamu tidak akan lupa menangani sebuah kasus tanpa disadari.
+
+## Enum dengan Data per Varian
+
+Fitur yang membuat enum Rust jauh lebih kuat dari enum kebanyakan bahasa lain: setiap varian bisa **membawa data sendiri**.
+
+```rust
+enum Bentuk {
+    Lingkaran(f64),
+    Persegi(f64),
+}
+
+fn luas(b: &Bentuk) -> f64 {
+    match b {
+        Bentuk::Lingkaran(r) => 3.14159 * r * r,
+        Bentuk::Persegi(sisi) => sisi * sisi,
+    }
+}
+
+fn main() {
+    let l = Bentuk::Lingkaran(3.0);
+    let p = Bentuk::Persegi(4.0);
+    println!("Luas lingkaran: {:.2}", luas(&l));
+    println!("Luas persegi: {:.2}", luas(&p));
+}
+```
+
+```
+Luas lingkaran: 28.27
+Luas persegi: 16.00
+```
+
+**`Bentuk::Lingkaran(f64)`** — varian `Lingkaran` membawa satu nilai `f64` (jari-jarinya). **`Bentuk::Persegi(f64)`** — varian `Persegi` juga membawa `f64` (panjang sisinya), tapi berarti sesuatu yang berbeda.
+
+**`match b { Bentuk::Lingkaran(r) => ..., Bentuk::Persegi(sisi) => ... }`** — `match` di sini sekaligus **mengekstrak** data yang dibawa tiap varian (`r`, `sisi`) langsung ke dalam variabel yang bisa dipakai di masing-masing cabang.
+
+:::note
+Kemampuan enum "membawa data berbeda per varian" ini adalah fondasi dari `Option` dan `Result` yang akan kamu pelajari formal di Unit 8 — `Option<T>` sebenarnya cuma enum dengan dua varian: `Some(T)` (membawa data) dan `None` (tidak membawa apa-apa). Sekarang kamu sudah tahu cara kerjanya di balik layar!
+:::
+
+## Kesalahan Umum
+
+1. **Lupa menangani salah satu varian di `match`:** Compiler akan menolak compile dengan pesan seperti "non-exhaustive patterns" — ini fitur keamanan, bukan gangguan. Tambahkan cabang yang hilang, atau `_ => ...` sebagai catch-all kalau memang sengaja tidak peduli sisanya.
+
+2. **Mengira semua varian enum harus membawa data yang sama:** Seperti contoh `Bentuk`, tiap varian bisa membawa jenis data yang benar-benar berbeda (atau tidak membawa data sama sekali, seperti `Arah`).
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l3-ex1"
+  title="Hitung Luas Bentuk"
+  description="Lengkapi kode agar mencetak `Luas lingkaran: 28.27` diikuti `Luas persegi: 16.00`."
+  type="code-output"
+  expectedOutput="Luas lingkaran: 28.27
+Luas persegi: 16.00"
+  starterCode={`enum Bentuk {
+    Lingkaran(f64),
+    Persegi(f64),
+}
+
+fn luas(b: &Bentuk) -> f64 {
+    match b {
+        Bentuk::Lingkaran(r) => 3.14159 * r * r,
+        Bentuk::Persegi(sisi) => sisi * sisi,
+    }
+}
+
+fn main() {
+    let l = Bentuk::Lingkaran(3.0);
+    let p = Bentuk::Persegi(4.0);
+    println!("Luas lingkaran: {:.2}", luas(&l));
+    println!("Luas persegi: {:.2}", luas(&p));
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "3.14159 x 3.0 x 3.0 dibulatkan 2 desimal jadi 28.27."]}
+  explanation="match b mengekstrak data yang dibawa tiap varian (r untuk Lingkaran, sisi untuk Persegi) lalu menghitung rumus luas yang sesuai."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u7l3-ex2"
+  title="Kenapa match Enum Harus Exhaustive?"
+  description="Kenapa Rust mewajibkan match pada enum menangani SEMUA varian yang mungkin?"
+  type="multiple-choice"
+  options={["Supaya compiler bisa mendeteksi lupa menangani sebuah kasus sejak compile-time, bukan ketahuan saat runtime", "Karena enum di Rust maksimal hanya boleh 2 varian", "Karena match hanya bisa dipakai untuk enum, tidak untuk tipe lain", "Supaya program berjalan lebih cepat"]}
+  correctIndex={0}
+  hints={["Bandingkan dengan bahasa yang mengizinkan switch tanpa default case, di mana kasus yang terlewat baru ketahuan saat runtime.", "Exhaustiveness adalah fitur keamanan Rust."]}
+  explanation="Rust mewajibkan match menangani semua varian enum (exhaustive) supaya compiler bisa mendeteksi kasus yang lupa ditangani sejak compile-time — mencegah bug di mana sebuah kemungkinan baru ketahuan terlewat saat program sudah berjalan di production."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u7l3-ex3"
+  title="Lengkapi Definisi Enum Berdata"
+  description="Lengkapi definisi varian Lingkaran agar membawa data berupa jari-jari bertipe f64."
+  type="fill-blank"
+  template="enum Bentuk { Lingkaran({{BLANK}}), Persegi(f64) }"
+  blanks={["f64"]}
+  hints={["Tipe data untuk angka desimal yang dipakai sebagai jari-jari."]}
+  explanation="Lingkaran(f64) berarti varian Lingkaran membawa satu nilai bertipe f64, dipakai sebagai jari-jari lingkaran."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Enum sederhana | `enum Arah { Utara, Selatan, Timur, Barat }` |
+| Akses varian | `Arah::Utara` |
+| Enum berdata | `enum Bentuk { Lingkaran(f64), Persegi(f64) }` |
+| match exhaustive | Semua varian wajib ditangani |
+
+Lesson berikutnya membahas pattern matching yang lebih lanjut — `if let` dan `while let` sebagai versi ringkas `match` untuk satu pattern saja.

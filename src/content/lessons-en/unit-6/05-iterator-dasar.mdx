@@ -1,0 +1,124 @@
+---
+title: "Basic Iterators"
+unit: 6
+lesson: 5
+description: "Processing collections concisely with .map(), .filter(), and .collect()"
+objectives:
+  - "Use .filter() to narrow down elements based on a condition"
+  - "Use .map() to transform each element"
+  - "Use .collect() to gather an iterator's results into a new Vec"
+estimatedTime: 35
+prerequisites: ["unit-6/04-array-dan-tuple"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["iterator", "map", "filter", "collect"]
+---
+
+# Basic Iterators
+
+You've been using `for x in &vector` to iterate a Vector. Rust has a more concise way to express "process every element, produce a new Vector": **iterator adapters** like `.filter()` and `.map()`, wrapped up with `.collect()`.
+
+## Filtering Elements with `.filter()`
+
+```rust
+fn main() {
+    let numbers = vec![1, 2, 3, 4, 5, 6];
+    let evens: Vec<i32> = numbers.iter().filter(|&&n| n % 2 == 0).cloned().collect();
+    println!("{:?}", evens);
+}
+```
+
+```
+[2, 4, 6]
+```
+
+## Breaking Down the Code
+
+**`.iter()`** — turns the Vector into an iterator (a sequence of values that can be processed one at a time), borrowing its elements (not transferring ownership — consistent with the `&vector` pattern you already learned).
+
+**`.filter(|&&n| n % 2 == 0)`** — keeps only the elements for which the closure (remember Unit 4!) inside returns `true`. The `|&&n|` pattern here is because `.iter()` produces a double reference (`&&i32`) — this technical detail doesn't need to be memorized right now, just know that iterators over references sometimes need an extra `&` in the closure parameter.
+
+**`.cloned()`** — copies each element so the result is a plain `Vec<i32>` (not `Vec<&i32>`).
+
+**`.collect()`** — gathers the iterator's results into a new collection (here, `Vec<i32>`). Since `.collect()` can produce many kinds of collections, you almost always need a type annotation like `Vec<i32>` so Rust knows which collection you want.
+
+## Transforming Each Element with `.map()`
+
+```rust
+fn main() {
+    let numbers = vec![1, 2, 3];
+    let doubled: Vec<i32> = numbers.iter().map(|n| n * 2).collect();
+    println!("{:?}", doubled);
+}
+```
+
+```
+[2, 4, 6]
+```
+
+`.map(|n| n * 2)` runs the closure `n * 2` for **every** element, producing a new iterator of the results (here `.map()` automatically copies the dereferenced `i32` value, since `i32` is a `Copy` type — remember Unit 5).
+
+:::tip
+The chain `.iter().filter(...).map(...).collect()` is an extremely common pattern in idiomatic Rust code — much more concise than writing a manual loop that `.push()`es into an empty `Vec` one element at a time, and often just as fast (the Rust compiler is very good at optimizing iterator chains).
+:::
+
+## Common Mistakes
+
+1. **Forgetting the type annotation on `.collect()`'s result:** `.collect()` needs to know what target collection you want. If you write `let result = numbers.iter().map(...).collect();` with no type annotation anywhere, the compiler will error because it doesn't know what to collect into.
+
+2. **Thinking `.map()`/`.filter()` mutate the original Vector:** Neither of them changes `numbers` — they produce a **new** iterator/collection. `numbers` itself stays exactly as it was.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u6l5-ex1"
+  title="Double Every Element"
+  description="Complete the code so every element is doubled, printing `[2, 4, 6]`."
+  type="code-output"
+  expectedOutput="[2, 4, 6]"
+  starterCode={`fn main() {
+    let numbers = vec![1, 2, 3];
+    let doubled: Vec<i32> = numbers.iter().map(|n| n * 2).collect();
+    println!("{:?}", doubled);
+}`}
+  hints={["This code is actually already correct — try running it first.", "map(|n| n * 2) multiplies each element by 2."]}
+  explanation="numbers.iter().map(|n| n * 2).collect() produces a new Vector containing every element of numbers multiplied by 2."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u6l5-ex2"
+  title="The Purpose of .collect()"
+  description="What is the main purpose of .collect() in an iterator chain like .iter().map(...).collect()?"
+  type="multiple-choice"
+  options={["Gathering an iterator's results into a new collection (e.g. a Vec)", "Removing all elements from the original Vector", "Sorting elements from smallest to largest", "Automatically turning a Vector into a HashMap"]}
+  correctIndex={0}
+  hints={["collect() is usually the last step in an iterator chain.", "Its result needs a type annotation so Rust knows what collection you want."]}
+  explanation=".collect() gathers the values produced by an iterator chain (after .map(), .filter(), etc.) into a concrete collection, most commonly Vec<T> — a type annotation is needed because .collect() can produce many kinds of collections."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u6l5-ex3"
+  title="Complete the Even Filter"
+  description="Complete the filter closure so it only keeps even numbers."
+  type="fill-blank"
+  template="numbers.iter().filter(|&&n| n % 2 == {{BLANK}}).cloned().collect()"
+  blanks={["0"]}
+  hints={["An even number has no remainder when divided by 2."]}
+  explanation="n % 2 == 0 checks whether n divides evenly by 2 with no remainder, which is the defining trait of an even number."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Turn into an iterator | `v.iter()` |
+| Filter elements | `.filter(|x| condition)` |
+| Transform each element | `.map(|x| expression)` |
+| Gather results | `.collect()` (needs a type annotation) |
+
+The next lesson is this unit's **closing project**: combining Vectors and Tuples to build a Student Grade Book program that computes the average and highest score.

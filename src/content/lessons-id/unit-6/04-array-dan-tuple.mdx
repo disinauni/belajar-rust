@@ -1,0 +1,129 @@
+---
+title: "Array & Tuple"
+unit: 6
+lesson: 4
+description: "Array berukuran tetap dan Tuple untuk mengelompokkan nilai bertipe campuran"
+objectives:
+  - "Membedakan Array (ukuran tetap) dari Vector (ukuran dinamis)"
+  - "Membuat dan mengakses elemen Array"
+  - "Membuat dan men-destructure Tuple"
+estimatedTime: 30
+prerequisites: ["unit-6/03-hashmap"]
+difficulty: "beginner"
+tags: ["array", "tuple", "collection"]
+---
+
+# Array & Tuple
+
+Kamu sudah kenal `Vec` (ukuran dinamis) sejak lesson pertama unit ini, dan tuple sekilas di Unit 4 (multiple return values). Sekarang saatnya lihat **Array** — sepupu `Vec` yang ukurannya **tetap** — dan mendalami **Tuple** lebih jauh.
+
+## Array: Ukuran Tetap, Diketahui Saat Compile
+
+```rust
+fn main() {
+    let angka: [i32; 5] = [1, 2, 3, 4, 5];
+    println!("Array: {:?}", angka);
+    println!("Elemen pertama: {}", angka[0]);
+    println!("Panjang: {}", angka.len());
+}
+```
+
+```
+Array: [1, 2, 3, 4, 5]
+Elemen pertama: 1
+Panjang: 5
+```
+
+## Bedah Kode
+
+**`[i32; 5]`** — tipe array berisi 5 elemen `i32`. Angka `5` di sini bagian dari **tipe**-nya, bukan sekadar nilai — array `[i32; 5]` dan `[i32; 3]` dianggap dua tipe berbeda oleh Rust.
+
+**Beda dari `Vec`:** Array disimpan di **stack** (ukurannya tetap dan diketahui saat compile, ingat Unit 5), sedangkan `Vec` disimpan di **heap** karena bisa bertambah/berkurang. Array tidak punya `.push()` — ukurannya tidak bisa berubah setelah dibuat.
+
+:::tip
+Kapan pakai Array vs `Vec`? Pakai **Array** kalau jumlah elemennya pasti tetap dan diketahui sejak menulis kode (misalnya 7 hari dalam seminggu). Pakai **`Vec`** kalau jumlah elemennya bisa berubah saat program berjalan (misalnya daftar siswa yang bisa bertambah). Di praktik sehari-hari, `Vec` jauh lebih sering dipakai karena lebih fleksibel.
+:::
+
+## Tuple: Kumpulan Nilai Bertipe Campuran
+
+Berbeda dari Array/`Vec` yang semua elemennya harus bertipe sama, Tuple boleh mencampur tipe berbeda dalam satu grup:
+
+```rust
+fn main() {
+    let titik: (i32, i32) = (3, 7);
+    let (x, y) = titik;
+    println!("x = {}, y = {}", x, y);
+}
+```
+
+```
+x = 3, y = 7
+```
+
+**`let (x, y) = titik;`** — ini disebut **destructuring**: memecah tuple menjadi variabel-variabel terpisah sekaligus, jauh lebih ringkas daripada menulis `titik.0` dan `titik.1` satu-satu (walau akses lewat `.0`/`.1` juga valid).
+
+:::note
+Kamu sudah memakai Tuple sejak Unit 4 untuk multiple return values (`fn min_max(...) -> (i32, i32)`). Sekarang kamu tahu Tuple juga berguna sebagai cara cepat mengelompokkan beberapa nilai terkait tanpa perlu membuat struct — meski untuk data yang lebih kompleks dengan nama field yang jelas, struct (Unit 7) biasanya pilihan yang lebih baik.
+:::
+
+## Kesalahan Umum
+
+1. **Mencoba `.push()` pada Array:** Array ukurannya tetap — kalau butuh menambah elemen, gunakan `Vec` sejak awal.
+
+2. **Lupa bahwa urutan elemen Tuple penting:** `let (x, y) = titik;` mengasumsikan elemen pertama adalah `x` dan kedua adalah `y`, sesuai urutan saat Tuple dibuat. Tertukar urutan destructuring akan menghasilkan nilai yang salah tempat (bukan error compile, karena tipenya tetap cocok).
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u6l4-ex1"
+  title="Destructure Tuple"
+  description="Lengkapi kode agar mencetak `x = 3, y = 7` dengan men-destructure tuple titik."
+  type="code-output"
+  expectedOutput="x = 3, y = 7"
+  starterCode={`fn main() {
+    let titik: (i32, i32) = (3, 7);
+    let (x, y) = titik;
+    println!("x = {}, y = {}", x, y);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "Elemen pertama tuple menjadi x, elemen kedua menjadi y."]}
+  explanation="let (x, y) = titik; memecah tuple (3, 7) sehingga x = 3 dan y = 7, sesuai urutan elemen aslinya."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u6l4-ex2"
+  title="Array vs Vec"
+  description="Apa perbedaan utama antara Array dan Vec di Rust?"
+  type="multiple-choice"
+  options={["Array berukuran tetap (diketahui saat compile), Vec bisa bertambah/berkurang saat program berjalan", "Array dan Vec sebenarnya sama persis", "Vec hanya bisa menyimpan String, Array bisa menyimpan tipe apa pun", "Array disimpan di heap, Vec disimpan di stack"]}
+  correctIndex={0}
+  hints={["Pikirkan tipe [i32; 5] — angka 5 bagian dari tipenya.", "Vec punya method .push(), Array tidak."]}
+  explanation="Array punya ukuran tetap yang menjadi bagian dari tipenya sendiri ([i32; 5] berbeda tipe dari [i32; 3]) dan disimpan di stack. Vec disimpan di heap dan bisa bertambah/berkurang ukurannya kapan saja saat program berjalan."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u6l4-ex3"
+  title="Lengkapi Deklarasi Array"
+  description="Lengkapi tipe array yang menyimpan 5 elemen i32."
+  type="fill-blank"
+  template="let angka: [i32; {{BLANK}}] = [1, 2, 3, 4, 5];"
+  blanks={["5"]}
+  hints={["Angka ini harus sama dengan jumlah elemen di dalam array."]}
+  explanation="[i32; 5] berarti array berisi tepat 5 elemen bertipe i32 — jumlah ini harus sama dengan jumlah elemen literalnya."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Array (ukuran tetap) | `let a: [i32; 5] = [1,2,3,4,5];` |
+| Tuple (tipe campuran) | `let t: (i32, f64) = (1, 2.5);` |
+| Akses Array | `a[0]` |
+| Akses Tuple | `t.0`, `t.1` |
+| Destructure Tuple | `let (x, y) = t;` |
+
+Lesson berikutnya membahas **iterator** — cara memproses koleksi (Vector, Array, dll.) secara ringkas dengan `.map()`, `.filter()`, dan `.collect()`.

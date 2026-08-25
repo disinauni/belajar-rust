@@ -1,0 +1,157 @@
+---
+title: "Project: Bank Account"
+unit: 7
+lesson: 8
+description: "Building a simple bank account system with structs, methods, and &mut self"
+objectives:
+  - "Combine struct, impl, and &mut self into one complete program"
+  - "Handle an insufficient-balance condition with simple logic"
+estimatedTime: 90
+prerequisites: ["unit-7/07-trait-sebagai-parameter"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["project", "struct", "method"]
+---
+
+# Project: Bank Account
+
+The Unit 7 closer: building a simple bank account program that combines everything you've learned — a struct to store data, methods with `&mut self` to change the balance, and conditional logic to handle a withdrawal that exceeds the balance.
+
+## An `Account` Struct with Deposit & Withdraw Methods
+
+```rust
+struct Account {
+    owner: String,
+    balance: f64,
+}
+
+impl Account {
+    fn new(owner: &str, initial_balance: f64) -> Account {
+        Account {
+            owner: String::from(owner),
+            balance: initial_balance,
+        }
+    }
+
+    fn deposit(&mut self, amount: f64) {
+        self.balance += amount;
+        println!("{} deposits {}. Balance: {}", self.owner, amount, self.balance);
+    }
+
+    fn withdraw(&mut self, amount: f64) {
+        if amount > self.balance {
+            println!("Insufficient balance!");
+        } else {
+            self.balance -= amount;
+            println!("{} withdraws {}. Balance: {}", self.owner, amount, self.balance);
+        }
+    }
+}
+
+fn main() {
+    let mut account = Account::new("Andy", 100000.0);
+    account.deposit(50000.0);
+    account.withdraw(30000.0);
+    account.withdraw(1000000.0);
+}
+```
+
+```
+Andy deposits 50000. Balance: 150000
+Andy withdraws 30000. Balance: 120000
+Insufficient balance!
+```
+
+## Breaking Down the Code
+
+**`fn new(owner: &str, initial_balance: f64) -> Account`** — this is called an **associated function** (a function "attached" to the struct via `impl`, but not taking `self` — called via `Account::new(...)`, not `instance.new(...)`). It works as the conventional "constructor" in Rust — you'll often see this `Type::new(...)` pattern.
+
+**`owner: &str` as the parameter, but the field is `String`** — the parameter accepts `&str` (more flexible, can take a string literal directly like `"Andy"`), then `String::from(owner)` creates a `String` that's **owned** by the struct (remember Unit 5 — a struct needs to own its own data, it can't "borrow" forever).
+
+**`fn deposit(&mut self, amount: f64)`** — `&mut self` because this method mutates `self.balance`.
+
+**`fn withdraw(&mut self, amount: f64)`** — notice the condition handling: if `amount > self.balance`, the program **doesn't** change the balance at all and just prints a message. This is simple `if-else` logic (remember Unit 2) — Unit 8 will later show a more formal way to represent "this operation can fail" using `Result`.
+
+:::note
+`let mut account = Account::new(...)` — `account` itself must be `mut` in `main`, because the `deposit`/`withdraw` methods borrow it mutably (`&mut self`). This is consistent end to end: an instance's mutability must be declared at the point it's created, before any `&mut self` method can be called on it.
+:::
+
+## Common Mistakes
+
+1. **Forgetting `mut` on `let mut account`:** If `account` is declared without `mut`, calling `account.deposit(...)` fails to compile — same as the `&mut self` pattern you learned in Lesson 2.
+
+2. **Mutating the balance before validating the condition:** Notice the order in `withdraw`: the `if amount > self.balance` check happens **before** `self.balance -= amount`. If the order were reversed, the balance could go negative first and only get checked afterward — a classic bug that happens when validation is written too late.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l8-ex1"
+  title="Run the Bank Account Simulation"
+  description="Run the bank account program below and confirm the result is three lines: a successful deposit, a successful withdrawal, then a failed withdrawal due to insufficient balance."
+  type="code-output"
+  expectedOutput="Andy deposits 50000. Balance: 150000
+Andy withdraws 30000. Balance: 120000
+Insufficient balance!"
+  starterCode={`struct Account {
+    owner: String,
+    balance: f64,
+}
+
+impl Account {
+    fn new(owner: &str, initial_balance: f64) -> Account {
+        Account {
+            owner: String::from(owner),
+            balance: initial_balance,
+        }
+    }
+
+    fn deposit(&mut self, amount: f64) {
+        self.balance += amount;
+        println!("{} deposits {}. Balance: {}", self.owner, amount, self.balance);
+    }
+
+    fn withdraw(&mut self, amount: f64) {
+        if amount > self.balance {
+            println!("Insufficient balance!");
+        } else {
+            self.balance -= amount;
+            println!("{} withdraws {}. Balance: {}", self.owner, amount, self.balance);
+        }
+    }
+}
+
+fn main() {
+    let mut account = Account::new("Andy", 100000.0);
+    account.deposit(50000.0);
+    account.withdraw(30000.0);
+    account.withdraw(1000000.0);
+}`}
+  hints={["This code is actually already correct — try running it first.", "100000 + 50000 = 150000, then 150000 - 30000 = 120000, then 1000000 > 120000 so it fails."]}
+  explanation="After depositing 50000, the balance becomes 150000. After withdrawing 30000, it becomes 120000. Withdrawing 1000000 fails because it exceeds the remaining balance (120000), so only a message is printed and the balance stays unchanged."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u7l8-ex2"
+  title="Why Is new() Called via Account::new(), Not instance.new()?"
+  description="Why is the new() function called as Account::new(...), rather than instance.new(...) like deposit()/withdraw()?"
+  type="multiple-choice"
+  options={["Because new() doesn't take a self parameter, so there's no instance yet to call it through with a dot", "Because new() isn't actually part of impl Account", "Because Rust forbids calling an associated function with a dot under any circumstances", "Because new() can only be called once per program"]}
+  correctIndex={0}
+  hints={["Compare the signature fn new(owner: &str, initial_balance: f64) with fn deposit(&mut self, amount: f64).", "A method needs an existing instance (self); an associated function doesn't."]}
+  explanation="new() doesn't take self as a parameter, so it isn't a regular method — it's called an associated function, called via Type::function(...) because there's no instance yet to call it through with a dot. In fact, new() is exactly what produces that very first instance."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Applied in this project |
+|---|---|
+| Associated function | `Account::new(...)` — a constructor, no `self` |
+| `&mut self` | `deposit()`/`withdraw()` — mutate `balance` |
+| Validate before mutating state | Check `amount > self.balance` before subtracting |
+| Field ownership | `owner: String` is fully owned by `Account` |
+
+Congratulations, you've finished Unit 7! You can now organize data with structs, give it behavior through methods, model variants with enums, and share behavior across types through traits. The next unit covers **Error Handling** — Rust's idiomatic way of handling failure with `Option` and `Result`, including a better way to handle the "withdrawal failed" case you handled simply here.

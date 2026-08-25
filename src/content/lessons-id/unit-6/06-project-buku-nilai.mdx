@@ -1,0 +1,139 @@
+---
+title: "Project: Buku Nilai Siswa"
+unit: 6
+lesson: 6
+description: "Menggabungkan Vector dan Tuple untuk menghitung rata-rata dan nilai tertinggi sekelompok siswa"
+objectives:
+  - "Menggabungkan Vector, Tuple, dan iterasi dengan referensi dalam satu program"
+  - "Menghitung rata-rata dan mencari nilai maksimum dari kumpulan data"
+estimatedTime: 90
+prerequisites: ["unit-6/05-iterator-dasar"]
+difficulty: "beginner"
+tags: ["project", "vector", "tuple"]
+---
+
+# Project: Buku Nilai Siswa
+
+Saatnya menggabungkan semua yang kamu pelajari di unit ini — Vector, Tuple, dan iterasi dengan referensi — untuk membangun program nyata: menghitung rata-rata dan mencari nilai tertinggi dari sekelompok siswa.
+
+## Struktur Data yang Dipakai
+
+Karena struct (Unit 7) belum kita pelajari, kita gunakan `Vec<(String, f64)>` — Vector berisi Tuple `(nama, nilai)`. Ini kombinasi yang cukup umum untuk data sederhana sebelum kamu butuh struct yang lebih formal.
+
+```rust
+fn main() {
+    let siswa: Vec<(String, f64)> = vec![
+        (String::from("Andi"), 85.0),
+        (String::from("Budi"), 90.0),
+        (String::from("Citra"), 78.0),
+    ];
+
+    let mut total = 0.0;
+    let mut nama_tertinggi = String::new();
+    let mut nilai_tertinggi = 0.0;
+
+    for (nama, nilai) in &siswa {
+        total += nilai;
+        if *nilai > nilai_tertinggi {
+            nilai_tertinggi = *nilai;
+            nama_tertinggi = nama.clone();
+        }
+    }
+
+    let rata_rata = total / siswa.len() as f64;
+    println!("Rata-rata: {:.2}", rata_rata);
+    println!("Nilai tertinggi: {} ({})", nama_tertinggi, nilai_tertinggi);
+}
+```
+
+```
+Rata-rata: 84.33
+Nilai tertinggi: Budi (90)
+```
+
+## Bedah Kode
+
+**`Vec<(String, f64)>`** — Vector berisi Tuple `(nama: String, nilai: f64)`. Setiap elemen menggabungkan dua data terkait.
+
+**`for (nama, nilai) in &siswa`** — mengiterasi Vector **sekaligus** men-destructure setiap Tuple-nya langsung di dalam `for`. `&siswa` memastikan kita hanya meminjam, bukan memindahkan ownership `siswa` (dibutuhkan lagi untuk `.len()` setelahnya).
+
+**`*nilai`** — karena `nilai` di sini bertipe `&f64` (referensi, hasil peminjaman dari `&siswa`), kita perlu **dereference** dengan `*` untuk membandingkannya dengan `f64` biasa (`nilai_tertinggi`). `*nilai` berarti "ambil nilai yang ditunjuk oleh referensi ini".
+
+**`nama.clone()`** — `nama` juga `&String` (dipinjam dari Tuple di dalam Vector). Karena kita ingin **menyimpan** nama ke `nama_tertinggi` (bukan sekadar membaca sekilas), kita perlu `.clone()` untuk membuat salinan independen — ingat Unit 5, kita tidak bisa memindahkan ownership dari sesuatu yang cuma dipinjam.
+
+**`siswa.len() as f64`** — `.len()` mengembalikan `usize` (tipe integer untuk ukuran), sedangkan `total` bertipe `f64`. `as f64` mengkonversi tipe secara eksplisit (ingat Unit 1) supaya pembagian `total / siswa.len() as f64` valid.
+
+**`{:.2}`** — format specifier untuk membatasi angka desimal jadi 2 digit di belakang koma.
+
+:::note
+Perhatikan betapa banyak konsep dari unit-unit sebelumnya yang dipakai bersamaan di sini: ownership & borrowing (Unit 5), Vector & Tuple (unit ini), konversi tipe (Unit 1), dan format string (Unit 1). Ini normal — program nyata jarang memakai satu konsep terisolasi, tapi mengombinasikan banyak hal yang sudah kamu pelajari sedikit-sedikit.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa dereference (`*`) saat membandingkan referensi dengan nilai biasa:** Saat mengiterasi `&siswa`, elemen-elemennya jadi referensi. Membandingkan `&f64` langsung dengan `f64` tanpa `*` akan menyebabkan error tipe.
+
+2. **Lupa `.clone()` saat ingin menyimpan String yang dipinjam:** Kalau kamu hanya ingin **membaca** `nama` sekali, tidak perlu clone. Tapi kalau ingin **menyimpannya** ke variabel lain yang harus tetap valid setelah loop (seperti `nama_tertinggi` di sini), kamu butuh `.clone()`.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u6l6-ex1"
+  title="Hitung Rata-Rata & Nilai Tertinggi"
+  description="Jalankan program buku nilai berikut dan pastikan hasilnya `Rata-rata: 84.33` diikuti `Nilai tertinggi: Budi (90)` di baris berikutnya."
+  type="code-output"
+  expectedOutput="Rata-rata: 84.33
+Nilai tertinggi: Budi (90)"
+  starterCode={`fn main() {
+    let siswa: Vec<(String, f64)> = vec![
+        (String::from("Andi"), 85.0),
+        (String::from("Budi"), 90.0),
+        (String::from("Citra"), 78.0),
+    ];
+
+    let mut total = 0.0;
+    let mut nama_tertinggi = String::new();
+    let mut nilai_tertinggi = 0.0;
+
+    for (nama, nilai) in &siswa {
+        total += nilai;
+        if *nilai > nilai_tertinggi {
+            nilai_tertinggi = *nilai;
+            nama_tertinggi = nama.clone();
+        }
+    }
+
+    let rata_rata = total / siswa.len() as f64;
+    println!("Rata-rata: {:.2}", rata_rata);
+    println!("Nilai tertinggi: {} ({})", nama_tertinggi, nilai_tertinggi);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "(85 + 90 + 78) / 3 = 84.33 (dibulatkan 2 desimal)."]}
+  explanation="Total nilai 85 + 90 + 78 = 253, dibagi 3 siswa menghasilkan rata-rata 84.33. Budi punya nilai tertinggi yaitu 90."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u6l6-ex2"
+  title="Kenapa Perlu clone() di Sini?"
+  description="Kenapa nama_tertinggi = nama.clone(); memerlukan .clone(), bukan langsung nama_tertinggi = nama;?"
+  type="multiple-choice"
+  options={["Karena nama adalah referensi (&String) hasil peminjaman dari &siswa, bukan String yang bisa dipindahkan ownership-nya", "Karena clone() wajib dipanggil setiap kali memakai String", "Karena tanpa clone() program akan error compile total, tidak ada hubungannya dengan ownership", "Karena nama_tertinggi bertipe berbeda dari nama"]}
+  correctIndex={0}
+  hints={["Ingat Unit 5 — kamu tidak bisa memindahkan ownership dari sesuatu yang hanya dipinjam.", "for (nama, nilai) in &siswa membuat nama dan nilai jadi referensi."]}
+  explanation="Karena mengiterasi &siswa, nama bertipe &String (dipinjam), bukan String. Kita tidak boleh memindahkan ownership dari data yang cuma dipinjam, jadi .clone() dipakai untuk membuat salinan independen yang bisa disimpan ke nama_tertinggi."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Penerapan di project ini |
+|---|---|
+| `Vec<(String, f64)>` | Menyimpan data siswa sebagai Vector of Tuple |
+| `for (a, b) in &v` | Iterasi + destructure sekaligus, tanpa memindahkan ownership |
+| `*referensi` | Dereference untuk membandingkan/menghitung nilai |
+| `.clone()` | Menyalin String yang dipinjam saat perlu disimpan |
+| `as f64` | Konversi tipe untuk pembagian desimal |
+
+Selamat, kamu sudah menyelesaikan Unit 6! Unit berikutnya membahas **Struct, Enum & Trait** — cara Rust mengorganisir data dan perilaku dengan lebih formal daripada sekadar Tuple, termasuk bagaimana project Buku Nilai ini bisa ditulis ulang jauh lebih rapi dengan struct.

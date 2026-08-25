@@ -1,0 +1,123 @@
+---
+title: "Iterator Dasar"
+unit: 6
+lesson: 5
+description: "Memproses koleksi secara ringkas dengan .map(), .filter(), dan .collect()"
+objectives:
+  - "Memakai .filter() untuk menyaring elemen berdasarkan kondisi"
+  - "Memakai .map() untuk mengubah setiap elemen"
+  - "Memakai .collect() untuk mengumpulkan hasil iterator jadi Vec baru"
+estimatedTime: 35
+prerequisites: ["unit-6/04-array-dan-tuple"]
+difficulty: "beginner"
+tags: ["iterator", "map", "filter", "collect"]
+---
+
+# Iterator Dasar
+
+Kamu sudah memakai `for x in &vektor` untuk mengiterasi Vector. Rust punya cara yang lebih ringkas untuk pola "proses semua elemen, hasilkan Vector baru": **iterator adapter** seperti `.filter()` dan `.map()`, ditutup dengan `.collect()`.
+
+## Menyaring Elemen dengan `.filter()`
+
+```rust
+fn main() {
+    let angka = vec![1, 2, 3, 4, 5, 6];
+    let genap: Vec<i32> = angka.iter().filter(|&&n| n % 2 == 0).cloned().collect();
+    println!("{:?}", genap);
+}
+```
+
+```
+[2, 4, 6]
+```
+
+## Bedah Kode
+
+**`.iter()`** — mengubah Vector menjadi iterator (urutan nilai yang bisa diproses satu per satu), meminjam elemen-elemennya (bukan memindahkan ownership — konsisten dengan pola `&vektor` yang sudah kamu pelajari).
+
+**`.filter(|&&n| n % 2 == 0)`** — mengambil hanya elemen yang membuat closure (ingat Unit 4!) di dalamnya mengembalikan `true`. Pola `|&&n|` di sini karena `.iter()` menghasilkan referensi ganda (`&&i32`) — detail teknis ini tidak perlu dihafal sekarang, cukup tahu bahwa kadang perlu `&` ekstra di parameter closure saat bekerja dengan iterator referensi.
+
+**`.cloned()`** — menyalin setiap elemen supaya hasilnya `Vec<i32>` biasa (bukan `Vec<&i32>`).
+
+**`.collect()`** — mengumpulkan hasil iterator jadi koleksi baru (di sini `Vec<i32>`). Karena `.collect()` bisa menghasilkan berbagai jenis koleksi, kamu hampir selalu perlu anotasi tipe seperti `Vec<i32>` supaya Rust tahu koleksi apa yang kamu inginkan.
+
+## Mengubah Setiap Elemen dengan `.map()`
+
+```rust
+fn main() {
+    let angka = vec![1, 2, 3];
+    let dua_kali: Vec<i32> = angka.iter().map(|n| n * 2).collect();
+    println!("{:?}", dua_kali);
+}
+```
+
+```
+[2, 4, 6]
+```
+
+`.map(|n| n * 2)` menjalankan closure `n * 2` untuk **setiap** elemen, menghasilkan iterator baru berisi hasil-hasilnya (di sini `.map()` otomatis meng-copy nilai `i32` yang di-dereference, karena `i32` adalah tipe `Copy` — ingat Unit 5).
+
+:::tip
+Rantai `.iter().filter(...).map(...).collect()` adalah pola yang sangat umum di kode Rust idiomatik — jauh lebih ringkas dibanding menulis loop manual dengan `Vec` kosong yang di-`push()` satu-satu, dan sering kali sama cepatnya (compiler Rust sangat pandai mengoptimalkan rantai iterator).
+:::
+
+## Kesalahan Umum
+
+1. **Lupa anotasi tipe hasil `.collect()`:** `.collect()` perlu tahu koleksi target apa yang diinginkan. Kalau kamu menulis `let hasil = angka.iter().map(...).collect();` tanpa anotasi tipe di manapun, compiler akan error karena tidak tahu harus mengumpulkan jadi apa.
+
+2. **Mengira `.map()`/`.filter()` mengubah Vector aslinya:** Keduanya **tidak** mengubah `angka` — mereka menghasilkan iterator/koleksi **baru**. `angka` sendiri tetap sama seperti sebelumnya.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u6l5-ex1"
+  title="Kalikan Setiap Elemen"
+  description="Lengkapi kode agar setiap elemen dikalikan 2, mencetak `[2, 4, 6]`."
+  type="code-output"
+  expectedOutput="[2, 4, 6]"
+  starterCode={`fn main() {
+    let angka = vec![1, 2, 3];
+    let dua_kali: Vec<i32> = angka.iter().map(|n| n * 2).collect();
+    println!("{:?}", dua_kali);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "map(|n| n * 2) mengalikan setiap elemen dengan 2."]}
+  explanation="angka.iter().map(|n| n * 2).collect() menghasilkan Vector baru berisi setiap elemen angka yang sudah dikalikan 2."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u6l5-ex2"
+  title="Fungsi .collect()"
+  description="Apa fungsi utama .collect() dalam rantai iterator seperti .iter().map(...).collect()?"
+  type="multiple-choice"
+  options={["Mengumpulkan hasil iterator menjadi sebuah koleksi baru (misalnya Vec)", "Menghapus semua elemen dari Vector asli", "Mengurutkan elemen dari kecil ke besar", "Mengubah Vector menjadi HashMap secara otomatis"]}
+  correctIndex={0}
+  hints={["collect() biasanya jadi langkah terakhir dalam rantai iterator.", "Hasilnya perlu anotasi tipe supaya Rust tahu koleksi apa yang diinginkan."]}
+  explanation=".collect() mengumpulkan nilai-nilai yang dihasilkan oleh rantai iterator (setelah .map(), .filter(), dll.) menjadi sebuah koleksi konkret, paling umum Vec<T> — anotasi tipe diperlukan karena .collect() bisa menghasilkan berbagai jenis koleksi."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u6l5-ex3"
+  title="Lengkapi Filter Genap"
+  description="Lengkapi closure filter agar hanya menyaring bilangan genap."
+  type="fill-blank"
+  template="angka.iter().filter(|&&n| n % 2 == {{BLANK}}).cloned().collect()"
+  blanks={["0"]}
+  hints={["Bilangan genap tidak bersisa saat dibagi 2."]}
+  explanation="n % 2 == 0 memeriksa apakah n habis dibagi 2 tanpa sisa, yaitu ciri bilangan genap."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Ubah jadi iterator | `v.iter()` |
+| Saring elemen | `.filter(|x| kondisi)` |
+| Ubah setiap elemen | `.map(|x| ekspresi)` |
+| Kumpulkan hasil | `.collect()` (butuh anotasi tipe) |
+
+Lesson berikutnya adalah **project penutup unit ini**: menggabungkan Vector dan Tuple untuk membangun program Buku Nilai Siswa yang menghitung rata-rata dan nilai tertinggi.

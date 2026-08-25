@@ -1,0 +1,119 @@
+---
+title: "Basic Structs"
+unit: 7
+lesson: 1
+description: "Organizing related data into one custom type with struct"
+objectives:
+  - "Define a struct with named fields"
+  - "Create a struct instance and access its fields"
+estimatedTime: 30
+prerequisites: ["unit-6/06-project-buku-nilai"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["struct", "data"]
+---
+
+# Basic Structs
+
+In the Unit 6 project, you stored student data as `(String, f64)` — a tuple with no named fields, so you had to remember yourself that "element 0 is the name, element 1 is the score". Rust has a much clearer way: **structs** — custom data types with named fields.
+
+## Defining and Using a Struct
+
+```rust
+struct Student {
+    name: String,
+    age: u32,
+}
+
+fn main() {
+    let s1 = Student {
+        name: String::from("Andy"),
+        age: 16,
+    };
+    println!("{} is {} years old", s1.name, s1.age);
+}
+```
+
+```
+Andy is 16 years old
+```
+
+## Breaking Down the Code
+
+**`struct Student { name: String, age: u32 }`** — defines a new type called `Student` with two **fields**: `name` of type `String`, `age` of type `u32`. Think of it as a "mold" — there's no actual data yet, just the shape.
+
+**`Student { name: ..., age: ... }`** — creates an **instance** (an actual value) of the `Student` struct, filling in each of its fields. The order you fill fields in doesn't have to match the definition order, as long as the names match.
+
+**`s1.name`, `s1.age`** — accessing fields via a dot, much clearer than tuple-style `s1.0`/`s1.1`.
+
+:::note
+Remember Unit 5: a `name` field of type `String` means the `Student` struct **owns** that string data. If `Student` is dropped (goes out of scope), its `name` gets cleaned up along with it. This is consistent with the ownership rules you already learned — structs are no exception.
+:::
+
+## Common Mistakes
+
+1. **Forgetting to fill in one of the fields when creating an instance:** Rust requires **every** field to be filled in when an instance is created (unless you use advanced features like `Default`, not covered here) — there's no such thing as a "partially empty" struct instance.
+
+2. **Assuming a struct can automatically be printed with `{}`:** Unlike built-in types like `i32`, a custom struct **cannot** automatically be printed with `println!("{}", ...)` or even `{:?}` unless you add a special annotation (`#[derive(Debug)]`) — a bit outside the scope of this basic lesson; for now, just know that accessing fields one by one as shown above always works.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l1-ex1"
+  title="Create and Print a Struct"
+  description="Complete the code so it prints `Andy is 16 years old`."
+  type="code-output"
+  expectedOutput="Andy is 16 years old"
+  starterCode={`struct Student {
+    name: String,
+    age: u32,
+}
+
+fn main() {
+    let s1 = Student {
+        name: String::from("Andy"),
+        age: 16,
+    };
+    println!("{} is {} years old", s1.name, s1.age);
+}`}
+  hints={["This code is actually already correct — try running it first.", "Access struct fields with a dot: s1.name, s1.age."]}
+  explanation="s1.name and s1.age access the fields of the Student struct that were filled in when the instance was created."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u7l1-ex2"
+  title="Why Use a Struct Instead of a Tuple?"
+  description="What's the main advantage of a struct over a tuple for storing data like a student's name and age?"
+  type="multiple-choice"
+  options={["Struct fields have names, making the code clearer and removing the need to remember element order", "A struct runs faster than a tuple", "A tuple can't store a String at all", "A struct is automatically saved permanently to a file"]}
+  correctIndex={0}
+  hints={["Compare s1.name to s1.0.", "Named fields make code easier to read and maintain."]}
+  explanation="The main advantage of a struct is that its fields have names (name, age), making the code much clearer to read — s1.name is far more descriptive than s1.0, which requires remembering the tuple's element order."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u7l1-ex3"
+  title="Complete the Struct Definition"
+  description="Complete the Student struct definition with the correct keyword."
+  type="fill-blank"
+  template="{{BLANK}} Student { name: String, age: u32 }"
+  blanks={["struct"]}
+  hints={["The keyword for defining a custom data type with named fields."]}
+  explanation="The struct keyword is used to define a custom data type with named fields."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Struct definition | `struct Student { name: String, age: u32 }` |
+| Create an instance | `Student { name: ..., age: ... }` |
+| Access a field | `s1.name` |
+| Field ownership | The struct owns its field data |
+
+The next lesson adds **behavior** to a struct through methods — functions "attached" to a struct.

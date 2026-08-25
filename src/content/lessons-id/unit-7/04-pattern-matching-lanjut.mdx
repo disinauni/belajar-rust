@@ -1,0 +1,128 @@
+---
+title: "Pattern Matching Lanjut"
+unit: 7
+lesson: 4
+description: "if let dan while let sebagai versi ringkas match untuk satu pattern"
+objectives:
+  - "Memakai if let sebagai shorthand match satu pattern"
+  - "Memakai while let untuk loop yang berhenti saat pattern tidak lagi cocok"
+estimatedTime: 35
+prerequisites: ["unit-7/03-enum-dasar"]
+difficulty: "beginner"
+tags: ["pattern-matching", "if-let", "while-let", "option"]
+---
+
+# Pattern Matching Lanjut
+
+`match` sangat berguna, tapi kadang terasa bertele-tele kalau kamu cuma peduli pada **satu** pattern dan ingin mengabaikan sisanya. Rust punya dua shorthand yang lebih ringkas: `if let` dan `while let`.
+
+## `if let`: Match untuk Satu Pattern
+
+```rust
+fn main() {
+    let angka: Option<i32> = Some(7);
+    if let Some(n) = angka {
+        println!("Ada angka: {}", n);
+    } else {
+        println!("Tidak ada angka");
+    }
+}
+```
+
+```
+Ada angka: 7
+```
+
+## Bedah Kode
+
+**`if let Some(n) = angka`** — dibaca "kalau `angka` cocok dengan pattern `Some(n)`, jalankan blok ini dengan `n` diekstrak dari dalamnya". Ini setara dengan:
+
+```rust
+match angka {
+    Some(n) => println!("Ada angka: {}", n),
+    None => println!("Tidak ada angka"),
+}
+```
+
+...tapi jauh lebih ringkas kalau kamu hanya punya satu pattern yang benar-benar penting (`Some(n)`) dan sisanya (`None`) cuma butuh penanganan sederhana lewat `else` — atau bahkan tidak butuh `else` sama sekali kalau kasus itu memang boleh diabaikan.
+
+:::tip
+Aturan praktis: pakai `match` kalau kamu perlu menangani **semua** (atau banyak) varian secara berbeda. Pakai `if let` kalau kamu hanya peduli **satu** varian spesifik dan sisanya bisa diabaikan atau ditangani seragam.
+:::
+
+## `while let`: Loop Selama Pattern Cocok
+
+```rust
+fn main() {
+    let mut tumpukan = vec![1, 2, 3];
+    while let Some(atas) = tumpukan.pop() {
+        println!("Ambil: {}", atas);
+    }
+}
+```
+
+```
+Ambil: 3
+Ambil: 2
+Ambil: 1
+```
+
+**`tumpukan.pop()`** — method `Vec` yang mengambil **sekaligus menghapus** elemen terakhir, mengembalikan `Option<T>` (`Some(nilai)` kalau masih ada elemen, `None` kalau Vector sudah kosong).
+
+**`while let Some(atas) = tumpukan.pop()`** — loop ini terus berjalan **selama** `.pop()` menghasilkan `Some(...)`, dan berhenti otomatis begitu `.pop()` mengembalikan `None` (Vector kosong). Tidak perlu menulis kondisi berhenti manual seperti `while !tumpukan.is_empty()`.
+
+:::note
+Perhatikan urutan output: `3, 2, 1` — bukan `1, 2, 3`. `.pop()` selalu mengambil elemen **terakhir**, jadi elemen yang terakhir dimasukkan (`3`) adalah yang pertama diambil. Pola ini disebut LIFO (*Last In, First Out*) — dasar dari struktur data yang disebut *stack*.
+:::
+
+## Kesalahan Umum
+
+1. **Memakai `if let` padahal semua varian sama pentingnya:** Kalau kamu perlu menangani banyak varian secara eksplisit dan detail, `match` biasanya lebih jelas dibaca daripada rangkaian `if let`/`else if let`.
+
+2. **Lupa bahwa `while let` butuh sesuatu yang bisa "habis":** `while let` bekerja baik dengan `.pop()` karena Vector-nya lama-lama kosong (`None`). Kalau pattern yang dicek tidak pernah berubah jadi `None`/tidak cocok, loop akan berjalan selamanya (infinite loop).
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l4-ex1"
+  title="Ambil Semua Elemen dengan while let"
+  description="Lengkapi kode agar mencetak setiap elemen tumpukan dari atas, `Ambil: 3` lalu `Ambil: 2` lalu `Ambil: 1`."
+  type="code-output"
+  expectedOutput="Ambil: 3
+Ambil: 2
+Ambil: 1"
+  starterCode={`fn main() {
+    let mut tumpukan = vec![1, 2, 3];
+    while let Some(atas) = tumpukan.pop() {
+        println!("Ambil: {}", atas);
+    }
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "pop() selalu mengambil elemen terakhir dulu."]}
+  explanation="while let Some(atas) = tumpukan.pop() terus mengambil elemen terakhir Vector selama masih ada (Some), berhenti otomatis saat Vector kosong (None) — urutan pengambilan dari belakang: 3, 2, 1."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u7l4-ex2"
+  title="Kapan Pakai if let, Kapan Pakai match?"
+  description="Kapan if let lebih cocok dipakai dibanding match penuh?"
+  type="multiple-choice"
+  options={["Ketika kamu hanya peduli satu pattern spesifik dan sisanya bisa diabaikan atau ditangani seragam", "Ketika enum-nya punya lebih dari 5 varian", "if let selalu lebih baik daripada match dalam kondisi apa pun", "Ketika kamu ingin kode gagal compile jika ada kasus yang terlewat"]}
+  correctIndex={0}
+  hints={["if let bukan exhaustive seperti match.", "Pikirkan kapan else dari if let terasa cukup, dibanding harus menulis banyak cabang match."]}
+  explanation="if let paling cocok ketika kamu hanya peduli pada satu pattern spesifik (misalnya Some(n)) dan sisanya bisa diabaikan sepenuhnya atau ditangani secara seragam lewat else — berbeda dari match yang mewajibkan penanganan eksplisit untuk semua varian."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| if let | `if let Some(n) = angka { ... }` |
+| if let + else | `if let Some(n) = angka { ... } else { ... }` |
+| while let | `while let Some(x) = v.pop() { ... }` |
+| Kapan match, kapan if let | match: banyak varian penting; if let: satu pattern saja |
+
+Lesson berikutnya membahas **generik** — cara menulis kode yang bekerja untuk banyak tipe data berbeda tanpa harus menduplikasi logikanya.

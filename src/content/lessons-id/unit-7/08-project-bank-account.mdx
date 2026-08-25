@@ -1,0 +1,156 @@
+---
+title: "Project: Bank Account"
+unit: 7
+lesson: 8
+description: "Membangun sistem akun bank sederhana dengan struct, method, dan &mut self"
+objectives:
+  - "Menggabungkan struct, impl, dan &mut self dalam satu program utuh"
+  - "Menangani kondisi saldo tidak cukup dengan logika sederhana"
+estimatedTime: 90
+prerequisites: ["unit-7/07-trait-sebagai-parameter"]
+difficulty: "beginner"
+tags: ["project", "struct", "method"]
+---
+
+# Project: Bank Account
+
+Penutup Unit 7: membangun program akun bank sederhana yang menggabungkan semua yang kamu pelajari — struct untuk menyimpan data, method dengan `&mut self` untuk mengubah saldo, dan logika kondisi untuk menangani penarikan yang melebihi saldo.
+
+## Struct `Akun` dengan Method Deposit & Withdraw
+
+```rust
+struct Akun {
+    pemilik: String,
+    saldo: f64,
+}
+
+impl Akun {
+    fn baru(pemilik: &str, saldo_awal: f64) -> Akun {
+        Akun {
+            pemilik: String::from(pemilik),
+            saldo: saldo_awal,
+        }
+    }
+
+    fn deposit(&mut self, jumlah: f64) {
+        self.saldo += jumlah;
+        println!("{} deposit {}. Saldo: {}", self.pemilik, jumlah, self.saldo);
+    }
+
+    fn withdraw(&mut self, jumlah: f64) {
+        if jumlah > self.saldo {
+            println!("Saldo tidak cukup!");
+        } else {
+            self.saldo -= jumlah;
+            println!("{} withdraw {}. Saldo: {}", self.pemilik, jumlah, self.saldo);
+        }
+    }
+}
+
+fn main() {
+    let mut akun = Akun::baru("Andi", 100000.0);
+    akun.deposit(50000.0);
+    akun.withdraw(30000.0);
+    akun.withdraw(1000000.0);
+}
+```
+
+```
+Andi deposit 50000. Saldo: 150000
+Andi withdraw 30000. Saldo: 120000
+Saldo tidak cukup!
+```
+
+## Bedah Kode
+
+**`fn baru(pemilik: &str, saldo_awal: f64) -> Akun`** — ini disebut **associated function** (fungsi yang "melekat" ke struct lewat `impl`, tapi tidak menerima `self` — dipanggil lewat `Akun::baru(...)`, bukan `instance.baru(...)`). Berfungsi sebagai "constructor" konvensional di Rust — kamu akan sering melihat pola `Tipe::new(...)` atau `Tipe::baru(...)` seperti ini.
+
+**`pemilik: &str` sebagai parameter, tapi field-nya `String`** — parameter menerima `&str` (lebih fleksibel, bisa menerima string literal langsung seperti `"Andi"`), lalu `String::from(pemilik)` membuat `String` yang di-**own** oleh struct (ingat Unit 5 — struct butuh memiliki datanya sendiri, tidak bisa "meminjam" selamanya).
+
+**`fn deposit(&mut self, jumlah: f64)`** — `&mut self` karena method ini mengubah `self.saldo`.
+
+**`fn withdraw(&mut self, jumlah: f64)`** — perhatikan penanganan kondisi: kalau `jumlah > self.saldo`, program **tidak** mengubah saldo sama sekali dan hanya mencetak pesan. Ini logika `if-else` sederhana (ingat Unit 2) — Unit 8 nanti akan menunjukkan cara yang lebih formal untuk merepresentasikan "operasi ini bisa gagal" memakai `Result`.
+
+:::note
+`let mut akun = Akun::baru(...)` — `akun` sendiri harus `mut` di `main`, karena method `deposit`/`withdraw` meminjamnya secara mutable (`&mut self`). Ini konsisten dari ujung ke ujung: mutability sebuah instance harus dideklarasikan di titik pembuatannya, baru method `&mut self` bisa dipanggil padanya.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa `mut` pada `let mut akun`:** Kalau `akun` dideklarasikan tanpa `mut`, memanggil `akun.deposit(...)` akan gagal compile — sama seperti pola `&mut self` yang sudah kamu pelajari di Lesson 2.
+
+2. **Mengubah saldo sebelum memvalidasi kondisi:** Perhatikan urutan di `withdraw`: pengecekan `if jumlah > self.saldo` dilakukan **sebelum** `self.saldo -= jumlah`. Kalau urutannya terbalik, saldo bisa jadi negatif dulu baru dicek — bug klasik yang sering terjadi kalau validasi ditulis belakangan.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l8-ex1"
+  title="Jalankan Simulasi Akun Bank"
+  description="Jalankan program akun bank berikut dan pastikan hasilnya tiga baris: deposit berhasil, withdraw berhasil, lalu withdraw gagal karena saldo tidak cukup."
+  type="code-output"
+  expectedOutput="Andi deposit 50000. Saldo: 150000
+Andi withdraw 30000. Saldo: 120000
+Saldo tidak cukup!"
+  starterCode={`struct Akun {
+    pemilik: String,
+    saldo: f64,
+}
+
+impl Akun {
+    fn baru(pemilik: &str, saldo_awal: f64) -> Akun {
+        Akun {
+            pemilik: String::from(pemilik),
+            saldo: saldo_awal,
+        }
+    }
+
+    fn deposit(&mut self, jumlah: f64) {
+        self.saldo += jumlah;
+        println!("{} deposit {}. Saldo: {}", self.pemilik, jumlah, self.saldo);
+    }
+
+    fn withdraw(&mut self, jumlah: f64) {
+        if jumlah > self.saldo {
+            println!("Saldo tidak cukup!");
+        } else {
+            self.saldo -= jumlah;
+            println!("{} withdraw {}. Saldo: {}", self.pemilik, jumlah, self.saldo);
+        }
+    }
+}
+
+fn main() {
+    let mut akun = Akun::baru("Andi", 100000.0);
+    akun.deposit(50000.0);
+    akun.withdraw(30000.0);
+    akun.withdraw(1000000.0);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "100000 + 50000 = 150000, lalu 150000 - 30000 = 120000, lalu 1000000 > 120000 jadi gagal."]}
+  explanation="Setelah deposit 50000, saldo jadi 150000. Setelah withdraw 30000, saldo jadi 120000. Withdraw 1000000 gagal karena melebihi saldo yang tersisa (120000), jadi hanya mencetak pesan tanpa mengubah saldo."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u7l8-ex2"
+  title="Kenapa baru() Dipanggil Lewat Akun::baru(), Bukan instance.baru()?"
+  description="Kenapa fungsi baru() dipanggil dengan Akun::baru(...), bukan instance.baru(...) seperti deposit()/withdraw()?"
+  type="multiple-choice"
+  options={["Karena baru() tidak menerima parameter self, jadi belum ada instance untuk dipanggil lewat titik", "Karena baru() sebenarnya bukan bagian dari impl Akun", "Karena Rust melarang associated function dipanggil dengan titik dalam kondisi apa pun", "Karena baru() hanya bisa dipanggil satu kali per program"]}
+  correctIndex={0}
+  hints={["Bandingkan signature fn baru(pemilik: &str, saldo_awal: f64) dengan fn deposit(&mut self, jumlah: f64).", "Method butuh instance yang sudah ada (self); associated function tidak."]}
+  explanation="baru() tidak menerima self sebagai parameter, sehingga bukan method biasa — ia disebut associated function, dipanggil lewat Tipe::fungsi(...) karena belum ada instance yang bisa dipakai untuk memanggilnya lewat titik. Justru baru()-lah yang menghasilkan instance pertama kali."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Penerapan di project ini |
+|---|---|
+| Associated function | `Akun::baru(...)` — constructor, tanpa `self` |
+| `&mut self` | `deposit()`/`withdraw()` — mengubah `saldo` |
+| Validasi sebelum ubah state | Cek `jumlah > self.saldo` sebelum mengurangi |
+| Ownership field | `pemilik: String` dimiliki penuh oleh `Akun` |
+
+Selamat, kamu sudah menyelesaikan Unit 7! Kamu sekarang bisa mengorganisir data dengan struct, memberi perilaku lewat method, memodelkan varian dengan enum, dan berbagi perilaku antar tipe lewat trait. Unit berikutnya membahas **Error Handling** — cara idiomatik Rust menangani kegagalan lewat `Option` dan `Result`, termasuk cara yang lebih baik untuk kasus "withdraw gagal" yang baru kamu tangani secara sederhana di sini.

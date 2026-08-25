@@ -1,0 +1,149 @@
+---
+title: "Method & impl"
+unit: 7
+lesson: 2
+description: "Menambahkan perilaku ke struct lewat method dengan blok impl"
+objectives:
+  - "Mendefinisikan method dengan blok impl"
+  - "Membedakan &self, &mut self, dan self pada method"
+estimatedTime: 35
+prerequisites: ["unit-7/01-struct-dasar"]
+difficulty: "beginner"
+tags: ["struct", "method", "impl", "self"]
+---
+
+# Method & impl
+
+Struct di lesson sebelumnya cuma menyimpan data. Sekarang kita tambahkan **perilaku** — fungsi yang "melekat" pada struct, dipanggil lewat sintaks titik (`instance.method()`) seperti method `.len()` atau `.push()` yang sudah sering kamu pakai.
+
+## Method dengan `&self`
+
+```rust
+struct Persegi {
+    sisi: f64,
+}
+
+impl Persegi {
+    fn luas(&self) -> f64 {
+        self.sisi * self.sisi
+    }
+}
+
+fn main() {
+    let p = Persegi { sisi: 4.0 };
+    println!("Luas: {}", p.luas());
+}
+```
+
+```
+Luas: 16
+```
+
+## Bedah Kode
+
+**`impl Persegi { ... }`** — blok **implementasi**, tempat kamu mendefinisikan method-method untuk struct `Persegi`.
+
+**`fn luas(&self) -> f64`** — `&self` adalah parameter pertama yang menandakan ini adalah method (bukan fungsi biasa), dan method ini **meminjam** instance-nya (`&self`, bukan `self`) — cukup untuk **membaca** data (`self.sisi`) tanpa mengubahnya.
+
+**`p.luas()`** — Rust otomatis menyisipkan `&` di depan `p` saat memanggil method yang menerima `&self` — kamu tidak perlu menulis `(&p).luas()`.
+
+## `&mut self` untuk Method yang Mengubah Data
+
+```rust
+struct Counter {
+    nilai: i32,
+}
+
+impl Counter {
+    fn tambah(&mut self) {
+        self.nilai += 1;
+    }
+}
+
+fn main() {
+    let mut c = Counter { nilai: 0 };
+    c.tambah();
+    c.tambah();
+    println!("Nilai: {}", c.nilai);
+}
+```
+
+```
+Nilai: 2
+```
+
+`&mut self` meminjam instance-nya secara **mutable**, dibutuhkan kalau method perlu **mengubah** field (di sini `self.nilai += 1`). Konsisten dengan aturan borrowing Unit 5: instance `c` sendiri juga harus dideklarasikan `mut` di `main`.
+
+:::note
+Ada tiga bentuk parameter `self` di Rust: `&self` (meminjam untuk dibaca), `&mut self` (meminjam untuk diubah), dan `self` tanpa `&` (mengambil alih/consume instance-nya sepenuhnya — jarang dipakai untuk kasus sederhana, biasanya untuk method yang "mengubah" sebuah nilai menjadi tipe lain sekali pakai). Pilih bentuk paling "ringan" yang cukup untuk kebutuhanmu: `&self` kalau cuma baca, `&mut self` kalau perlu ubah.
+:::
+
+## Kesalahan Umum
+
+1. **Memanggil method `&mut self` pada instance yang tidak `mut`:** Kalau `c` dideklarasikan `let c = Counter { ... };` (tanpa `mut`), memanggil `c.tambah()` akan gagal compile — sama seperti aturan mutability variabel biasa di Unit 1.
+
+2. **Memakai `&mut self` padahal cukup `&self`:** Kalau method hanya membaca data (tidak pernah mengubah field), pakai `&self` saja. Memakai `&mut self` tanpa perlu membatasi fleksibilitas pemanggilan method secara tidak perlu.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l2-ex1"
+  title="Hitung Luas Persegi"
+  description="Lengkapi kode agar mencetak `Luas: 16`."
+  type="code-output"
+  expectedOutput="Luas: 16"
+  starterCode={`struct Persegi {
+    sisi: f64,
+}
+
+impl Persegi {
+    fn luas(&self) -> f64 {
+        self.sisi * self.sisi
+    }
+}
+
+fn main() {
+    let p = Persegi { sisi: 4.0 };
+    println!("Luas: {}", p.luas());
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "4.0 * 4.0 = 16."]}
+  explanation="p.luas() memanggil method luas() yang menghitung self.sisi * self.sisi, yaitu 4.0 * 4.0 = 16."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u7l2-ex2"
+  title="&self vs &mut self"
+  description="Kapan sebuah method harus memakai &mut self, bukan &self?"
+  type="multiple-choice"
+  options={["Ketika method tersebut perlu mengubah salah satu field milik instance-nya", "Ketika method tersebut tidak mengembalikan nilai apa pun", "Ketika struct-nya punya lebih dari satu field", "&mut self dan &self sebenarnya selalu bisa dipakai bergantian"]}
+  correctIndex={0}
+  hints={["Ingat aturan borrowing dari Unit 5 — mutable reference dibutuhkan untuk mengubah data.", "tambah() di contoh mengubah self.nilai."]}
+  explanation="&mut self dipakai ketika method perlu mengubah (mutate) salah satu field instance-nya, seperti self.nilai += 1; pada contoh tambah(). Kalau method hanya membaca data, &self sudah cukup."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u7l2-ex3"
+  title="Lengkapi Method Mutable"
+  description="Lengkapi signature method tambah agar bisa mengubah field nilai."
+  type="fill-blank"
+  template="fn tambah({{BLANK}} self) { self.nilai += 1; }"
+  blanks={["&mut"]}
+  hints={["Method yang mengubah field butuh referensi mutable ke instance-nya."]}
+  explanation="&mut self meminjam instance secara mutable, memungkinkan method mengubah field seperti self.nilai += 1;."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Blok implementasi | `impl Persegi { ... }` |
+| Method baca-saja | `fn luas(&self) -> f64` |
+| Method yang mengubah | `fn tambah(&mut self)` |
+| Panggil method | `instance.method()` |
+
+Lesson berikutnya memperkenalkan **enum** — cara Rust merepresentasikan sebuah nilai yang bisa berupa satu dari beberapa varian berbeda, masing-masing bisa membawa data sendiri.

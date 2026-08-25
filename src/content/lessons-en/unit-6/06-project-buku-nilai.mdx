@@ -1,0 +1,140 @@
+---
+title: "Project: Grade Book"
+unit: 6
+lesson: 6
+description: "Combining Vectors and Tuples to compute the average and highest score for a group of students"
+objectives:
+  - "Combine Vectors, Tuples, and reference-based iteration in one program"
+  - "Compute an average and find a maximum from a collection of data"
+estimatedTime: 90
+prerequisites: ["unit-6/05-iterator-dasar"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["project", "vector", "tuple"]
+---
+
+# Project: Grade Book
+
+Time to combine everything you've learned in this unit — Vectors, Tuples, and reference-based iteration — to build a real program: computing the average and finding the highest score for a group of students.
+
+## The Data Structure We'll Use
+
+Since structs (Unit 7) haven't been covered yet, we'll use `Vec<(String, f64)>` — a Vector of `(name, score)` Tuples. This is a fairly common combination for simple data before you need a more formal struct.
+
+```rust
+fn main() {
+    let students: Vec<(String, f64)> = vec![
+        (String::from("Andy"), 85.0),
+        (String::from("Beth"), 90.0),
+        (String::from("Cara"), 78.0),
+    ];
+
+    let mut total = 0.0;
+    let mut top_name = String::new();
+    let mut top_score = 0.0;
+
+    for (name, score) in &students {
+        total += score;
+        if *score > top_score {
+            top_score = *score;
+            top_name = name.clone();
+        }
+    }
+
+    let average = total / students.len() as f64;
+    println!("Average: {:.2}", average);
+    println!("Highest score: {} ({})", top_name, top_score);
+}
+```
+
+```
+Average: 84.33
+Highest score: Beth (90)
+```
+
+## Breaking Down the Code
+
+**`Vec<(String, f64)>`** — a Vector of `(name: String, score: f64)` Tuples. Each element groups two related pieces of data.
+
+**`for (name, score) in &students`** — iterates the Vector **while** destructuring each Tuple right in the `for`. `&students` ensures we only borrow, rather than move ownership of `students` (which is needed again for `.len()` afterward).
+
+**`*score`** — since `score` here has type `&f64` (a reference, borrowed from `&students`), we need to **dereference** with `*` to compare it with a plain `f64` (`top_score`). `*score` means "take the value this reference points to".
+
+**`name.clone()`** — `name` is also `&String` (borrowed from the Tuple inside the Vector). Since we want to **store** the name into `top_name` (not just glance at it), we need `.clone()` to make an independent copy — remember Unit 5, we can't move ownership out of something that's merely borrowed.
+
+**`students.len() as f64`** — `.len()` returns `usize` (the integer type for sizes), while `total` is `f64`. `as f64` explicitly converts the type (remember Unit 1) so the division `total / students.len() as f64` is valid.
+
+**`{:.2}`** — the format specifier for limiting a number to 2 decimal places.
+
+:::note
+Notice how many concepts from previous units come together here: ownership & borrowing (Unit 5), Vectors & Tuples (this unit), type conversion (Unit 1), and string formatting (Unit 1). That's normal — real programs rarely use one concept in isolation, but combine many things you've learned bit by bit.
+:::
+
+## Common Mistakes
+
+1. **Forgetting to dereference (`*`) when comparing a reference to a plain value:** When iterating `&students`, its elements become references. Comparing a `&f64` directly with a plain `f64` without `*` causes a type error.
+
+2. **Forgetting `.clone()` when you want to store a borrowed String:** If you only want to **read** `name` once, you don't need to clone. But if you want to **store** it into another variable that must remain valid after the loop (like `top_name` here), you need `.clone()`.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u6l6-ex1"
+  title="Compute the Average & Highest Score"
+  description="Run the grade book program below and confirm the result is `Average: 84.33` followed by `Highest score: Beth (90)` on the next line."
+  type="code-output"
+  expectedOutput="Average: 84.33
+Highest score: Beth (90)"
+  starterCode={`fn main() {
+    let students: Vec<(String, f64)> = vec![
+        (String::from("Andy"), 85.0),
+        (String::from("Beth"), 90.0),
+        (String::from("Cara"), 78.0),
+    ];
+
+    let mut total = 0.0;
+    let mut top_name = String::new();
+    let mut top_score = 0.0;
+
+    for (name, score) in &students {
+        total += score;
+        if *score > top_score {
+            top_score = *score;
+            top_name = name.clone();
+        }
+    }
+
+    let average = total / students.len() as f64;
+    println!("Average: {:.2}", average);
+    println!("Highest score: {} ({})", top_name, top_score);
+}`}
+  hints={["This code is actually already correct — try running it first.", "(85 + 90 + 78) / 3 = 84.33 (rounded to 2 decimals)."]}
+  explanation="The total score 85 + 90 + 78 = 253, divided by 3 students gives an average of 84.33. Beth has the highest score at 90."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u6l6-ex2"
+  title="Why Is clone() Needed Here?"
+  description="Why does top_name = name.clone(); require .clone(), instead of just top_name = name;?"
+  type="multiple-choice"
+  options={["Because name is a reference (&String) borrowed from &students, not a String whose ownership can be moved", "Because clone() must be called every single time a String is used", "Because without clone() the program would fail to compile entirely, unrelated to ownership", "Because top_name has a different type than name"]}
+  correctIndex={0}
+  hints={["Remember Unit 5 — you can't move ownership out of something that's merely borrowed.", "for (name, score) in &students turns name and score into references."]}
+  explanation="Because we're iterating &students, name has type &String (borrowed), not String. We're not allowed to move ownership out of data that's only borrowed, so .clone() is used to create an independent copy that can be stored into top_name."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Applied in this project |
+|---|---|
+| `Vec<(String, f64)>` | Storing student data as a Vector of Tuples |
+| `for (a, b) in &v` | Iterating + destructuring at once, without moving ownership |
+| `*reference` | Dereferencing to compare/compute values |
+| `.clone()` | Copying a borrowed String when it needs to be stored |
+| `as f64` | Type conversion for decimal division |
+
+Congratulations, you've finished Unit 6! The next unit covers **Structs, Enums & Traits** — how Rust organizes data and behavior more formally than a plain Tuple, including how this Grade Book project can be rewritten far more cleanly using a struct.

@@ -1,0 +1,147 @@
+---
+title: "Trait sebagai Parameter"
+unit: 7
+lesson: 7
+description: "Menulis fungsi yang menerima tipe apa pun selama mengimplementasikan trait tertentu"
+objectives:
+  - "Memakai sintaks impl Trait sebagai tipe parameter"
+  - "Memakai trait bound generik sebagai alternatif impl Trait"
+estimatedTime: 30
+prerequisites: ["unit-7/06-trait-dasar"]
+difficulty: "beginner"
+tags: ["trait", "generics", "impl-trait"]
+---
+
+# Trait sebagai Parameter
+
+Trait bound (`T: PartialOrd`) di Unit 7 Lesson 5 sebenarnya adalah cara memakai trait sebagai **syarat** untuk parameter generik. Sekarang kita lihat dua cara menulis fungsi yang menerima "tipe apa pun yang mengimplementasikan trait tertentu" — lebih fleksibel daripada mengharuskan satu tipe konkret spesifik.
+
+## Sintaks `impl Trait`
+
+```rust
+trait Suara {
+    fn bunyi(&self) -> String;
+}
+
+struct Kucing;
+impl Suara for Kucing {
+    fn bunyi(&self) -> String {
+        String::from("Meong")
+    }
+}
+
+fn perkenalkan(hewan: &impl Suara) {
+    println!("Hewan ini berbunyi: {}", hewan.bunyi());
+}
+
+fn main() {
+    let k = Kucing;
+    perkenalkan(&k);
+}
+```
+
+```
+Hewan ini berbunyi: Meong
+```
+
+## Bedah Kode
+
+**`fn perkenalkan(hewan: &impl Suara)`** — parameter `hewan` bisa berupa **referensi ke tipe apa pun**, asal tipe itu mengimplementasikan trait `Suara`. Fungsi ini tidak peduli apakah itu `Kucing`, `Anjing`, atau tipe lain yang belum pernah kamu buat — yang penting punya method `bunyi()`.
+
+Ini jauh lebih fleksibel dibanding menulis `fn perkenalkan(hewan: &Kucing)` yang hanya bisa menerima `Kucing` saja.
+
+## Sintaks Alternatif: Trait Bound Generik
+
+```rust
+trait Suara {
+    fn bunyi(&self) -> String;
+}
+
+struct Anjing;
+impl Suara for Anjing {
+    fn bunyi(&self) -> String {
+        String::from("Guk")
+    }
+}
+
+fn perkenalkan<T: Suara>(hewan: &T) {
+    println!("Hewan ini berbunyi: {}", hewan.bunyi());
+}
+
+fn main() {
+    let a = Anjing;
+    perkenalkan(&a);
+}
+```
+
+```
+Hewan ini berbunyi: Guk
+```
+
+`fn perkenalkan<T: Suara>(hewan: &T)` melakukan **hal yang sama persis** seperti `fn perkenalkan(hewan: &impl Suara)` — keduanya hanya dua cara menulis konsep yang sama: "terima referensi ke tipe apa pun yang mengimplementasikan `Suara`".
+
+:::note
+Kapan pakai yang mana? `&impl Trait` lebih ringkas dan cukup untuk kebanyakan kasus sederhana. Sintaks `<T: Trait>` (trait bound generik) lebih eksplisit dan **wajib** dipakai kalau kamu perlu memastikan **dua parameter** bertipe **persis sama** (misalnya `fn bandingkan<T: Suara>(a: &T, b: &T)` — `a` dan `b` harus tipe `T` yang sama, sesuatu yang tidak bisa diekspresikan dengan dua `&impl Suara` terpisah).
+:::
+
+## Kesalahan Umum
+
+1. **Mengira `&impl Trait` dan `<T: Trait>` selalu bisa saling menggantikan tanpa batas:** Untuk kasus sederhana (satu parameter), keduanya setara. Tapi begitu kamu butuh dua parameter dengan tipe konkret yang **harus sama**, hanya trait bound generik (`<T: Trait>`) yang bisa mengekspresikan itu.
+
+2. **Lupa bahwa parameter trait tetap butuh implementasi trait yang valid:** Memanggil `perkenalkan(&sesuatu)` hanya valid kalau tipe `sesuatu` benar-benar mengimplementasikan trait `Suara` — kalau belum, compiler akan menolak dengan pesan bahwa trait bound tidak terpenuhi.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u7l7-ex1"
+  title="Panggil Fungsi dengan impl Trait"
+  description="Lengkapi kode agar mencetak `Hewan ini berbunyi: Meong`."
+  type="code-output"
+  expectedOutput="Hewan ini berbunyi: Meong"
+  starterCode={`trait Suara {
+    fn bunyi(&self) -> String;
+}
+
+struct Kucing;
+impl Suara for Kucing {
+    fn bunyi(&self) -> String {
+        String::from("Meong")
+    }
+}
+
+fn perkenalkan(hewan: &impl Suara) {
+    println!("Hewan ini berbunyi: {}", hewan.bunyi());
+}
+
+fn main() {
+    let k = Kucing;
+    perkenalkan(&k);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "perkenalkan menerima referensi ke tipe apa pun yang mengimplementasikan Suara."]}
+  explanation="perkenalkan(&k) memanggil fungsi dengan referensi ke Kucing, yang valid karena Kucing mengimplementasikan trait Suara. Di dalam fungsi, hewan.bunyi() memanggil implementasi Kucing."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u7l7-ex2"
+  title="Kapan Trait Bound Generik Wajib Dipakai?"
+  description="Kapan kamu HARUS memakai <T: Trait> (bukan &impl Trait) untuk parameter fungsi?"
+  type="multiple-choice"
+  options={["Ketika dua atau lebih parameter harus bertipe konkret yang persis sama", "Ketika fungsinya tidak mengembalikan nilai apa pun", "Ketika trait-nya tidak punya default method", "&impl Trait tidak pernah valid, jadi <T: Trait> selalu wajib"]}
+  correctIndex={0}
+  hints={["Pikirkan fungsi bandingkan(a: &T, b: &T) yang butuh a dan b bertipe sama.", "&impl Trait pada dua parameter berbeda bisa saja diisi dua tipe konkret yang berbeda."]}
+  explanation="Trait bound generik <T: Trait> wajib dipakai ketika kamu perlu memastikan beberapa parameter bertipe konkret yang persis sama (misalnya dua parameter sama-sama T) — sesuatu yang tidak bisa dijamin kalau masing-masing parameter ditulis terpisah sebagai &impl Trait."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| impl Trait sebagai parameter | `fn f(x: &impl Suara)` |
+| Trait bound generik | `fn f<T: Suara>(x: &T)` |
+| Kapan pakai trait bound generik | Saat beberapa parameter harus bertipe sama persis |
+
+Lesson terakhir unit ini adalah project: membangun **Bank Account Sederhana** memakai struct dan method yang sudah kamu pelajari sepanjang unit ini.

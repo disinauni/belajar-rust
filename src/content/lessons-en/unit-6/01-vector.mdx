@@ -1,0 +1,142 @@
+---
+title: "Vectors"
+unit: 6
+lesson: 1
+description: "Storing a collection of data that can grow/shrink in size with Vec<T>"
+objectives:
+  - "Create a Vector with Vec::new() and the vec![] macro"
+  - "Add elements with .push() and access them by index"
+  - "Iterate a Vector by reference (&) to avoid losing ownership"
+estimatedTime: 35
+prerequisites: ["unit-5/07-project-validator-string"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["vector", "vec", "collection", "ownership"]
+---
+
+# Vectors
+
+So far you've worked with one value in one variable. But real programs often need to store **many** values at once — a list of student names, a collection of exam scores, and so on. In Rust, the most common data structure for this is `Vec<T>` ("vector"): a list that can grow or shrink in size while the program runs.
+
+## Creating and Filling a Vector
+
+```rust
+fn main() {
+    let mut numbers: Vec<i32> = Vec::new();
+    numbers.push(10);
+    numbers.push(20);
+    numbers.push(30);
+    println!("Vector: {:?}", numbers);
+    println!("Element count: {}", numbers.len());
+}
+```
+
+```
+Vector: [10, 20, 30]
+Element count: 3
+```
+
+## Breaking Down the Code
+
+**`Vec<i32>`** — a Vector type storing elements of type `i32`. Just like `String`, `Vec` stores its data on the **heap** (recall Unit 5) so its size can change.
+
+**`Vec::new()`** — creates an empty Vector. Since it's empty, Rust needs to know the element type via the `: Vec<i32>` annotation — once there's a first element, Rust can usually infer it on its own.
+
+**`.push(10)`** — adds an element to the end of the Vector. The Vector must be declared `mut` to be pushed to (recall Unit 1 — mutability rules apply here too).
+
+**`{:?}`** — the "debug" format specifier in `println!`, used to print data structures like Vectors directly (plain `{}` doesn't work for Vectors).
+
+## Creating a Pre-Filled Vector: the `vec![]` Macro
+
+If you already know the contents upfront, the `vec![]` macro is more concise than `Vec::new()` plus many `.push()` calls:
+
+```rust
+fn main() {
+    let fruits = vec!["apple", "orange", "mango"];
+    println!("First fruit: {}", fruits[0]);
+    for f in &fruits {
+        println!("- {}", f);
+    }
+}
+```
+
+```
+First fruit: apple
+- apple
+- orange
+- mango
+```
+
+:::note
+Notice `for f in &fruits`, not `for f in fruits`. That's not an accident — iterating `fruits` directly (without `&`) would **move** ownership of the Vector into the loop, making `fruits` invalid afterward (remember Unit 5!). With `&fruits`, we're only **borrowing** the Vector to read it element by element, and `fruits` remains usable if needed again after the loop.
+:::
+
+## Accessing Elements
+
+`fruits[0]` takes the element at index 0 (Rust indexes start at 0, like most languages). If the index is out of bounds, the program will **panic** (stop with an error) at runtime — Rust doesn't silently return an "empty" value like some other languages.
+
+## Common Mistakes
+
+1. **Forgetting `mut` when you want to `.push()`:** Just like a regular variable, a `Vec` you want to change (add/remove elements) must be declared with `let mut`.
+
+2. **Iterating without `&` when the Vector is still needed after the loop:** `for x in vector` moves ownership of `vector` into the loop. If you still need to use `vector` after the loop finishes, always use `for x in &vector`.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u6l1-ex1"
+  title="Sum All Elements"
+  description="Complete the code to sum all elements in the numbers Vector and print `Total: 100`."
+  type="code-output"
+  expectedOutput="Total: 100"
+  starterCode={`fn main() {
+    let numbers = vec![10, 20, 30, 40];
+    let mut total = 0;
+    for n in &numbers {
+        total += n;
+    }
+    println!("Total: {}", total);
+}`}
+  hints={["This code is actually already correct — try running it first.", "10 + 20 + 30 + 40 = 100."]}
+  explanation="The loop for n in &numbers borrows each element of the Vector one at a time without transferring its ownership, then adds it to total."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u6l1-ex2"
+  title="Why Use a Reference When Iterating?"
+  description="Why should iterating a Vector usually be written as for x in &vector, not for x in vector?"
+  type="multiple-choice"
+  options={["Because for x in vector moves ownership of the Vector into the loop, making it invalid afterward", "Because for x in vector causes an immediate compile error", "Because both are actually identical, there's no difference", "Because & makes the loop run faster"]}
+  correctIndex={0}
+  hints={["Recall the move concept from Unit 5.", "Vec is not a Copy type, just like String."]}
+  explanation="for x in vector moves ownership of the Vector into the loop because Vec is not a Copy type. If you still need the vector after the loop, use for x in &vector to just borrow it."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u6l1-ex3"
+  title="Complete the Push"
+  description="Complete the code so the element 99 is added to the end of the numbers Vector."
+  type="fill-blank"
+  template="numbers.{{BLANK}}(99);"
+  blanks={["push"]}
+  hints={["The method for adding an element to the end of a Vector."]}
+  explanation="numbers.push(99); adds the value 99 to the end of the numbers Vector."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Empty Vector | `let mut v: Vec<i32> = Vec::new();` |
+| Pre-filled Vector | `let v = vec![1, 2, 3];` |
+| Add element | `v.push(4);` |
+| Access element | `v[0]` |
+| Element count | `v.len()` |
+| Safe iteration (no move) | `for x in &v { ... }` |
+
+A Vector is a collection of same-typed data. The next lesson goes deeper into `String` — a collection of characters with a few quirks of its own in Rust.

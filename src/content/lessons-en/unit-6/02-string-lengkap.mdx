@@ -1,0 +1,152 @@
+---
+title: "Strings in Depth"
+unit: 6
+lesson: 2
+description: "Common String methods and why per-character indexing isn't as simple as in other languages"
+objectives:
+  - "Use String methods like .push_str(), .len(), .contains()"
+  - "Concatenate Strings with the + operator"
+  - "Understand why a String can't be indexed directly like s[0]"
+estimatedTime: 35
+prerequisites: ["unit-6/01-vector"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["string", "utf-8", "collection"]
+---
+
+# Strings in Depth
+
+You've been using `String` since Unit 1, and learned about its ownership in Unit 5. Now it's time to look deeper at the practical methods you'll use often, plus one of Rust's quirks around string indexing.
+
+## Common String Methods
+
+```rust
+fn main() {
+    let mut sentence = String::from("Hello");
+    sentence.push_str(", world!");
+    println!("{}", sentence);
+    println!("Length: {}", sentence.len());
+    println!("Contains world: {}", sentence.contains("world"));
+}
+```
+
+```
+Hello, world!
+Length: 13
+Contains world: true
+```
+
+## Breaking Down the Code
+
+**`.push_str(", world!")`** — appends a string slice (`&str`) to the end of an existing `String`. Needs `mut` because it changes `sentence`.
+
+**`.len()`** — the string's length in **bytes**, not always the character count (for plain ASCII text the two match, but not always — see the note below).
+
+**`.contains("world")`** — checks whether a piece of text exists within the string, returning a `bool`.
+
+## Concatenating Strings with `+`
+
+```rust
+fn main() {
+    let s1 = String::from("Hello, ");
+    let s2 = String::from("Rust!");
+    let s3 = s1 + &s2;
+    println!("{}", s3);
+}
+```
+
+```
+Hello, Rust!
+```
+
+:::warning
+`s1 + &s2` **moves** ownership of `s1` into `s3` — after this line, `s1` is no longer valid (but `s2` remains valid because it was only borrowed via `&s2`). This is consistent with the ownership rules you learned in Unit 5: `+` here actually calls a method that takes `self` (i.e. `s1`) by value.
+:::
+
+## Strings Are UTF-8 — Why Can't You Do `s[0]`?
+
+Unlike many other languages, Rust does **not** allow `s[0]` to grab the first character of a `String`. The reason: a `String` in Rust always holds UTF-8 text, and a single "character" can take 1 to 4 bytes depending on which character it is (for example, accented letters or emoji need more than 1 byte) — so `s[0]` wouldn't always make sense as "the first character". To access characters, use `.chars()`:
+
+```rust
+fn main() {
+    let word = String::from("Rust");
+    for c in word.chars() {
+        print!("{} ", c);
+    }
+    println!();
+    println!("First character: {}", word.chars().next().unwrap());
+}
+```
+
+```
+R u s t 
+First character: R
+```
+
+:::note
+`.chars()` produces a character **iterator** (covered more formally in the next lesson on iterators). `.next()` takes the first character from that iterator, returned as `Option<char>` — which is why `.unwrap()` is needed to pull the value out (risking a panic if the string is empty; a safer way is covered in Unit 8).
+:::
+
+## Common Mistakes
+
+1. **Trying `word[0]` to get the first character:** This won't compile in Rust. Use `.chars().next()` or `.chars().nth(0)` instead.
+
+2. **Being surprised that `s1` is no longer valid after `s1 + &s2`:** Remember, `+` on Strings moves the ownership of the left operand. If `s1` is still needed afterward, use `format!("{}{}", s1, s2)`, which doesn't move ownership of either.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u6l2-ex1"
+  title="Concatenate Two Strings"
+  description="Complete the code so s3 holds the concatenation of s1 and s2, printing `Hello, Rust!`."
+  type="code-output"
+  expectedOutput="Hello, Rust!"
+  starterCode={`fn main() {
+    let s1 = String::from("Hello, ");
+    let s2 = String::from("Rust!");
+    let s3 = s1 + &s2;
+    println!("{}", s3);
+}`}
+  hints={["This code is actually already correct — try running it first.", "The + operator on Strings requires the right operand to be a reference (&s2)."]}
+  explanation="s1 + &s2 concatenates the two strings. The + operator takes ownership of s1 and borrows s2 via a reference, storing the result in s3."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u6l2-ex2"
+  title="Why Can't You Do s[0]?"
+  description="Why doesn't Rust allow grabbing a String's first character directly with s[0]?"
+  type="multiple-choice"
+  options={["Because Strings in Rust are UTF-8, and a single character can span more than one byte", "Because Rust doesn't support indexing at all for any type", "Because a String is always empty until filled manually", "Because s[0] only works on Vectors, not Strings"]}
+  correctIndex={0}
+  hints={["Think about accented characters or emoji.", "len() returns the byte count, not always the character count."]}
+  explanation="Because a String in Rust holds UTF-8 text and a single character can be 1-4 bytes, a single-byte index like s[0] wouldn't always produce a valid, complete character — so Rust forbids it and requires .chars() for per-character access."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u6l2-ex3"
+  title="Complete the Contains Check"
+  description="Complete the method to check whether a String contains a given piece of text."
+  type="fill-blank"
+  template='sentence.{{BLANK}}("world");'
+  blanks={["contains"]}
+  hints={["This method returns a bool."]}
+  explanation='sentence.contains("world") checks whether the text "world" appears inside sentence, returning true or false.'
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Append text | `s.push_str("...")` |
+| Length (in bytes) | `s.len()` |
+| Check for text | `s.contains("...")` |
+| Concatenate (moves s1) | `let s3 = s1 + &s2;` |
+| Concatenate without moving | `format!("{}{}", s1, s2)` |
+| Per-character access | `s.chars()` |
+
+The next lesson covers `HashMap` — a way to store data as key-value pairs, like a student's name and their score.
