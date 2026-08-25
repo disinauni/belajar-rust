@@ -1,0 +1,135 @@
+---
+title: "Penanganan Error dengan match"
+unit: 8
+lesson: 3
+description: "Menulis fungsi yang mengembalikan Result dengan pesan error buatan sendiri, dan menanganinya dengan match"
+objectives:
+  - "Menulis fungsi yang mengembalikan Result<T, E>"
+  - "Membuat pesan error kustom dengan Err(String)"
+  - "Menangani Result dari fungsi sendiri dengan match"
+estimatedTime: 30
+prerequisites: ["unit-8/02-result-dasar"]
+difficulty: "beginner"
+tags: ["result", "match", "error-handling", "custom-error"]
+---
+
+# Penanganan Error dengan match
+
+Sejauh ini kamu melihat `Result` dari fungsi bawaan Rust (`.parse()`). Sekarang saatnya menulis **fungsimu sendiri** yang mengembalikan `Result`, dengan pesan error buatanmu sendiri.
+
+## Fungsi yang Bisa Gagal
+
+```rust
+fn bagi(a: f64, b: f64) -> Result<f64, String> {
+    if b == 0.0 {
+        Err(String::from("Tidak bisa membagi dengan nol"))
+    } else {
+        Ok(a / b)
+    }
+}
+
+fn main() {
+    match bagi(10.0, 2.0) {
+        Ok(hasil) => println!("Hasil: {}", hasil),
+        Err(e) => println!("Error: {}", e),
+    }
+    match bagi(10.0, 0.0) {
+        Ok(hasil) => println!("Hasil: {}", hasil),
+        Err(e) => println!("Error: {}", e),
+    }
+}
+```
+
+```
+Hasil: 5
+Error: Tidak bisa membagi dengan nol
+```
+
+## Bedah Kode
+
+**`fn bagi(a: f64, b: f64) -> Result<f64, String>`** — signature fungsi mendeklarasikan eksplisit bahwa fungsi ini **bisa gagal**. Siapa pun yang memanggil `bagi()` tahu dari tipenya saja bahwa hasilnya harus ditangani, tidak bisa langsung dianggap `f64` biasa.
+
+**`Err(String::from("Tidak bisa membagi dengan nol"))`** — kalau `b` nol, kembalikan `Err` dengan pesan yang **kamu tulis sendiri**, bukan pesan generik dari Rust.
+
+**`Ok(a / b)`** — kalau valid, bungkus hasilnya dalam `Ok`.
+
+**`match bagi(10.0, 0.0) { Ok(hasil) => ..., Err(e) => ... }`** — pemanggil **wajib** menangani kedua kemungkinan (exhaustive, seperti biasa) — tidak mungkin lupa mengecek kegagalan, karena kompilernya menolak kalau lupa.
+
+:::tip
+Bandingkan pola ini dengan bahasa yang punya exception: di sana, fungsi yang "bisa melempar error" seringkali **tidak terlihat dari signature-nya** — kamu baru tahu ada exception setelah membaca dokumentasi atau (lebih buruk) setelah program crash di production. Di Rust, `-> Result<T, E>` di signature fungsi **adalah** dokumentasinya — terlihat langsung, dipaksa compiler.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa bahwa fungsi dengan `-> Result<T, E>` harus mengembalikan `Ok(...)` atau `Err(...)`, bukan nilai `T` langsung:** `bagi()` di atas tidak bisa `return a / b;` langsung — harus dibungkus `Ok(a / b)`, karena tipe kembaliannya `Result<f64, String>`, bukan `f64`.
+
+2. **Menulis pesan error yang tidak informatif:** `Err(String::from("error"))` tidak membantu pemanggil fungsi memahami apa yang salah. Biasakan menulis pesan error yang menjelaskan **apa** yang gagal dan **kenapa**, seperti contoh di atas.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u8l3-ex1"
+  title="Tulis Fungsi yang Mengembalikan Result"
+  description="Lengkapi kode agar mencetak `Hasil: 5` lalu `Error: Tidak bisa membagi dengan nol`."
+  type="code-output"
+  expectedOutput="Hasil: 5
+Error: Tidak bisa membagi dengan nol"
+  starterCode={`fn bagi(a: f64, b: f64) -> Result<f64, String> {
+    if b == 0.0 {
+        Err(String::from("Tidak bisa membagi dengan nol"))
+    } else {
+        Ok(a / b)
+    }
+}
+
+fn main() {
+    match bagi(10.0, 2.0) {
+        Ok(hasil) => println!("Hasil: {}", hasil),
+        Err(e) => println!("Error: {}", e),
+    }
+    match bagi(10.0, 0.0) {
+        Ok(hasil) => println!("Hasil: {}", hasil),
+        Err(e) => println!("Error: {}", e),
+    }
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "bagi(10.0, 2.0) menghasilkan Ok(5.0), bagi(10.0, 0.0) menghasilkan Err(...)."]}
+  explanation="bagi() mengecek b == 0.0 dulu sebelum membagi. Kalau nol, kembalikan Err dengan pesan kustom. Kalau tidak, kembalikan Ok berisi hasil pembagian."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u8l3-ex2"
+  title="Kenapa Signature Result Membantu?"
+  description="Apa keuntungan fungsi yang eksplisit mendeklarasikan -> Result<T, E> di signature-nya?"
+  type="multiple-choice"
+  options={["Pemanggil fungsi langsung tahu dari tipenya bahwa fungsi ini bisa gagal, dan compiler memaksa kegagalannya ditangani", "Fungsi jadi berjalan lebih cepat", "Fungsi tidak akan pernah benar-benar gagal", "Result hanya untuk mempercantik kode, tidak ada manfaat teknis"]}
+  correctIndex={0}
+  hints={["Bandingkan dengan bahasa yang pakai exception, di mana kemungkinan gagal seringkali tersembunyi.", "match yang exhaustive memaksa kedua kemungkinan (Ok dan Err) ditangani."]}
+  explanation="-> Result<T, E> di signature membuat kemungkinan gagal terlihat eksplisit di tipe fungsi, dan match yang exhaustive memaksa pemanggil menangani kedua kemungkinan (Ok dan Err) sejak compile-time — tidak ada kegagalan tersembunyi yang baru ketahuan saat runtime."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u8l3-ex3"
+  title="Lengkapi Return Type Fungsi"
+  description="Lengkapi signature fungsi bagi agar mengembalikan Result dengan f64 saat berhasil dan String saat gagal."
+  type="fill-blank"
+  template="fn bagi(a: f64, b: f64) -> {{BLANK}}<f64, String> {"
+  blanks={["Result"]}
+  hints={["Tipe yang membawa Ok(T) atau Err(E)."]}
+  explanation="Result<f64, String> berarti fungsi ini mengembalikan f64 kalau berhasil (Ok), atau String sebagai pesan error kalau gagal (Err)."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Fungsi yang bisa gagal | `fn bagi(a: f64, b: f64) -> Result<f64, String>` |
+| Kembalikan sukses | `Ok(a / b)` |
+| Kembalikan gagal (pesan sendiri) | `Err(String::from("..."))` |
+| Menangani hasil | `match bagi(a, b) { Ok(h) => ..., Err(e) => ... }` |
+
+Pola `match` di atas sudah aman dan eksplisit, tapi bisa terasa panjang kalau dipakai berkali-kali dalam satu fungsi. Lesson berikutnya memperkenalkan operator `?` — cara ringkas untuk "kalau gagal, langsung teruskan error-nya ke pemanggil".

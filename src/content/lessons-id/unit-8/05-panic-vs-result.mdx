@@ -1,0 +1,125 @@
+---
+title: "panic! vs Result"
+unit: 8
+lesson: 5
+description: "Memahami kapan sebaiknya program berhenti total (panic!) vs kapan mengembalikan Result yang bisa ditangani"
+objectives:
+  - "Memahami apa itu panic! dan kapan Rust memicunya otomatis"
+  - "Membedakan error unrecoverable (panic!) dari error recoverable (Result)"
+  - "Memilih pendekatan yang tepat sesuai situasi"
+estimatedTime: 25
+prerequisites: ["unit-8/04-operator-tanda-tanya"]
+difficulty: "beginner"
+tags: ["panic", "result", "error-handling", "best-practice"]
+---
+
+# `panic!` vs `Result`
+
+Sepanjang unit ini kamu sudah beberapa kali melihat program **panic** — crash dengan pesan error, seperti saat `.unwrap()` dipanggil pada `None`. Sekarang saatnya memahami `panic!` secara formal, dan kapan sebaiknya dipakai dibanding `Result`.
+
+## Panic Otomatis dari Rust
+
+Beberapa operasi di Rust memicu panic otomatis kalau dipakai salah, tanpa kamu perlu menulis apapun:
+
+```rust
+fn main() {
+    let v = vec![1, 2, 3];
+    println!("Elemen ke-5: {}", v[5]);
+}
+```
+
+```
+thread 'main' panicked at main.rs:3:34:
+index out of bounds: the len is 3 but the index is 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+```
+
+Mengakses index yang tidak ada di `Vec` (`v[5]` padahal panjangnya cuma 3) memicu panic otomatis — Rust **tidak** mengizinkan akses memori di luar batas array/vector (beda dari bahasa seperti C yang bisa diam-diam membaca memori acak, yang jauh lebih berbahaya).
+
+## Panic Manual dengan `panic!`
+
+Kamu juga bisa memicu panic sendiri, untuk kondisi yang menurutmu benar-benar tidak seharusnya terjadi:
+
+```rust
+fn cek_umur(umur: i32) {
+    if umur < 0 {
+        panic!("Umur tidak boleh negatif: {}", umur);
+    }
+    println!("Umur valid: {}", umur);
+}
+
+fn main() {
+    cek_umur(25);
+    cek_umur(-5);
+}
+```
+
+```
+Umur valid: 25
+thread 'main' panicked at main.rs:3:9:
+Umur tidak boleh negatif: -5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+```
+
+`cek_umur(25)` berhasil dan tercetak. `cek_umur(-5)` memicu `panic!` — pesannya tercetak, lalu **program langsung berhenti total** (baris setelahnya, kalau ada, tidak akan pernah dijalankan).
+
+## Kapan Pakai yang Mana?
+
+Ini keputusan desain penting yang akan terus kamu hadapi menulis Rust:
+
+| Situasi | Pilihan | Alasan |
+|---|---|---|
+| Bug internal yang **seharusnya tidak pernah terjadi** kalau kode benar | `panic!` | Kalau sampai terjadi, itu tanda ada bug — lebih baik berhenti total dan kelihatan jelas daripada lanjut dengan state yang salah |
+| Input dari user/luar yang **bisa** salah (dan itu wajar) | `Result` | Kegagalan input user adalah hal normal yang harus **ditangani dengan anggun**, bukan mematikan seluruh program |
+| Kondisi yang programmer lain (pemanggil fungsimu) **wajib tangani** secara eksplisit | `Result` | Memaksa pemanggil sadar bahwa operasi ini bisa gagal, lewat tipe |
+| Prototyping/contoh cepat, belum peduli production-ready | `.unwrap()` (yang otomatis panic) | Praktis untuk belajar, tapi ingat: ganti ke penanganan `Result` yang proper sebelum kode dipakai serius |
+
+:::tip
+Aturan praktis dari komunitas Rust: **library code** (fungsi yang dipakai kode lain) sebaiknya **jarang** memakai `panic!` — biarkan pemanggil yang memutuskan bagaimana menangani kegagalan lewat `Result`. **Application code** (terutama `main()`) lebih boleh memakai `panic!`/`.unwrap()` untuk kondisi yang benar-benar dianggap fatal, karena tidak ada "pemanggil lebih tinggi" yang perlu diberi kesempatan menangani.
+:::
+
+## Kesalahan Umum
+
+1. **Memakai `panic!`/`.unwrap()` untuk menangani input user yang wajar salah:** Kalau user bisa mengetik input yang salah (yang **wajar** terjadi), itu bukan alasan untuk `panic!` — pakai `Result` supaya bisa ditangani dengan pesan yang ramah, bukan crash total.
+
+2. **Mengira `panic!` sama seperti exception yang bisa "ditangkap" (catch) di tengah jalan:** Rust memang punya `std::panic::catch_unwind` untuk kasus lanjutan tertentu, tapi ini **bukan** pola normal — anggap `panic!` sebagai "program berhenti", bukan "error yang bisa ditangkap dan dilanjutkan" seperti `try/catch` di bahasa lain.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u8l5-ex1"
+  title="Apa yang Terjadi Setelah Panic?"
+  description="Kode berikut memanggil cek_umur(25) lalu cek_umur(-5). Apa yang terjadi?"
+  type="multiple-choice"
+  options={["'Umur valid: 25' tercetak, lalu program panic saat cek_umur(-5) dan berhenti total", "Kedua panggilan berhasil normal tanpa masalah", "Program panic di awal sebelum sempat mencetak apapun", "cek_umur(-5) otomatis diperbaiki jadi cek_umur(5)"]}
+  correctIndex={0}
+  hints={["cek_umur(25) valid, tidak memicu kondisi panic!.", "cek_umur(-5) memenuhi kondisi umur < 0, memicu panic! yang menghentikan program."]}
+  explanation="cek_umur(25) berhasil karena umur >= 0, mencetak 'Umur valid: 25'. cek_umur(-5) memenuhi kondisi umur < 0, memicu panic! dengan pesan 'Umur tidak boleh negatif: -5', dan program berhenti total setelahnya."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u8l5-ex2"
+  title="Pilih Pendekatan yang Tepat"
+  description="Sebuah fungsi membaca input umur dari user lewat form web, dan usernya bisa saja mengetik teks yang bukan angka. Pendekatan apa yang lebih tepat?"
+  type="multiple-choice"
+  options={["Result<i32, String> — supaya kegagalan parsing bisa ditangani dengan pesan error yang ramah ke user", "panic! — supaya aplikasinya langsung berhenti kalau user salah ketik", "Selalu anggap inputnya valid tanpa validasi apapun", "Tidak ada bedanya, keduanya sama saja"]}
+  correctIndex={0}
+  hints={["Input user yang bisa salah adalah hal normal yang wajar terjadi, bukan bug internal.", "panic! sebaiknya untuk kondisi yang benar-benar tidak seharusnya terjadi, bukan kesalahan input yang wajar."]}
+  explanation="Input dari user (termasuk kemungkinan salah ketik) adalah situasi normal yang wajar terjadi, bukan bug internal — sehingga sebaiknya ditangani dengan Result yang bisa memberi pesan error ramah, bukan panic! yang mematikan seluruh aplikasi."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Panic otomatis | Index di luar batas: `v[5]` saat panjang `v` cuma 3 |
+| Panic manual | `panic!("pesan error: {}", data)` |
+| Efek panic | Program berhenti total, tidak bisa dilanjutkan seperti biasa |
+| Pakai `panic!` untuk | Bug internal / kondisi yang seharusnya mustahil terjadi |
+| Pakai `Result` untuk | Kegagalan yang wajar terjadi dan perlu ditangani dengan anggun |
+
+Sekarang kamu sudah punya seluruh perkakas `Option`, `Result`, `match`, `?`, dan `panic!`. Lesson terakhir unit ini menggabungkan semuanya dalam project **Kalkulator Aman** — versi upgrade dari kalkulator Unit 1, sekarang tanpa risiko crash.

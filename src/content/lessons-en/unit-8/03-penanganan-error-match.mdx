@@ -1,0 +1,136 @@
+---
+title: "Handling Errors with match"
+unit: 8
+lesson: 3
+description: "Writing functions that return Result with custom error messages, and handling them with match"
+objectives:
+  - "Write functions that return Result<T, E>"
+  - "Create custom error messages with Err(String)"
+  - "Handle a Result from your own function with match"
+estimatedTime: 30
+prerequisites: ["unit-8/02-result-dasar"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["result", "match", "error-handling", "custom-error"]
+---
+
+# Handling Errors with match
+
+So far you've seen `Result` from a built-in Rust function (`.parse()`). Now it's time to write **your own function** that returns `Result`, with error messages you write yourself.
+
+## A Function That Can Fail
+
+```rust
+fn divide(a: f64, b: f64) -> Result<f64, String> {
+    if b == 0.0 {
+        Err(String::from("Cannot divide by zero"))
+    } else {
+        Ok(a / b)
+    }
+}
+
+fn main() {
+    match divide(10.0, 2.0) {
+        Ok(result) => println!("Result: {}", result),
+        Err(e) => println!("Error: {}", e),
+    }
+    match divide(10.0, 0.0) {
+        Ok(result) => println!("Result: {}", result),
+        Err(e) => println!("Error: {}", e),
+    }
+}
+```
+
+```
+Result: 5
+Error: Cannot divide by zero
+```
+
+## Breaking Down the Code
+
+**`fn divide(a: f64, b: f64) -> Result<f64, String>`** — the function signature explicitly declares that this function **can fail**. Anyone calling `divide()` knows from the type alone that the result must be handled — it can't just be treated as a plain `f64`.
+
+**`Err(String::from("Cannot divide by zero"))`** — if `b` is zero, return `Err` with a message **you wrote yourself**, not some generic message from Rust.
+
+**`Ok(a / b)`** — if valid, wrap the result in `Ok`.
+
+**`match divide(10.0, 0.0) { Ok(result) => ..., Err(e) => ... }`** — the caller **must** handle both possibilities (exhaustive, as usual) — there's no way to forget to check for failure, because the compiler refuses to compile if you do.
+
+:::tip
+Compare this pattern with languages that use exceptions: there, a function that "can throw" is often **invisible from its signature** — you only find out an exception exists after reading the docs or, worse, after the program crashes in production. In Rust, `-> Result<T, E>` in the function signature **is** the documentation — visible immediately, enforced by the compiler.
+:::
+
+## Common Mistakes
+
+1. **Forgetting that a function with `-> Result<T, E>` must return `Ok(...)` or `Err(...)`, not a plain `T`:** `divide()` above can't `return a / b;` directly — it has to be wrapped as `Ok(a / b)`, because the return type is `Result<f64, String>`, not `f64`.
+
+2. **Writing uninformative error messages:** `Err(String::from("error"))` doesn't help the caller understand what went wrong. Get in the habit of writing error messages that explain **what** failed and **why**, like the example above.
+
+## Practice
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u8l3-ex1"
+  title="Write a Function That Returns Result"
+  description="Complete the code so it prints `Result: 5` followed by `Error: Cannot divide by zero`."
+  type="code-output"
+  expectedOutput="Result: 5
+Error: Cannot divide by zero"
+  starterCode={`fn divide(a: f64, b: f64) -> Result<f64, String> {
+    if b == 0.0 {
+        Err(String::from("Cannot divide by zero"))
+    } else {
+        Ok(a / b)
+    }
+}
+
+fn main() {
+    match divide(10.0, 2.0) {
+        Ok(result) => println!("Result: {}", result),
+        Err(e) => println!("Error: {}", e),
+    }
+    match divide(10.0, 0.0) {
+        Ok(result) => println!("Result: {}", result),
+        Err(e) => println!("Error: {}", e),
+    }
+}`}
+  hints={["This code is actually already correct — try running it first.", "divide(10.0, 2.0) produces Ok(5.0), divide(10.0, 0.0) produces Err(...)."]}
+  explanation="divide() checks b == 0.0 before dividing. If zero, it returns Err with a custom message. Otherwise, it returns Ok containing the division result."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u8l3-ex2"
+  title="Why Does an Explicit Result Signature Help?"
+  description="What's the benefit of a function explicitly declaring -> Result<T, E> in its signature?"
+  type="multiple-choice"
+  options={["The caller immediately knows from the type that the function can fail, and the compiler forces the failure to be handled", "The function runs faster", "The function will never actually fail", "Result is only for making code look nicer, with no technical benefit"]}
+  correctIndex={0}
+  hints={["Compare this to languages that use exceptions, where the possibility of failure is often hidden.", "An exhaustive match forces both possibilities (Ok and Err) to be handled."]}
+  explanation="-> Result<T, E> in the signature makes the possibility of failure explicit in the function's type, and an exhaustive match forces the caller to handle both possibilities (Ok and Err) from compile time — there's no hidden failure that only surfaces at runtime."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u8l3-ex3"
+  title="Complete the Function's Return Type"
+  description="Complete the divide function's signature so it returns a Result with f64 on success and String on failure."
+  type="fill-blank"
+  template="fn divide(a: f64, b: f64) -> {{BLANK}}<f64, String> {"
+  blanks={["Result"]}
+  hints={["The type that carries either Ok(T) or Err(E)."]}
+  explanation="Result<f64, String> means this function returns an f64 on success (Ok), or a String as the error message on failure (Err)."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| A function that can fail | `fn divide(a: f64, b: f64) -> Result<f64, String>` |
+| Return success | `Ok(a / b)` |
+| Return failure (custom message) | `Err(String::from("..."))` |
+| Handling the result | `match divide(a, b) { Ok(r) => ..., Err(e) => ... }` |
+
+The `match` pattern above is safe and explicit, but it can get long if used repeatedly within one function. The next lesson introduces the `?` operator — a concise way to say "if it fails, immediately pass the error up to the caller".

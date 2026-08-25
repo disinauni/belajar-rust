@@ -1,0 +1,146 @@
+---
+title: "Shared State (Arc & Mutex)"
+unit: 9
+lesson: 3
+description: "Berbagi data mutable dengan aman antar banyak thread memakai Arc<Mutex<T>>"
+objectives:
+  - "Memahami kenapa Rc biasa tidak cukup untuk berbagi data antar thread"
+  - "Memakai Arc untuk berbagi kepemilikan antar thread"
+  - "Memakai Mutex untuk memastikan hanya satu thread mengubah data dalam satu waktu"
+estimatedTime: 40
+prerequisites: ["unit-9/02-move-closure-thread"]
+difficulty: "beginner"
+tags: ["thread", "arc", "mutex", "shared-state"]
+---
+
+# Shared State (`Arc` & `Mutex`)
+
+Lesson sebelumnya memindahkan data ke **satu** thread. Tapi bagaimana kalau **beberapa** thread perlu **berbagi** akses ke data yang sama — dan salah satu (atau semua) perlu mengubahnya? Ini butuh dua alat baru: `Arc` dan `Mutex`.
+
+## Masalahnya: Satu Owner, Banyak Thread
+
+Ingat aturan ownership dari Unit 5: **satu value, satu owner**. Tapi kalau 5 thread semuanya perlu mengakses **counter yang sama**, siapa owner-nya? Tidak mungkin cuma satu thread yang "memiliki" data itu kalau yang lain juga perlu memakainya.
+
+## `Arc`: Kepemilikan Bersama yang Aman untuk Thread
+
+`Arc<T>` (*Atomic Reference Counted*) memungkinkan **banyak owner** untuk value yang sama — mirip konsep "berbagi kepemilikan", tapi versi yang aman dipakai lintas thread (ada mekanisme penghitungan referensi yang atomik di baliknya, supaya tidak rusak kalau banyak thread mengubah hitungannya bersamaan).
+
+## `Mutex`: Kunci untuk Mengubah dengan Aman
+
+Berbagi kepemilikan saja belum cukup kalau datanya perlu **diubah** — ingat aturan Unit 5: hanya boleh ada **satu mutable reference** dalam satu waktu, untuk mencegah data race. `Mutex<T>` (*Mutual Exclusion*) menegakkan aturan ini **saat runtime**: `.lock()` memberi akses eksklusif ke data di dalamnya, dan **hanya satu thread** bisa memegang lock itu dalam satu waktu — thread lain yang mencoba `.lock()` akan **menunggu** sampai lock-nya dilepas.
+
+## Menggabungkan Keduanya: `Arc<Mutex<T>>`
+
+```rust
+use std::sync::{Arc, Mutex};
+use std::thread;
+
+fn main() {
+    let counter = Arc::new(Mutex::new(0));
+    let mut handles = vec![];
+
+    for _ in 0..5 {
+        let counter = Arc::clone(&counter);
+        let handle = thread::spawn(move || {
+            let mut num = counter.lock().unwrap();
+            *num += 1;
+        });
+        handles.push(handle);
+    }
+
+    for handle in handles {
+        handle.join().unwrap();
+    }
+
+    println!("Hasil akhir: {}", *counter.lock().unwrap());
+}
+```
+
+```
+Hasil akhir: 5
+```
+
+## Bedah Kode
+
+**`Arc::new(Mutex::new(0))`** — bungkus data (`0`, sebuah counter) dengan `Mutex` (supaya bisa diubah aman), lalu bungkus lagi dengan `Arc` (supaya bisa dimiliki bersama banyak thread).
+
+**`let counter = Arc::clone(&counter);`** — di **dalam** loop, sebelum `move` ke thread baru, kita `Arc::clone` dulu. Ini **tidak** menyalin datanya (beda dari `.clone()` di `String`/`Vec`) — cuma menambah "hitungan referensi" `Arc`, sangat murah. Setiap thread dapat `Arc` miliknya sendiri yang menunjuk ke `Mutex` **yang sama**.
+
+**`counter.lock().unwrap()`** — meminta akses eksklusif ke data di dalam `Mutex`. Kalau thread lain sedang memegang lock-nya, baris ini **menunggu** sampai lock dilepas (otomatis dilepas saat variable hasil `.lock()` keluar scope). `.lock()` mengembalikan `Result` (bisa gagal kalau ada thread lain yang panic sambil memegang lock — kasus lanjut, cukup tahu `.unwrap()` menanganinya untuk sekarang).
+
+**`*num += 1;`** — `num` adalah "penjaga" (`MutexGuard`) yang berperilaku seperti mutable reference ke data di dalamnya — `*num` "membuka" nilainya untuk diubah, mirip cara kerja referensi biasa dari Unit 5.
+
+:::note
+Perhatikan: aturan "satu mutable reference dalam satu waktu" dari Unit 5 **tidak hilang** di sini — cuma **cara penegakannya** berubah. Untuk kode sekuensial biasa, compiler menegakkannya **saat compile**. Untuk `Mutex` antar-thread, karena compiler tidak bisa tahu urutan eksekusi thread lebih dulu, aturannya ditegakkan **saat runtime** lewat mekanisme lock — tapi filosofinya sama persis: cegah dua "penulis" aktif bersamaan ke data yang sama.
+:::
+
+:::tip
+Kenapa hasilnya selalu **tepat 5**, bukan angka acak yang lebih kecil (yang mengindikasikan race condition)? Karena `Mutex` memastikan operasi `*num += 1;` di tiap thread selesai **sepenuhnya** (baca nilai, tambah, simpan) sebelum thread lain bisa mulai mengubahnya — tidak ada dua thread yang "menabrak" mengubah nilai yang sama secara bersamaan.
+:::
+
+## Kesalahan Umum
+
+1. **Memakai `Rc` (bukan `Arc`) untuk berbagi data antar thread:** `Rc<T>` (dari materi lanjutan yang tidak dibahas formal di kurikulum ini) **tidak aman** dipakai lintas thread — hitungan referensinya tidak atomik, bisa rusak kalau diubah beberapa thread bersamaan. Compiler Rust sebenarnya akan **menolak compile** kalau kamu mencoba memakai `Rc` di `thread::spawn` — selalu pakai `Arc` untuk kasus multi-thread.
+
+2. **Lupa `Arc::clone` sebelum `move` ke tiap thread di dalam loop:** Kalau langsung `move` `Arc` aslinya ke thread pertama tanpa `clone`, `Arc` itu ter-*move* sepenuhnya ke thread itu — thread-thread berikutnya di iterasi loop selanjutnya tidak akan punya akses lagi (gagal compile, "value used after move" — bug yang sama persis dari Unit 5, dalam konteks berbeda).
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u9l3-ex1"
+  title="Berbagi Counter Antar Thread"
+  description="Lengkapi kode agar mencetak `Hasil akhir: 5` setelah 5 thread masing-masing menambah counter bersama sebanyak 1."
+  type="code-output"
+  expectedOutput="Hasil akhir: 5"
+  starterCode={`use std::sync::{Arc, Mutex};
+use std::thread;
+
+fn main() {
+    let counter = Arc::new(Mutex::new(0));
+    let mut handles = vec![];
+
+    for _ in 0..5 {
+        let counter = Arc::clone(&counter);
+        let handle = thread::spawn(move || {
+            let mut num = counter.lock().unwrap();
+            *num += 1;
+        });
+        handles.push(handle);
+    }
+
+    for handle in handles {
+        handle.join().unwrap();
+    }
+
+    println!("Hasil akhir: {}", *counter.lock().unwrap());
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "5 thread masing-masing menambah 1 ke counter yang dilindungi Mutex, hasil akhirnya pasti 5 (tidak ada race condition)."]}
+  explanation="Setiap thread mendapat Arc::clone dari counter yang sama, lalu .lock() memberi akses eksklusif untuk menambah nilainya sebanyak 1. Karena Mutex mencegah dua thread mengubah bersamaan, hasil akhirnya selalu tepat 5, bukan angka acak yang lebih kecil."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u9l3-ex2"
+  title="Kenapa Butuh Arc DAN Mutex, Bukan Salah Satu Saja?"
+  description="Kenapa contoh di atas butuh Arc<Mutex<T>> — kombinasi keduanya — bukan cukup salah satu saja?"
+  type="multiple-choice"
+  options={["Arc memungkinkan banyak thread memiliki akses ke data yang sama; Mutex memastikan hanya satu thread yang mengubahnya dalam satu waktu — keduanya menyelesaikan masalah berbeda", "Arc dan Mutex melakukan hal yang persis sama, dipakai keduanya cuma untuk gaya penulisan", "Mutex saja sudah cukup untuk berbagi kepemilikan antar thread", "Arc saja sudah cukup untuk mencegah data race saat mengubah data"]}
+  correctIndex={0}
+  hints={["Arc menjawab 'siapa yang boleh memiliki/mengakses data ini?' — banyak thread sekaligus.", "Mutex menjawab 'siapa yang boleh mengubah data ini sekarang?' — cuma satu thread dalam satu waktu."]}
+  explanation="Arc menyelesaikan masalah kepemilikan bersama (banyak thread perlu 'memiliki' akses ke data yang sama), sedangkan Mutex menyelesaikan masalah keamanan mutasi (mencegah dua thread mengubah data yang sama secara bersamaan). Keduanya dibutuhkan bersamaan karena menjawab pertanyaan yang berbeda."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Bungkus untuk banyak owner (thread-safe) | `Arc::new(data)` |
+| Tambah referensi (bukan menyalin data) | `Arc::clone(&arc)` |
+| Bungkus untuk mutasi aman | `Mutex::new(data)` |
+| Minta akses eksklusif | `mutex.lock().unwrap()` |
+| Kombinasi umum | `Arc<Mutex<T>>` — banyak owner, mutasi aman |
+
+Lesson berikutnya membahas pendekatan alternatif untuk komunikasi antar thread: **channel** — mengirim pesan/data antar thread, bukan berbagi memori langsung.

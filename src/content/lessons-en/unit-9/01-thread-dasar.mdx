@@ -1,0 +1,140 @@
+---
+title: "Basic Threads"
+unit: 9
+lesson: 1
+description: "Running code concurrently with std::thread::spawn, and why .join() matters"
+objectives:
+  - "Create a new thread with thread::spawn"
+  - "Understand why .join() is needed to wait for a thread to finish"
+  - "Run multiple threads and collect their results in order"
+estimatedTime: 35
+prerequisites: ["unit-8/06-project-kalkulator-aman"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["thread", "concurrency", "spawn", "join"]
+---
+
+# Basic Threads
+
+Up to now, all the code you've written has run **one step at a time**, line by line. But modern computers have many CPU cores — sometimes you want to run several jobs **at the same time**. This is called **concurrency**, and the most basic way to do it in Rust is with **threads**.
+
+## Creating a Thread
+
+```rust
+use std::thread;
+
+fn main() {
+    let handle = thread::spawn(|| {
+        println!("Hello from a new thread!");
+    });
+
+    handle.join().unwrap();
+    println!("Hello from the main thread!");
+}
+```
+
+```
+Hello from a new thread!
+Hello from the main thread!
+```
+
+## Breaking Down the Code
+
+**`thread::spawn(|| { ... })`** — creates a new thread that runs a closure (an anonymous function, which you learned about in Unit 4) inside it, **concurrently** with the main thread (`main`) that keeps running. `thread::spawn` returns a `JoinHandle` — a kind of "ticket" for the newly created thread.
+
+**`handle.join().unwrap()`** — `.join()` makes the main thread **wait** until the thread held by `handle` finishes, before continuing with the code after it. `.join()` itself returns a `Result` (it can fail if the thread panicked), which is why it's paired with `.unwrap()`.
+
+## Why Does `.join()` Matter?
+
+Without `.join()`, the main thread could **finish first** before the new thread gets a chance to run its code — and once `main()` finishes, **the entire program stops**, including any other threads that haven't finished yet. `.join()` ensures you actually wait for that thread's work to complete before the program is considered done.
+
+:::note
+This is an important difference from some other languages where "background" threads can keep running independently. In Rust, once `main()` finishes, all other threads are forcibly stopped right away — if you need a thread's result, you **must** `.join()` it before using/relying on that result.
+:::
+
+## Multiple Threads at Once
+
+```rust
+use std::thread;
+
+fn main() {
+    let mut handles = vec![];
+
+    for i in 1..=3 {
+        let handle = thread::spawn(move || i * i);
+        handles.push(handle);
+    }
+
+    for handle in handles {
+        let result = handle.join().unwrap();
+        println!("Result: {}", result);
+    }
+}
+```
+
+```
+Result: 1
+Result: 4
+Result: 9
+```
+
+Notice: even though all three threads run **concurrently** (the order they finish in isn't guaranteed to be exactly 1, 2, 3), the output is **still** ordered `1, 4, 9` — because we stored all the `handle`s first in a `Vec` in the order they were created, and only then `.join()`ed them one by one **in that order**. The second loop waits for the first `handle` to finish (then prints), then moves on to the second `handle`, and so on — so the **output** order stays deterministic even though the underlying thread **execution** order isn't guaranteed.
+
+:::tip
+This example uses `move` on its closure (`move || i * i`) — you'll learn in depth why `move` is needed in the next lesson.
+:::
+
+## Common Mistakes
+
+1. **Forgetting to call `.join()`:** If you spawn a thread but never `.join()` its handle, there's no guarantee that thread gets to finish before `main()` ends — its work can simply vanish with no error message at all.
+
+2. **Assuming inter-thread output order is always predictable without carefully arranged `.join()` calls:** If several threads print directly from inside their closures (instead of returning values to print after `.join()`), the print order **isn't guaranteed** — it can differ each time you run it.
+
+## Practice
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u9l1-ex1"
+  title="Wait for a Thread with join"
+  description="Complete the code so it prints `Hello from a new thread!` then `Hello from the main thread!`, in that order."
+  type="code-output"
+  expectedOutput="Hello from a new thread!
+Hello from the main thread!"
+  starterCode={`use std::thread;
+
+fn main() {
+    let handle = thread::spawn(|| {
+        println!("Hello from a new thread!");
+    });
+
+    handle.join().unwrap();
+    println!("Hello from the main thread!");
+}`}
+  hints={["This code is actually already correct — try running it first.", "handle.join() ensures the new thread finishes before the final println! line runs."]}
+  explanation="thread::spawn runs its closure on a separate thread. handle.join().unwrap() waits for that thread to finish before continuing to the next println! line on the main thread, so the output order is guaranteed."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u9l1-ex2"
+  title="Why Is .join() Needed?"
+  description="What's the main risk of forgetting to call .join() on a handle from thread::spawn?"
+  type="multiple-choice"
+  options={["The main thread might finish first and stop the program before the new thread gets a chance to run its code", "The program automatically waits for all threads even without .join()", "thread::spawn fails to compile without .join()", ".join() has no effect on execution order at all"]}
+  correctIndex={0}
+  hints={["Remember: once main() finishes, the entire program (including any unfinished threads) stops immediately."]}
+  explanation="Without .join(), the main thread doesn't wait for the new thread to finish — main() might finish first, and once that happens the entire program stops, including any threads that may not have run their code at all yet."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Creating a thread | `thread::spawn(\|\| { ... })` |
+| Waiting for a thread | `handle.join().unwrap()` |
+| Why `.join()` matters | Prevents `main()` from finishing before other threads are done |
+| Deterministic output order | Store handles in a `Vec`, `.join()` them one by one in order |
+
+The next lesson covers why closures in `thread::spawn` often need the `move` keyword — and how this connects directly to the ownership concepts you learned in Unit 5.

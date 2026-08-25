@@ -1,0 +1,149 @@
+---
+title: "Message Passing (Channel)"
+unit: 9
+lesson: 4
+description: "Berkomunikasi antar thread lewat channel (mpsc), alternatif untuk Arc<Mutex<T>>"
+objectives:
+  - "Membuat channel dengan mpsc::channel"
+  - "Mengirim dan menerima data antar thread dengan send/recv"
+  - "Memahami filosofi 'komunikasi lewat channel' vs 'berbagi memori langsung'"
+estimatedTime: 35
+prerequisites: ["unit-9/03-shared-state-arc-mutex"]
+difficulty: "beginner"
+tags: ["thread", "channel", "mpsc", "message-passing"]
+---
+
+# Message Passing (Channel)
+
+Lesson sebelumnya, thread-thread **berbagi** akses ke data yang sama lewat `Arc<Mutex<T>>`. Ada pendekatan lain yang sering lebih mudah dipikirkan: alih-alih berbagi memori, thread-thread **mengirim pesan** satu sama lain lewat **channel**.
+
+## Membuat dan Memakai Channel
+
+```rust
+use std::sync::mpsc;
+use std::thread;
+
+fn main() {
+    let (tx, rx) = mpsc::channel();
+
+    thread::spawn(move || {
+        let pesan = String::from("Halo dari thread pengirim!");
+        tx.send(pesan).unwrap();
+    });
+
+    let diterima = rx.recv().unwrap();
+    println!("Diterima: {}", diterima);
+}
+```
+
+```
+Diterima: Halo dari thread pengirim!
+```
+
+## Bedah Kode
+
+**`mpsc::channel()`** — `mpsc` singkatan dari *multiple producer, single consumer*: boleh ada banyak **pengirim**, tapi cuma **satu** penerima. Mengembalikan sepasang: `tx` (*transmitter*, pengirim) dan `rx` (*receiver*, penerima).
+
+**`tx.send(pesan).unwrap()`** — mengirim `pesan` lewat channel. Ingat aturan ownership: `send` **memindahkan** kepemilikan `pesan` ke channel — setelah dikirim, `pesan` tidak bisa dipakai lagi di thread pengirim (kalau kamu mencoba, akan gagal compile — bug "value moved" yang sama dari Unit 5).
+
+**`rx.recv().unwrap()`** — menerima pesan berikutnya dari channel, **menunggu** (blocking) kalau belum ada pesan masuk.
+
+**`thread::spawn(move || { ... })`** — perhatikan `tx` di-`move` ke dalam closure thread baru, sesuai aturan yang sudah kamu pelajari di lesson-lesson sebelumnya di unit ini.
+
+## Mengirim Banyak Pesan
+
+`rx` bisa dipakai sebagai iterator — cocok untuk menerima banyak pesan sampai semua pengirim selesai:
+
+```rust
+use std::sync::mpsc;
+use std::thread;
+
+fn main() {
+    let (tx, rx) = mpsc::channel();
+
+    thread::spawn(move || {
+        for i in 1..=3 {
+            tx.send(i).unwrap();
+        }
+    });
+
+    for diterima in rx {
+        println!("Diterima: {}", diterima);
+    }
+}
+```
+
+```
+Diterima: 1
+Diterima: 2
+Diterima: 3
+```
+
+`for diterima in rx { ... }` terus menerima pesan **sampai** semua `tx` (pengirim) untuk channel ini di-*drop* (di contoh ini, otomatis terjadi begitu closure thread selesai dan `tx` di dalamnya keluar scope) — setelah itu, loop berhenti dengan sendirinya. Urutan penerimaan **mengikuti** urutan pengiriman (channel bersifat FIFO — *first in, first out*), jadi hasilnya deterministik: `1, 2, 3`.
+
+:::note
+Filosofi Rust untuk concurrency sering diringkas: **"jangan berbagi memori untuk berkomunikasi; berkomunikasilah untuk berbagi memori"** (*"don't communicate by sharing memory; share memory by communicating"*). Maksudnya: alih-alih beberapa thread mengutak-atik data bersama secara langsung (`Arc<Mutex<T>>`, seperti lesson sebelumnya, yang kadang perlu untuk kasus tertentu), channel menawarkan cara berpikir yang seringkali lebih mudah dipahami: satu thread **memiliki** datanya, thread lain memintanya lewat **pesan**, kepemilikan berpindah dengan jelas sesuai aturan ownership yang sudah kamu kuasai.
+:::
+
+:::tip
+Kapan pakai `Arc<Mutex<T>>` vs channel? Aturan praktis: pakai **channel** kalau modelnya alami sebagai "kirim pekerjaan/hasil dari satu pihak ke pihak lain" (seperti project di lesson berikutnya). Pakai **`Arc<Mutex<T>>`** kalau memang butuh beberapa thread membaca/mengubah **satu** state bersama yang sama (seperti counter di lesson sebelumnya).
+:::
+
+## Kesalahan Umum
+
+1. **Mencoba memakai `tx` setelah di-`move` ke thread lain:** Sama seperti aturan move biasa — kalau `tx` sudah dipindahkan ke closure `thread::spawn`, `tx` tidak bisa dipakai lagi di scope asalnya (kecuali kamu `.clone()` `tx`-nya dulu sebelum `move`, karena `mpsc` mendukung banyak pengirim).
+
+2. **Lupa bahwa `rx.recv()` (bukan versi iterator) akan menunggu tanpa batas kalau tidak ada pesan yang pernah dikirim:** Kalau thread pengirimnya tidak pernah memanggil `.send()` (atau crash sebelum sempat), `rx.recv()` akan menunggu selamanya (atau mengembalikan `Err` kalau semua `tx` sudah di-drop tanpa pernah mengirim apapun).
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u9l4-ex1"
+  title="Terima Pesan dari Thread Lain"
+  description="Lengkapi kode agar mencetak `Diterima: Halo dari thread pengirim!` dengan mengirim pesan lewat channel."
+  type="code-output"
+  expectedOutput="Diterima: Halo dari thread pengirim!"
+  starterCode={`use std::sync::mpsc;
+use std::thread;
+
+fn main() {
+    let (tx, rx) = mpsc::channel();
+
+    thread::spawn(move || {
+        let pesan = String::from("Halo dari thread pengirim!");
+        tx.send(pesan).unwrap();
+    });
+
+    let diterima = rx.recv().unwrap();
+    println!("Diterima: {}", diterima);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "tx.send() mengirim pesan, rx.recv() menerimanya di thread utama."]}
+  explanation="Thread baru mengirim pesan lewat tx.send(pesan). Thread utama menunggu dan menerimanya lewat rx.recv(), lalu mencetaknya. mpsc::channel menghubungkan keduanya."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u9l4-ex2"
+  title="Filosofi Channel di Rust"
+  description="Apa inti dari filosofi 'jangan berbagi memori untuk berkomunikasi; berkomunikasilah untuk berbagi memori'?"
+  type="multiple-choice"
+  options={["Alih-alih beberapa thread mengubah data bersama secara langsung, kirimkan data/pesan antar thread lewat channel dengan kepemilikan yang berpindah jelas", "Thread di Rust tidak pernah boleh berbagi data dalam bentuk apapun", "Channel menggantikan seluruh sistem ownership Rust", "Arc dan Mutex tidak pernah dibutuhkan lagi kalau memakai channel"]}
+  correctIndex={0}
+  hints={["Bandingkan dua pendekatan: Arc<Mutex<T>> (berbagi memori langsung) vs channel (mengirim pesan)."]}
+  explanation="Filosofi ini menyarankan pendekatan channel — thread mengirim pesan/data dengan kepemilikan yang berpindah jelas sesuai aturan ownership — sebagai alternatif yang seringkali lebih mudah dipahami dibanding beberapa thread mengubah satu memori bersama secara langsung. Bukan berarti Arc<Mutex<T>> tidak pernah dibutuhkan, hanya saja channel sering jadi pilihan lebih sederhana untuk kasus 'kirim pekerjaan/hasil'."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Membuat channel | `let (tx, rx) = mpsc::channel();` |
+| Mengirim | `tx.send(nilai).unwrap();` |
+| Menerima satu pesan | `rx.recv().unwrap()` |
+| Menerima banyak pesan (sampai semua `tx` selesai) | `for pesan in rx { ... }` |
+| Filosofi | Kirim pesan (ownership berpindah), bukan berbagi memori langsung |
+
+Lesson terakhir unit ini menggabungkan thread, `move`, dan channel dalam project **Worker Pool Sederhana** — beberapa thread mengerjakan tugas paralel, hasilnya dikumpulkan lewat channel.

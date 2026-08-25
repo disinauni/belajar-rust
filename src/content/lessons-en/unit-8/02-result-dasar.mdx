@@ -1,0 +1,157 @@
+---
+title: "Basic Result"
+unit: 8
+lesson: 2
+description: "Representing operations that can succeed or fail with a specific reason using Result<T, E>"
+objectives:
+  - "Understand Result<T, E> as an enum with variants Ok(T) and Err(E)"
+  - "Distinguish when to use Option vs Result"
+  - "Handle a Result from .parse() with match"
+estimatedTime: 30
+prerequisites: ["unit-8/01-option-dasar"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["result", "enum", "error-handling", "parse"]
+---
+
+# Basic Result
+
+`Option<T>` answers "is there a value or not?". But sometimes you need more than that: when an operation **fails**, you want to know **why**. For this, Rust has `Result<T, E>`:
+
+```rust
+enum Result<T, E> {
+    Ok(T),
+    Err(E),
+}
+```
+
+`Ok(T)` means success, carrying the resulting value. `Err(E)` means failure, carrying the **reason** for the failure (it can be a `String`, or a dedicated error type).
+
+## Using Result
+
+```rust
+fn main() {
+    let ok: Result<i32, String> = Ok(42);
+    let err: Result<i32, String> = Err(String::from("failed"));
+
+    match ok {
+        Ok(v) => println!("Success: {}", v),
+        Err(e) => println!("Error: {}", e),
+    }
+    match err {
+        Ok(v) => println!("Success: {}", v),
+        Err(e) => println!("Error: {}", e),
+    }
+}
+```
+
+```
+Success: 42
+Error: failed
+```
+
+## Result in Practice: `.parse()`
+
+Remember `.parse()` from Unit 1, hinted as "sometimes it can fail, covered in full later"? Now's the time — `.parse()` returns a `Result`:
+
+```rust
+fn main() {
+    let result = "123".parse::<i32>();
+    match result {
+        Ok(n) => println!("Parsed successfully: {}", n),
+        Err(e) => println!("Failed to parse: {}", e),
+    }
+
+    let result2 = "abc".parse::<i32>();
+    match result2 {
+        Ok(n) => println!("Parsed successfully: {}", n),
+        Err(e) => println!("Failed to parse: {}", e),
+    }
+}
+```
+
+```
+Parsed successfully: 123
+Failed to parse: invalid digit found in string
+```
+
+## Breaking Down the Code
+
+**`"123".parse::<i32>()`** — tries converting the text `"123"` into an `i32`. Succeeds, giving `Ok(123)`.
+
+**`"abc".parse::<i32>()`** — `"abc"` isn't a valid number. Instead of crashing immediately, Rust returns `Err(...)` containing the **specific reason** for the failure: `invalid digit found in string`. This differs from `Option`, which just says "not there" with no reason — `Result` tells you **why** it failed.
+
+:::note
+When to use `Option` vs `Result`? Rule of thumb: use `Option<T>` when "no value" is a **normal outcome that needs no explanation** (e.g. searching a list for an item that genuinely might not be there). Use `Result<T, E>` when the operation can **fail in different ways** and you (or whoever calls your function) needs to know why (e.g. parsing, reading a file, network connections).
+:::
+
+## Common Mistakes
+
+1. **Ignoring the possibility of `Err` and immediately calling `.unwrap()`:** Just like with `Option`, calling `.unwrap()` on a `Result` that turns out to be `Err` will panic the program. The panic message even includes the contents of the `Err` (worth noticing if you've hit a `.unwrap()` error in earlier projects).
+
+2. **Getting confused that `Result<T, E>` has two type parameters:** `T` is the type of the value on success, `E` is the type of the error on failure — both can vary depending on the function (`Result<i32, String>`, `Result<f64, String>`, etc.).
+
+## Practice
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u8l2-ex1"
+  title="Handle a Parsing Result"
+  description="Complete the code so it prints `Parsed successfully: 123` followed by `Failed to parse: invalid digit found in string`."
+  type="code-output"
+  expectedOutput="Parsed successfully: 123
+Failed to parse: invalid digit found in string"
+  starterCode={`fn main() {
+    let result = "123".parse::<i32>();
+    match result {
+        Ok(n) => println!("Parsed successfully: {}", n),
+        Err(e) => println!("Failed to parse: {}", e),
+    }
+
+    let result2 = "abc".parse::<i32>();
+    match result2 {
+        Ok(n) => println!("Parsed successfully: {}", n),
+        Err(e) => println!("Failed to parse: {}", e),
+    }
+}`}
+  hints={["This code is actually already correct — try running it first.", "\"abc\" isn't a valid number, so parsing it produces an Err."]}
+  explanation={`parse::<i32>() returns Result<i32, ParseIntError>. For "123", the result is Ok(123). For "abc", the result is Err containing the message 'invalid digit found in string'.`}
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u8l2-ex2"
+  title="When to Use Result Instead of Option?"
+  description="When should a function return Result<T, E> instead of Option<T>?"
+  type="multiple-choice"
+  options={["When the operation can fail for several different reasons, and the caller needs to know the specific reason", "When the function never fails at all", "When the returned data type is a number", "Result and Option can always be used interchangeably with no difference"]}
+  correctIndex={0}
+  hints={["Compare Option (just 'there/not there') with Result (can carry a failure reason via Err(E))."]}
+  explanation="Result<T, E> fits when failure can happen for different reasons that matter to the caller (e.g. parsing failing because of a bad format vs. a number being too large) — Option<T> only says 'not there', with no explanation of why."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u8l2-ex3"
+  title="Complete the Result Type"
+  description="Complete the Result type declaration that carries an i32 on success and a String on failure."
+  type="fill-blank"
+  template="let x: Result<i32, {{BLANK}}> = Ok(10);"
+  blanks={["String"]}
+  hints={["Result's second type parameter is the type used for Err."]}
+  explanation="Result<i32, String> means: on success carry an i32 (Ok), on failure carry a String as the error message (Err)."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Definition | `enum Result<T, E> { Ok(T), Err(E) }` |
+| Success | `Ok(42)` |
+| Failure (with a reason) | `Err(String::from("failed"))` |
+| Real example | `"abc".parse::<i32>()` → `Err(...)` |
+| Option vs Result | Option: there/not there. Result: succeeded, or failed with a reason |
+
+The next lesson covers practical ways to handle `Result` with `match` in more realistic scenarios — functions that can fail with your own custom error messages.

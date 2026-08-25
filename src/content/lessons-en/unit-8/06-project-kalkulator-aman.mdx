@@ -1,0 +1,182 @@
+---
+title: "Project: Safe Calculator"
+unit: 8
+lesson: 6
+description: "Rebuilding the Simple Calculator from Unit 1 with Result, without the crash risk from .unwrap()"
+objectives:
+  - "Design functions that return Result for operations that can fail"
+  - "Safely handle input parsing failure and divide-by-zero"
+  - "Compare the 'unsafe' version (Unit 1) with the safe version (Unit 8)"
+estimatedTime: 75
+prerequisites: ["unit-8/05-panic-vs-result"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["project", "result", "error-handling", "integration"]
+isProject: true
+---
+
+# Project: Safe Calculator
+
+Remember the Simple Calculator from Unit 1? It used `.unwrap()` for parsing input — if the user typed text that wasn't a number, the program **crashed**. Now, with `Option`, `Result`, `match`, and `panic! vs Result` under your belt, it's time to rebuild it as a **Safe Calculator** — one that never crashes no matter what the user types.
+
+## Specification
+
+Same as Unit 1 (read the first number, an operator, the second number, compute, display the result), but this time:
+
+1. If the input isn't a valid number → show a friendly error message, **don't crash**.
+2. If the operator isn't recognized → show an error message, **don't crash**.
+3. If dividing by zero → show an error message, **don't crash**.
+
+## Design: A `calculate` Function That Returns Result
+
+Instead of the "`valid: bool` variable" pattern from the Unit 1 version, we design the calculation function to explicitly return `Result`:
+
+```rust
+fn calculate(a: f64, op: &str, b: f64) -> Result<f64, String> {
+    match op {
+        "+" => Ok(a + b),
+        "-" => Ok(a - b),
+        "*" => Ok(a * b),
+        "/" => {
+            if b == 0.0 {
+                Err(String::from("Cannot divide by zero"))
+            } else {
+                Ok(a / b)
+            }
+        }
+        _ => Err(format!("Unrecognized operator '{}'", op)),
+    }
+}
+```
+
+Notice the return type: `Result<f64, String>` — the signature itself already says "this operation can fail, its result must be handled". This is far more explicit than the Unit 1 version, which relied on a separate `valid: bool` variable that's easy to forget to check.
+
+## Full Code
+
+```rust
+use std::io;
+
+fn read_line() -> String {
+    let mut input = String::new();
+    io::stdin().read_line(&mut input).expect("Failed to read input");
+    input.trim().to_string()
+}
+
+fn calculate(a: f64, op: &str, b: f64) -> Result<f64, String> {
+    match op {
+        "+" => Ok(a + b),
+        "-" => Ok(a - b),
+        "*" => Ok(a * b),
+        "/" => {
+            if b == 0.0 {
+                Err(String::from("Cannot divide by zero"))
+            } else {
+                Ok(a / b)
+            }
+        }
+        _ => Err(format!("Unrecognized operator '{}'", op)),
+    }
+}
+
+fn main() {
+    println!("=== SAFE CALCULATOR ===");
+
+    let num1_str = read_line();
+    let operation = read_line();
+    let num2_str = read_line();
+
+    let num1: f64 = match num1_str.parse() {
+        Ok(n) => n,
+        Err(_) => {
+            println!("[ERROR] '{}' is not a valid number", num1_str);
+            return;
+        }
+    };
+
+    let num2: f64 = match num2_str.parse() {
+        Ok(n) => n,
+        Err(_) => {
+            println!("[ERROR] '{}' is not a valid number", num2_str);
+            return;
+        }
+    };
+
+    match calculate(num1, &operation, num2) {
+        Ok(result) => println!("Result: {:.2} {} {:.2} = {:.2}", num1, operation, num2, result),
+        Err(e) => println!("[ERROR] {}", e),
+    }
+}
+```
+
+## Understanding the Key Parts
+
+**Safe parsing:**
+
+```rust
+let num1: f64 = match num1_str.parse() {
+    Ok(n) => n,
+    Err(_) => {
+        println!("[ERROR] '{}' is not a valid number", num1_str);
+        return;
+    }
+};
+```
+
+Instead of `.parse().unwrap()` (which crashes on failure), we `match` the parsing result. If `Err`, print a friendly message and `return` early from `main()` (stopping the program cleanly, **not** panicking). Notice the `Err(_)` pattern — we use `_` because we don't care about the **contents** of the parsing error (just that it "failed"), unlike `calculate()` below where the errors are our own and we do want to display them.
+
+**Safe calculation:**
+
+```rust
+match calculate(num1, &operation, num2) {
+    Ok(result) => println!("Result: {:.2} {} {:.2} = {:.2}", num1, operation, num2, result),
+    Err(e) => println!("[ERROR] {}", e),
+}
+```
+
+There's no `.unwrap()` anywhere in this path — both an unrecognized operator and divide-by-zero are handled via `Err` from `calculate()`, shown through the `Err(e)` branch.
+
+:::note
+Compare this with the Unit 1 version that used `let mut valid = true;` — that approach **worked**, but was prone to bugs if you forgot to check `valid` before using `result`. The `Result` version here **forces** you (via the compiler) to always handle both possibilities — there's no way to "forget" to check for failure.
+:::
+
+## Testing
+
+Test with the following scenarios (each line is a separate input via stdin):
+
+**Test 1: Regular addition** — input `10`, `+`, `5` → `Result: 10.00 + 5.00 = 15.00`
+
+**Test 2: Decimal division** — input `7`, `/`, `2` → `Result: 7.00 / 2.00 = 3.50`
+
+**Test 3: Divide by zero (no crash)** — input `10`, `/`, `0` → `[ERROR] Cannot divide by zero`
+
+**Test 4: Unrecognized operator (no crash)** — input `5`, `^`, `3` → `[ERROR] Unrecognized operator '^'`
+
+**Test 5: Non-numeric input (no crash)** — input `abc`, `+`, `5` → `[ERROR] 'abc' is not a valid number`
+
+Try these five scenarios on the **Playground** page. Compare with the Unit 1 calculator: Test 5 on the Unit 1 version (which used `.unwrap()`) would **crash** with a panic; this version keeps running cleanly and shows a clear error message.
+
+:::tip
+This is the practical value of `Result` — not just "a different way to write code", but a real way to **prevent an entire class of bugs** (crashes from unexpected input) that in many other languages only surface after the application is already in front of real users.
+:::
+
+## Reflection: What You've Learned
+
+| Concept | Used For |
+|---|---|
+| `Result<T, E>` | Return type of the `calculate()` function, explicitly marking "this can fail" |
+| `match` on `Result` | Handling `Ok`/`Err` from parsing and calculation |
+| `Err(_)` vs `Err(e)` | Ignoring error details when irrelevant, using them when relevant |
+| Early `return` | Stopping `main()` cleanly without panicking |
+| `format!` | Building dynamic error messages (`Unrecognized operator '{}'`) |
+
+## Wrapping Up Unit 8
+
+Congratulations! You've completed **Unit 8: Error Handling**. You now understand:
+
+- `Option<T>` for safely representing "there's a value or there isn't"
+- `Result<T, E>` for operations that can fail with a specific reason
+- `match` for handling both types explicitly and safely
+- The `?` operator for concisely propagating errors
+- When to use `panic!` (internal bugs) vs `Result` (expected failures)
+
+Rust has no exceptions like most other languages — and now you know why that's not a shortcoming: `Option`/`Result` make the possibility of failure **visible in the type**, and the compiler **forces** you to handle it. In **Unit 9**, we move to a completely new topic — **Concurrency**, running many things at once with threads, and how the ownership rules you've mastered since Unit 5 give Rust its *"fearless concurrency"*.

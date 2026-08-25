@@ -1,0 +1,115 @@
+---
+title: "Project: Worker Pool"
+unit: 9
+lesson: 5
+description: "Building a simple worker pool: several threads do parallel work, results collected via a channel"
+objectives:
+  - "Combine thread::spawn, move, and mpsc::channel in one program"
+  - "Deterministically collect parallel results from many threads"
+estimatedTime: 90
+prerequisites: ["unit-9/04-message-passing-channel"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["project", "thread", "channel", "concurrency", "worker-pool"]
+isProject: true
+---
+
+# Project: Simple Worker Pool
+
+Time to bring together everything you've learned in this unit — `thread::spawn`, `move`, `Arc`, and `mpsc::channel` — in one project: a simple **worker pool** that distributes work across several threads at once.
+
+## Concept: What Is a Worker Pool?
+
+A worker pool is a common pattern in concurrent programming: you have a set of **tasks**, and several **workers** (threads) that handle them **in parallel**, instead of one at a time in sequence. This speeds up work that can be split into independent pieces.
+
+## Specification
+
+We'll build a program that:
+
+1. Has a list of numbers that need to be squared (`2, 4, 6, 8, 10`).
+2. Creates one **worker thread** per number (in the real world, the number of workers is usually capped to the number of CPU cores — for this simple version, one thread per task is enough to understand the pattern).
+3. Each worker squares its number, then sends the result (along with its ID) through a channel.
+4. The main thread collects all the results, sorts them by ID, and displays them.
+
+## Why Sort Manually?
+
+Because the threads run in parallel, **the order they finish in isn't guaranteed** — the worker for the number `10` might finish before the worker for `2`. If we printed as soon as we received each result, the order could differ every time it runs. For **deterministic** output, we store all the results first (along with their original ID), then sort by ID before displaying them.
+
+## Full Code
+
+```rust
+use std::sync::mpsc;
+use std::thread;
+
+fn main() {
+    let (tx, rx) = mpsc::channel();
+    let tasks = vec![2, 4, 6, 8, 10];
+
+    for (id, number) in tasks.into_iter().enumerate() {
+        let tx = tx.clone();
+        thread::spawn(move || {
+            let result = number * number;
+            tx.send((id, result)).unwrap();
+        });
+    }
+    drop(tx);
+
+    let mut all_results: Vec<(usize, i32)> = rx.iter().collect();
+    all_results.sort_by_key(|&(id, _)| id);
+
+    for (id, result) in all_results {
+        println!("Worker {}: {}", id, result);
+    }
+}
+```
+
+```
+Worker 0: 4
+Worker 1: 16
+Worker 2: 36
+Worker 3: 64
+Worker 4: 100
+```
+
+## Understanding the Key Parts
+
+**`tasks.into_iter().enumerate()`** — `.enumerate()` (from Iterator, Unit 6) gives an `(index, value)` pair for each element — we use the `index` as the worker's `id`.
+
+**`let tx = tx.clone();`** — inside the loop, before `move`ing into each thread. Recall from the channel lesson: `mpsc` supports **multiple senders** (*multiple producer*) — each worker needs its own `tx`, so we `.clone()` it before it's `move`d (similar to the `Arc::clone` pattern from the Shared State lesson, but this is `Sender`'s built-in `.clone()` from `mpsc`, not `Arc`).
+
+**`tx.send((id, result)).unwrap();`** — sends a **tuple** `(id, result)`, not just `result` alone — so the main thread knows which worker this result belongs to, for sorting later.
+
+**`drop(tx);`** — this part is important! The **original** `tx` (in `main`, before being cloned) still exists up to this point. If it isn't explicitly `drop`ped, the channel will think there's **still** a possibility of new senders (since the original `tx` hasn't "died" yet), so `rx.iter()` on the next line **would never stop waiting** (the program would hang forever). `drop(tx)` explicitly tells Rust: "this original `tx` is no longer in use, only the clones inside each thread are active" — once **all** the clones (in each thread, after their `send` is done) are also finished, `rx.iter()` then knows every sender is done and stops on its own.
+
+**`rx.iter().collect()`** — gathers **all** the messages from the channel into one `Vec<(usize, i32)>`, stopping automatically once every sender (including every `tx` clone) is done — just like the `for ... in rx` pattern from the previous lesson, but here the results are collected into a `Vec` first instead of being processed one at a time as they arrive.
+
+**`all_results.sort_by_key(|&(id, _)| id);`** — sorts the `Vec` by `id`, so the output is always `Worker 0, 1, 2, 3, 4` in order, **regardless** of the order those threads actually finished in.
+
+:::note
+That `drop(tx)` step is a common trap for beginners first learning `mpsc` with multiple senders (`.clone()`) — if you've ever tried a similar pattern and had the program "hang" with no error message at all, the cause is very likely exactly this: an original `Sender` that was forgotten and never `drop`ped (or still being held/used somewhere in scope), so `rx` keeps waiting for a sender that will actually never send anything again.
+:::
+
+## Testing
+
+Run this code several times on the **Playground** page — notice that the **output is always the same** (`Worker 0: 4` through `Worker 4: 100`, in order), even though under the hood those threads can finish in a different order on each run. This proves the "collect then sort" strategy successfully produces deterministic output from work that's internally non-deterministic.
+
+## Reflection: What You've Learned
+
+| Concept | Used For |
+|---|---|
+| `thread::spawn` + `move` | Running each squaring task in parallel |
+| `mpsc::channel` + `.clone()` | Many workers sending results to one receiver |
+| `drop(tx)` | Telling the channel that every sender is "done", so `rx` knows when to stop waiting |
+| `.enumerate()`, `.collect()`, `.sort_by_key()` | Iterators (Unit 6) used to turn parallel results into deterministic output |
+
+## Wrapping Up Unit 9
+
+Congratulations! You've completed **Unit 9: Concurrency**. You now understand:
+
+- `thread::spawn` and `.join()` for running and waiting on parallel code
+- `move` closures and why they're needed (tied directly to Unit 5's ownership)
+- `Arc<Mutex<T>>` for safely sharing mutable state across threads
+- `mpsc::channel` for inter-thread communication via messages
+- Rust is often described as offering **"fearless concurrency"** — not because concurrency bugs are impossible, but because the ownership and borrowing rules you've mastered since Unit 5 catch an **entire class of data-race bugs** at **compile time**, long before this code is ever run.
+
+In **Unit 10** — this curriculum's final unit — we cover **Practical Rust**: modules & crates for organizing larger codebases, testing with `#[test]`, and advanced iterators, before wrapping up with a **final project**.

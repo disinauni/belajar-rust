@@ -1,0 +1,114 @@
+---
+title: "Project: Worker Pool"
+unit: 9
+lesson: 5
+description: "Membangun worker pool sederhana: beberapa thread mengerjakan tugas paralel, hasil dikumpulkan lewat channel"
+objectives:
+  - "Menggabungkan thread::spawn, move, dan mpsc::channel dalam satu program"
+  - "Mengumpulkan hasil paralel dari banyak thread secara deterministik"
+estimatedTime: 90
+prerequisites: ["unit-9/04-message-passing-channel"]
+difficulty: "beginner"
+tags: ["project", "thread", "channel", "concurrency", "worker-pool"]
+isProject: true
+---
+
+# Project: Worker Pool Sederhana
+
+Saatnya menggabungkan semua yang kamu pelajari di unit ini — `thread::spawn`, `move`, `Arc`, dan `mpsc::channel` — dalam satu project: **worker pool** sederhana yang membagi pekerjaan ke beberapa thread sekaligus.
+
+## Konsep: Apa Itu Worker Pool?
+
+Worker pool adalah pola umum di pemrograman concurrent: kamu punya sekumpulan **tugas**, dan beberapa **worker** (thread) yang mengerjakannya **paralel**, bukan satu-satu berurutan. Ini mempercepat pekerjaan yang bisa dipecah-pecah dan dikerjakan independen.
+
+## Spesifikasi
+
+Kita akan membuat program yang:
+
+1. Punya daftar angka yang perlu dihitung kuadratnya (`2, 4, 6, 8, 10`).
+2. Membuat satu **thread worker** untuk setiap angka (di dunia nyata, biasanya jumlah worker dibatasi sesuai jumlah CPU core — untuk versi sederhana ini, satu thread per tugas sudah cukup untuk memahami polanya).
+3. Setiap worker menghitung kuadrat angkanya, lalu mengirim hasilnya (beserta ID-nya) lewat channel.
+4. Thread utama mengumpulkan semua hasil, mengurutkannya sesuai ID, lalu menampilkannya.
+
+## Kenapa Perlu Diurutkan Manual?
+
+Karena thread berjalan paralel, **urutan selesainya tidak dijamin** — worker untuk angka `10` bisa saja selesai lebih dulu dari worker untuk angka `2`. Kalau kita langsung mencetak begitu diterima, urutannya bisa berbeda-beda setiap kali dijalankan. Untuk output yang **deterministik**, kita simpan semua hasil dulu (beserta ID aslinya), baru urutkan berdasarkan ID sebelum ditampilkan.
+
+## Kode Lengkap
+
+```rust
+use std::sync::mpsc;
+use std::thread;
+
+fn main() {
+    let (tx, rx) = mpsc::channel();
+    let tugas = vec![2, 4, 6, 8, 10];
+
+    for (id, angka) in tugas.into_iter().enumerate() {
+        let tx = tx.clone();
+        thread::spawn(move || {
+            let hasil = angka * angka;
+            tx.send((id, hasil)).unwrap();
+        });
+    }
+    drop(tx);
+
+    let mut hasil_semua: Vec<(usize, i32)> = rx.iter().collect();
+    hasil_semua.sort_by_key(|&(id, _)| id);
+
+    for (id, hasil) in hasil_semua {
+        println!("Worker {}: {}", id, hasil);
+    }
+}
+```
+
+```
+Worker 0: 4
+Worker 1: 16
+Worker 2: 36
+Worker 3: 64
+Worker 4: 100
+```
+
+## Memahami Bagian Kunci
+
+**`tugas.into_iter().enumerate()`** — `.enumerate()` (dari Iterator, Unit 6) memberi pasangan `(index, nilai)` untuk tiap elemen — `index`-nya kita pakai sebagai `id` worker.
+
+**`let tx = tx.clone();`** — di dalam loop, sebelum `move` ke tiap thread. Ingat dari lesson channel: `mpsc` mendukung **banyak pengirim** (*multiple producer*) — tiap worker butuh `tx` miliknya sendiri, jadi kita `.clone()` sebelum di-`move` (mirip pola `Arc::clone` di lesson Shared State, tapi ini `.clone()` bawaan `Sender` dari `mpsc`, bukan `Arc`).
+
+**`tx.send((id, hasil)).unwrap();`** — mengirim **tuple** `(id, hasil)`, bukan cuma `hasil` saja — supaya thread utama tahu hasil ini milik worker yang mana, untuk pengurutan nanti.
+
+**`drop(tx);`** — ini bagian penting! `tx` **asli** (di `main`, sebelum di-clone) masih ada sampai titik ini. Kalau tidak di-`drop` eksplisit, channel akan mengira **masih ada** kemungkinan pengirim baru (karena `tx` asli belum "mati"), sehingga `rx.iter()` di baris berikutnya **tidak akan pernah berhenti menunggu** (program hang selamanya). `drop(tx)` memberitahu Rust eksplisit: "`tx` asli ini tidak dipakai lagi, cuma clone-clone-nya di tiap thread yang aktif" — begitu **semua** clone (di tiap thread, setelah `send`-nya selesai) juga selesai, `rx.iter()` baru tahu semua pengirim sudah beres dan berhenti dengan sendirinya.
+
+**`rx.iter().collect()`** — mengumpulkan **semua** pesan dari channel jadi satu `Vec<(usize, i32)>`, berhenti otomatis setelah semua pengirim (termasuk semua clone `tx`) selesai — persis seperti pola `for ... in rx` di lesson sebelumnya, tapi di sini dikumpulkan dulu ke `Vec` alih-alih langsung diproses satu-satu.
+
+**`hasil_semua.sort_by_key(|&(id, _)| id);`** — urutkan `Vec` berdasarkan `id`, supaya output selalu `Worker 0, 1, 2, 3, 4` berurutan, **tidak peduli** urutan asli thread-thread itu selesai.
+
+:::note
+Bagian `drop(tx)` ini adalah jebakan umum untuk pemula yang baru belajar `mpsc` dengan banyak pengirim (`.clone()`) — kalau kamu pernah mencoba pola serupa dan programnya "menggantung" tanpa pesan error apapun, kemungkinan besar penyebabnya persis ini: ada `Sender` asli yang lupa di-`drop` (atau masih dipakai/di-`hold` di suatu scope), sehingga `rx` terus menunggu pengirim yang sebenarnya sudah tidak akan pernah mengirim apa-apa lagi.
+:::
+
+## Testing
+
+Jalankan kode ini beberapa kali di halaman **Playground** — perhatikan bahwa **output selalu sama** (`Worker 0: 4` sampai `Worker 4: 100`, berurutan), meskipun di baliknya thread-thread itu bisa selesai dengan urutan yang berbeda-beda di tiap run. Ini membuktikan strategi "kumpulkan lalu urutkan" berhasil menghasilkan output deterministik dari pekerjaan yang secara internal non-deterministik.
+
+## Refleksi: Apa yang Sudah Dipelajari
+
+| Konsep | Dipakai Untuk |
+|---|---|
+| `thread::spawn` + `move` | Menjalankan tiap tugas kuadrat secara paralel |
+| `mpsc::channel` + `.clone()` | Banyak worker mengirim hasil ke satu penerima |
+| `drop(tx)` | Memberi tahu channel bahwa semua pengirim sudah "beres", supaya `rx` tahu kapan berhenti menunggu |
+| `.enumerate()`, `.collect()`, `.sort_by_key()` | Iterator (Unit 6) dipakai untuk mengelola hasil paralel jadi output deterministik |
+
+## Penutup Unit 9
+
+Selamat! Kamu sudah menyelesaikan **Unit 9: Concurrency**. Kamu sekarang paham:
+
+- `thread::spawn` dan `.join()` untuk menjalankan dan menunggu kode paralel
+- `move` closure dan kenapa dibutuhkan (terhubung langsung ke ownership Unit 5)
+- `Arc<Mutex<T>>` untuk berbagi state mutable antar thread dengan aman
+- `mpsc::channel` untuk komunikasi antar thread lewat pesan
+- Rust sering disebut menawarkan **"fearless concurrency"** — bukan karena bug concurrency mustahil terjadi, tapi karena aturan ownership & borrowing yang sudah kamu kuasai sejak Unit 5 mencegah **seluruh kelas bug data race** terdeteksi sejak **compile-time**, jauh sebelum kode ini pernah dijalankan.
+
+Di **Unit 10** — unit terakhir kurikulum ini — kita membahas **Practical Rust**: modules & crates untuk mengorganisasi kode besar, testing dengan `#[test]`, dan iterator lanjut, sebelum menutup dengan **final project**.

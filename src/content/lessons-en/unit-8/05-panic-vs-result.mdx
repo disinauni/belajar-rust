@@ -1,0 +1,126 @@
+---
+title: "panic! vs Result"
+unit: 8
+lesson: 5
+description: "Understanding when a program should stop entirely (panic!) vs when it should return a handleable Result"
+objectives:
+  - "Understand what panic! is and when Rust triggers it automatically"
+  - "Distinguish unrecoverable errors (panic!) from recoverable ones (Result)"
+  - "Choose the right approach for a given situation"
+estimatedTime: 25
+prerequisites: ["unit-8/04-operator-tanda-tanya"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["panic", "result", "error-handling", "best-practice"]
+---
+
+# `panic!` vs `Result`
+
+Throughout this unit you've already seen a few programs **panic** — crashing with an error message, like when `.unwrap()` was called on `None`. Now it's time to understand `panic!` formally, and when it's better than `Result`.
+
+## Automatic Panics from Rust
+
+Some operations in Rust trigger a panic automatically when used incorrectly, without you writing anything special:
+
+```rust
+fn main() {
+    let v = vec![1, 2, 3];
+    println!("Element 5: {}", v[5]);
+}
+```
+
+```
+thread 'main' panicked at main.rs:3:32:
+index out of bounds: the len is 3 but the index is 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+```
+
+Accessing an index that doesn't exist on a `Vec` (`v[5]` when its length is only 3) triggers an automatic panic — Rust does **not** allow reading memory outside the bounds of an array/vector (unlike a language like C, which can silently read random memory, which is far more dangerous).
+
+## Manual Panics with `panic!`
+
+You can also trigger a panic yourself, for conditions you believe truly should never happen:
+
+```rust
+fn check_age(age: i32) {
+    if age < 0 {
+        panic!("Age cannot be negative: {}", age);
+    }
+    println!("Valid age: {}", age);
+}
+
+fn main() {
+    check_age(25);
+    check_age(-5);
+}
+```
+
+```
+Valid age: 25
+thread 'main' panicked at main.rs:3:9:
+Age cannot be negative: -5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+```
+
+`check_age(25)` succeeds and prints normally. `check_age(-5)` triggers `panic!` — the message prints, and then **the program stops entirely** (any code after it, if there were any, never runs).
+
+## Which One to Use, When?
+
+This is an important design decision you'll keep facing as you write Rust:
+
+| Situation | Choice | Reason |
+|---|---|---|
+| An internal bug that **should never happen** if the code is correct | `panic!` | If it does happen, it's a sign of a bug — better to stop entirely and make it obvious than to continue with incorrect state |
+| Input from a user/outside source that **can** be wrong (and that's normal) | `Result` | User input failure is a normal occurrence that should be **handled gracefully**, not something that kills the whole program |
+| A condition that other programmers (callers of your function) **must** explicitly handle | `Result` | Forces the caller to be aware this operation can fail, via the type |
+| Prototyping/quick examples, not yet caring about production-readiness | `.unwrap()` (which auto-panics) | Convenient for learning, but remember: switch to proper `Result` handling before the code is used seriously |
+
+:::tip
+A common rule of thumb in the Rust community: **library code** (functions used by other code) should **rarely** use `panic!` — let the caller decide how to handle failure via `Result`. **Application code** (especially `main()`) has more latitude to use `panic!`/`.unwrap()` for conditions truly considered fatal, since there's no "higher caller" that needs a chance to handle it.
+:::
+
+## Common Mistakes
+
+1. **Using `panic!`/`.unwrap()` to handle user input that can normally be wrong:** If a user can type invalid input (which is **normal**), that's not a reason to `panic!` — use `Result` so it can be handled with a friendly message instead of crashing entirely.
+
+2. **Thinking `panic!` is like an exception that can be "caught" mid-execution:** Rust does have `std::panic::catch_unwind` for certain advanced cases, but this is **not** the normal pattern — think of `panic!` as "the program stops", not "an error that can be caught and resumed" like `try/catch` in other languages.
+
+## Practice
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u8l5-ex1"
+  title="What Happens After a Panic?"
+  description="The code below calls check_age(25) then check_age(-5). What happens?"
+  type="multiple-choice"
+  options={["'Valid age: 25' prints, then the program panics on check_age(-5) and stops entirely", "Both calls succeed normally with no issue", "The program panics right at the start before printing anything", "check_age(-5) is automatically corrected to check_age(5)"]}
+  correctIndex={0}
+  hints={["check_age(25) is valid, so it doesn't trigger the panic! condition.", "check_age(-5) satisfies age < 0, triggering panic! which stops the program."]}
+  explanation="check_age(25) succeeds because age >= 0, printing 'Valid age: 25'. check_age(-5) satisfies age < 0, triggering panic! with the message 'Age cannot be negative: -5', and the program stops entirely afterward."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u8l5-ex2"
+  title="Choose the Right Approach"
+  description="A function reads a user's age from a web form input, and the user might type text that isn't a number. Which approach is more appropriate?"
+  type="multiple-choice"
+  options={["Result<i32, String> — so a parsing failure can be handled with a friendly error message to the user", "panic! — so the application stops immediately if the user mistypes", "Always assume the input is valid, with no validation at all", "There's no difference, either approach works the same"]}
+  correctIndex={0}
+  hints={["Input from a user that can be wrong is a normal occurrence, not an internal bug.", "panic! is best reserved for conditions that truly shouldn't happen, not ordinary input mistakes."]}
+  explanation="Input from a user (including possible typos) is a normal situation that's expected to happen sometimes, not an internal bug — so it should be handled with Result, which can produce a friendly error message, rather than panic!, which kills the whole application."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Automatic panic | Index out of bounds: `v[5]` when `v`'s length is only 3 |
+| Manual panic | `panic!("error message: {}", data)` |
+| Effect of a panic | The program stops entirely, can't continue normally |
+| Use `panic!` for | Internal bugs / conditions that should be impossible |
+| Use `Result` for | Failures that are expected to happen and need graceful handling |
+
+Now you have the full toolkit: `Option`, `Result`, `match`, `?`, and `panic!`. This unit's final lesson brings it all together in the **Safe Calculator** project — an upgraded version of the Unit 1 calculator, now with no risk of crashing.

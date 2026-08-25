@@ -1,0 +1,144 @@
+---
+title: "Move Closures in Threads"
+unit: 9
+lesson: 2
+description: "Understanding why closures in thread::spawn need the move keyword, tied directly to Unit 5's ownership"
+objectives:
+  - "Use a move closure to transfer data ownership into a new thread"
+  - "Understand why Rust requires move here (ownership + the 'static lifetime)"
+estimatedTime: 30
+prerequisites: ["unit-9/01-thread-dasar"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["thread", "move", "closure", "ownership"]
+---
+
+# Move Closures in Threads
+
+In the previous lesson, the closure used by `thread::spawn` didn't use any data from outside it. Now try using data from outside the closure — and you'll find Rust **forces** something that might surprise you.
+
+## Using Data from Outside the Closure
+
+```rust
+use std::thread;
+
+fn main() {
+    let message = String::from("Hello from outside!");
+
+    let handle = thread::spawn(move || {
+        println!("{}", message);
+    });
+
+    handle.join().unwrap();
+}
+```
+
+```
+Hello from outside!
+```
+
+Notice the **`move`** keyword before `|| { ... }`. Try removing `move`:
+
+```rust
+use std::thread;
+
+fn main() {
+    let message = String::from("Hello from outside!");
+
+    let handle = thread::spawn(|| {
+        println!("{}", message);
+    });
+
+    handle.join().unwrap();
+}
+```
+
+This code **fails to compile**:
+
+```
+error[E0373]: closure may outlive the current function, but it borrows `message`, which is owned by the current function
+ --> main.rs:6:32
+  |
+6 |     let handle = thread::spawn(|| {
+  |                                ^^ may outlive borrowed value `message`
+7 |         println!("{}", message);
+  |                        ------- `message` is borrowed here
+  |
+note: function requires argument type to outlive `'static`
+ --> main.rs:6:18
+  |
+6 |       let handle = thread::spawn(|| {
+  |  __________________^
+7 | |         println!("{}", message);
+8 | |     });
+  | |______^
+help: to force the closure to take ownership of `message` (and any other referenced variables), use the `move` keyword
+  |
+6 |     let handle = thread::spawn(move || {
+  |                                ++++
+```
+
+## Why Is `move` Required?
+
+Remember the concept of **borrowing** from Unit 5: a closure without `move` only **borrows** `message`, it doesn't own it. But the new thread runs **independently** from the `main` function — the compiler **can't guarantee** that the `main` thread won't finish first and *drop* `message` (remove it from memory) **while** the new thread is still trying to use it. If that happened, the new thread would be accessing data that's no longer valid — exactly the class of bug Rust's ownership system is designed to prevent at compile time.
+
+The error message above calls it out: the closure must be `'static` (live as long as needed, not tied to `main`'s scope which might finish earlier) — and the way to make it `'static` is with `move`, which **transfers** (not borrows) `message`'s ownership entirely into the closure, so the closure itself becomes the owner, no longer dependent on `main`.
+
+:::note
+This is a real-world example of why learning ownership in Unit 5 mattered so much: `move` here is **not** some new, separate rule — it's the **exact same** move concept as `let s2 = s1;` from Unit 5, just now transferring ownership to a thread's closure instead of a regular variable. After `move`, `message` in `main` is no longer valid to use (same as the usual move rule) — but that's the whole point: now the new thread is fully responsible for that data, with no risk of `main` deleting it first.
+:::
+
+## Common Mistakes
+
+1. **Forgetting `move` when a thread closure uses a variable from outside it:** This is the most common mistake when first learning threads in Rust — the error message ("closure may outlive...") is actually **helpful**, telling you exactly what to add.
+
+2. **Thinking `move` means "copying" the data:** `move` transfers **ownership**, it doesn't copy (unless the type implements `Copy`, like `i32`, per Unit 5's rules). If you still need to use the original variable in `main` **after** `thread::spawn`, you need to `.clone()` it first before it's `move`d (or redesign so you don't need both).
+
+## Practice
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u9l2-ex1"
+  title="Transfer Ownership Into a Thread"
+  description="Complete the code so it prints `Hello from outside!` by transferring ownership of message into the thread closure."
+  type="code-output"
+  expectedOutput="Hello from outside!"
+  starterCode={`use std::thread;
+
+fn main() {
+    let message = String::from("Hello from outside!");
+
+    let handle = thread::spawn(move || {
+        println!("{}", message);
+    });
+
+    handle.join().unwrap();
+}`}
+  hints={["This code is actually already correct — try running it first.", "The move keyword before || transfers ownership of message into the closure."]}
+  explanation="move || { ... } fully transfers ownership of message into the closure, so the closure can be 'static (not dependent on main's scope, which might finish earlier) and safely used on a separate thread."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u9l2-ex2"
+  title="Why Is move Required for Threads?"
+  description="Why does Rust require move on a thread::spawn closure that uses a variable from outside it?"
+  type="multiple-choice"
+  options={["Because the compiler can't guarantee a merely-borrowed variable will stay valid for as long as the new thread runs, so ownership must be fully transferred", "Because move makes the program run faster", "Because thread::spawn can't accept any closure without move", "move is only needed for number types like i32"]}
+  correctIndex={0}
+  hints={["The new thread runs independently of main — compare this to the borrowing rules from Unit 5.", "The error message mentions the closure must be 'static — living as long as needed, not tied to main's scope."]}
+  explanation="The new thread runs independently of main, so the compiler can't guarantee that data which is merely borrowed will stay valid for as long as that thread runs (main could finish and drop the data first). move transfers full ownership into the closure, eliminating this risk entirely from compile time."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Move closure | `thread::spawn(move \|\| { ... })` |
+| Without `move` (when using an outside variable) | Fails to compile: `closure may outlive the current function` |
+| Why it's required | The thread needs full ownership (`'static`), it can't merely borrow from `main` |
+| Connects to | The move & ownership rules from Unit 5 — not a new, separate concept |
+
+The next lesson covers how to **share** mutable data across several threads at once — something that needs more than just a plain `move`, using `Arc` and `Mutex`.

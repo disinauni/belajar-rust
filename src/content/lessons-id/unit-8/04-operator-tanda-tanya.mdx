@@ -1,0 +1,160 @@
+---
+title: "Operator ?"
+unit: 8
+lesson: 4
+description: "Meneruskan error ke pemanggil secara ringkas dengan operator ?, termasuk memakainya langsung di fn main()"
+objectives:
+  - "Memahami operator ? sebagai shorthand untuk match+early-return pada Result"
+  - "Menulis fungsi berantai yang meneruskan error dengan ?"
+  - "Memakai operator ? di dalam fn main()"
+estimatedTime: 35
+prerequisites: ["unit-8/03-penanganan-error-match"]
+difficulty: "beginner"
+tags: ["result", "question-mark-operator", "error-propagation"]
+---
+
+# Operator `?`
+
+Bayangkan sebuah fungsi perlu memanggil **beberapa** operasi yang masing-masing bisa gagal — menulis `match` panjang untuk tiap satu terasa berulang. Rust punya jalan pintas: operator `?`.
+
+## Masalahnya: match Berantai
+
+Misalnya kamu ingin menjumlahkan dua angka yang datang dari `&str`, dan keduanya bisa gagal di-parse:
+
+```rust
+use std::num::ParseIntError;
+
+fn tambah_dari_string(a: &str, b: &str) -> Result<i32, ParseIntError> {
+    let x = a.parse::<i32>()?;
+    let y = b.parse::<i32>()?;
+    Ok(x + y)
+}
+
+fn main() -> Result<(), ParseIntError> {
+    let hasil = tambah_dari_string("10", "20")?;
+    println!("Hasil: {}", hasil);
+    Ok(())
+}
+```
+
+```
+Hasil: 30
+```
+
+## Bedah Kode
+
+**`a.parse::<i32>()?`** — inilah operator `?`. Artinya: "kalau hasilnya `Ok(v)`, ambil nilai `v`-nya dan lanjutkan. Kalau hasilnya `Err(e)`, langsung **return** `Err(e)` itu dari fungsi ini, tidak usah lanjut ke baris berikutnya."
+
+Ini setara dengan menulis:
+
+```rust
+let x = match a.parse::<i32>() {
+    Ok(v) => v,
+    Err(e) => return Err(e),
+};
+```
+
+...tapi jauh lebih ringkas ditulis `a.parse::<i32>()?`.
+
+**`fn tambah_dari_string(...) -> Result<i32, ParseIntError>`** — operator `?` hanya bisa dipakai di dalam fungsi yang **juga** mengembalikan `Result` (dengan tipe error yang cocok) — karena `?` butuh "tempat" untuk mengembalikan `Err` lebih awal.
+
+**`fn main() -> Result<(), ParseIntError>`** — ini bagian yang sering membingungkan pemula: kalau kamu ingin memakai `?` **langsung di dalam `main()`** (seperti baris `tambah_dari_string("10", "20")?`), `main()` sendiri harus mengembalikan `Result<(), E>` (bukan `()` seperti biasa). `Ok(())` di akhir berarti "berhasil, tidak ada nilai berarti yang perlu dikembalikan" (`()` adalah tipe "unit", mirip `void` di bahasa lain).
+
+## Kalau Ada yang Gagal
+
+Coba bayangkan kalau salah satu input bukan angka valid:
+
+```rust
+use std::num::ParseIntError;
+
+fn tambah_dari_string(a: &str, b: &str) -> Result<i32, ParseIntError> {
+    let x = a.parse::<i32>()?;
+    let y = b.parse::<i32>()?;
+    Ok(x + y)
+}
+
+fn main() -> Result<(), ParseIntError> {
+    let hasil = tambah_dari_string("10", "abc")?;
+    println!("Hasil: {}", hasil);
+    Ok(())
+}
+```
+
+Program ini **tidak mencetak apa-apa ke stdout** — `?` di `tambah_dari_string` langsung mengembalikan `Err`, `?` di `main()` juga langsung mengembalikan `Err` (baris `println!` tidak pernah tercapai), dan karena `main()` mengembalikan `Err`, program keluar dengan kode error serta mencetak error-nya ke stderr:
+
+```
+Error: ParseIntError { kind: InvalidDigit }
+```
+
+:::note
+Perhatikan bedanya dengan `panic!`/`.unwrap()` di lesson sebelumnya: `?` **tidak** membuat program crash mendadak di titik manapun — error-nya **diteruskan secara terstruktur** lewat tipe `Result`, sampai akhirnya ditangani (lewat `match`) atau — kalau sampai ke `main()` yang mengembalikan `Result` — dicetak rapi dan program keluar dengan kode error yang jelas. ini jauh lebih mudah dilacak dibanding crash acak di tengah eksekusi.
+:::
+
+## Kesalahan Umum
+
+1. **Memakai `?` di fungsi yang tidak mengembalikan `Result`/`Option`:** Ini **error compile-time** (bukan runtime) — compiler akan menolak dengan pesan seperti "the `?` operator can only be used in a function that returns `Result` or `Option`". Solusinya: ubah return type fungsi jadi `Result<T, E>` (atau `Option<T>` kalau memang itu yang cocok), atau jangan pakai `?` di situ.
+
+2. **Lupa `main()` perlu return `Result` kalau memakai `?` langsung di dalamnya:** Kesalahan umum pemula — mencoba memakai `?` di `main()` yang masih `fn main() { ... }` biasa (tanpa `-> Result<(), E>`) akan gagal compile.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u8l4-ex1"
+  title="Rangkai Operasi dengan ?"
+  description="Lengkapi kode agar mencetak `Hasil: 30` memakai operator ? untuk meneruskan error parsing."
+  type="code-output"
+  expectedOutput="Hasil: 30"
+  starterCode={`use std::num::ParseIntError;
+
+fn tambah_dari_string(a: &str, b: &str) -> Result<i32, ParseIntError> {
+    let x = a.parse::<i32>()?;
+    let y = b.parse::<i32>()?;
+    Ok(x + y)
+}
+
+fn main() -> Result<(), ParseIntError> {
+    let hasil = tambah_dari_string("10", "20")?;
+    println!("Hasil: {}", hasil);
+    Ok(())
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "\"10\".parse::<i32>() menghasilkan Ok(10), \"20\".parse::<i32>() menghasilkan Ok(20), jumlahnya 30."]}
+  explanation="Operator ? pada a.parse::<i32>()? dan b.parse::<i32>()? mengekstrak nilai Ok langsung, atau meneruskan Err lebih awal kalau gagal. Karena '10' dan '20' valid, x=10, y=20, hasil akhirnya 30."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u8l4-ex2"
+  title="Apa yang Dilakukan Operator ?"
+  description="Apa yang dilakukan operator ? saat dipakai pada sebuah Result?"
+  type="multiple-choice"
+  options={["Kalau Ok(v), ambil nilai v dan lanjutkan; kalau Err(e), langsung return Err(e) dari fungsi saat itu juga", "Selalu mengubah Err menjadi Ok secara otomatis", "Membuat program crash setiap kali dipakai", "Hanya bisa dipakai satu kali per fungsi"]}
+  correctIndex={0}
+  hints={["? adalah shorthand untuk pola match+early-return yang sudah kamu tulis manual di lesson sebelumnya.", "Bandingkan dengan versi match panjang yang setara."]}
+  explanation="Operator ? setara dengan match { Ok(v) => v, Err(e) => return Err(e) } — kalau berhasil, nilainya diekstrak dan eksekusi lanjut; kalau gagal, error-nya langsung diteruskan (return) ke pemanggil fungsi, tanpa perlu menulis match manual."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u8l4-ex3"
+  title="Lengkapi Return Type main()"
+  description="Lengkapi signature main() agar bisa memakai operator ? langsung di dalamnya."
+  type="fill-blank"
+  template="fn main() -> Result<(), {{BLANK}}> {"
+  blanks={["ParseIntError"]}
+  hints={["Tipe error harus cocok dengan error yang mungkin dikembalikan oleh operasi yang memakai ? di dalam main()."]}
+  explanation="fn main() -> Result<(), ParseIntError> memungkinkan operator ? dipakai langsung di dalam main(), karena ? butuh fungsi yang mengembalikan Result dengan tipe error yang sesuai."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Operator `?` | `let x = operasi()?;` |
+| Setara dengan | `match operasi() { Ok(v) => v, Err(e) => return Err(e) }` |
+| Syarat pemakaian | Fungsi tempat `?` dipakai harus mengembalikan `Result` (atau `Option`) |
+| `?` di `main()` | Butuh `fn main() -> Result<(), E>`, diakhiri `Ok(())` |
+
+Lesson berikutnya membahas `panic!` — kapan sebaiknya program **benar-benar berhenti** alih-alih mengembalikan `Result`, dan bagaimana memilih di antara keduanya.

@@ -1,0 +1,156 @@
+---
+title: "Result Dasar"
+unit: 8
+lesson: 2
+description: "Merepresentasikan operasi yang bisa berhasil atau gagal dengan alasan spesifik lewat Result<T, E>"
+objectives:
+  - "Memahami Result<T, E> sebagai enum dengan varian Ok(T) dan Err(E)"
+  - "Membedakan kapan pakai Option vs Result"
+  - "Menangani Result dari .parse() dengan match"
+estimatedTime: 30
+prerequisites: ["unit-8/01-option-dasar"]
+difficulty: "beginner"
+tags: ["result", "enum", "error-handling", "parse"]
+---
+
+# Result Dasar
+
+`Option<T>` menjawab "ada nilai atau tidak?". Tapi kadang kamu butuh lebih dari itu: kalau sebuah operasi **gagal**, kamu ingin tahu **kenapa** gagalnya. Untuk ini, Rust punya `Result<T, E>`:
+
+```rust
+enum Result<T, E> {
+    Ok(T),
+    Err(E),
+}
+```
+
+`Ok(T)` berarti berhasil, membawa nilai hasilnya. `Err(E)` berarti gagal, membawa **alasan** kegagalannya (bisa berupa `String`, atau tipe error khusus).
+
+## Memakai Result
+
+```rust
+fn main() {
+    let ok: Result<i32, String> = Ok(42);
+    let err: Result<i32, String> = Err(String::from("gagal"));
+
+    match ok {
+        Ok(v) => println!("Sukses: {}", v),
+        Err(e) => println!("Error: {}", e),
+    }
+    match err {
+        Ok(v) => println!("Sukses: {}", v),
+        Err(e) => println!("Error: {}", e),
+    }
+}
+```
+
+```
+Sukses: 42
+Error: gagal
+```
+
+## Result dalam Praktik: `.parse()`
+
+Ingat `.parse()` dari Unit 1 yang sempat disinggung "kadang bisa gagal, dibahas tuntas nanti"? Sekarang saatnya — `.parse()` mengembalikan `Result`:
+
+```rust
+fn main() {
+    let hasil = "123".parse::<i32>();
+    match hasil {
+        Ok(n) => println!("Berhasil parse: {}", n),
+        Err(e) => println!("Gagal parse: {}", e),
+    }
+
+    let hasil2 = "abc".parse::<i32>();
+    match hasil2 {
+        Ok(n) => println!("Berhasil parse: {}", n),
+        Err(e) => println!("Gagal parse: {}", e),
+    }
+}
+```
+
+```
+Berhasil parse: 123
+Gagal parse: invalid digit found in string
+```
+
+## Bedah Kode
+
+**`"123".parse::<i32>()`** — mencoba mengonversi teks `"123"` jadi `i32`. Berhasil, hasilnya `Ok(123)`.
+
+**`"abc".parse::<i32>()`** — `"abc"` bukan angka valid. Bukannya crash langsung, Rust mengembalikan `Err(...)` berisi **alasan spesifik** kegagalannya: `invalid digit found in string`. Ini beda dengan `Option` yang cuma bilang "tidak ada" tanpa alasan — `Result` memberitahumu **kenapa** gagalnya.
+
+:::note
+Kapan pakai `Option` vs `Result`? Aturan praktis: pakai `Option<T>` kalau "tidak ada nilai" adalah hasil yang **normal dan tidak perlu alasan** (misal mencari elemen di list yang mungkin memang tidak ketemu). Pakai `Result<T, E>` kalau operasinya bisa **gagal dengan cara yang berbeda-beda** dan kamu (atau pemakai fungsimu) perlu tahu kenapa gagalnya (misal parsing, baca file, koneksi jaringan).
+:::
+
+## Kesalahan Umum
+
+1. **Mengabaikan kemungkinan `Err` dan langsung `.unwrap()`:** Sama seperti `Option`, `.unwrap()` pada `Result` yang ternyata `Err` akan membuat program panic. Pesan panic-nya bahkan menyertakan isi `Err`-nya (coba perhatikan kalau sempat mengalami error `.unwrap()` di project-project sebelumnya).
+
+2. **Bingung `Result<T, E>` punya dua parameter tipe:** `T` adalah tipe nilai kalau berhasil, `E` adalah tipe error kalau gagal — dua-duanya bisa berbeda-beda tergantung fungsinya (`Result<i32, String>`, `Result<f64, String>`, dst).
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u8l2-ex1"
+  title="Tangani Hasil Parsing"
+  description="Lengkapi kode agar mencetak `Berhasil parse: 123` lalu `Gagal parse: invalid digit found in string`."
+  type="code-output"
+  expectedOutput="Berhasil parse: 123
+Gagal parse: invalid digit found in string"
+  starterCode={`fn main() {
+    let hasil = "123".parse::<i32>();
+    match hasil {
+        Ok(n) => println!("Berhasil parse: {}", n),
+        Err(e) => println!("Gagal parse: {}", e),
+    }
+
+    let hasil2 = "abc".parse::<i32>();
+    match hasil2 {
+        Ok(n) => println!("Berhasil parse: {}", n),
+        Err(e) => println!("Gagal parse: {}", e),
+    }
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "\"abc\" bukan angka valid, jadi parse-nya menghasilkan Err."]}
+  explanation={`parse::<i32>() mengembalikan Result<i32, ParseIntError>. Untuk "123", hasilnya Ok(123). Untuk "abc", hasilnya Err berisi pesan 'invalid digit found in string'.`}
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u8l2-ex2"
+  title="Kapan Pakai Result, Bukan Option?"
+  description="Kapan sebaiknya sebuah fungsi mengembalikan Result<T, E>, bukan Option<T>?"
+  type="multiple-choice"
+  options={["Ketika operasinya bisa gagal dengan beberapa alasan berbeda, dan pemanggil fungsi perlu tahu alasan spesifiknya", "Ketika fungsinya tidak pernah gagal sama sekali", "Ketika tipe data yang dikembalikan adalah angka", "Result dan Option selalu bisa dipakai bergantian tanpa bedanya"]}
+  correctIndex={0}
+  hints={["Bandingkan Option (cuma 'ada/tidak ada') dengan Result (bisa membawa alasan kegagalan lewat Err(E))."]}
+  explanation="Result<T, E> cocok dipakai ketika kegagalan bisa punya alasan yang berbeda-beda dan penting diketahui pemanggil (misal parsing gagal karena format salah vs karena angka terlalu besar) — Option<T> hanya bilang 'tidak ada', tanpa keterangan kenapa."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u8l2-ex3"
+  title="Lengkapi Tipe Result"
+  description="Lengkapi deklarasi tipe Result yang membawa i32 saat berhasil dan String saat gagal."
+  type="fill-blank"
+  template="let x: Result<i32, {{BLANK}}> = Ok(10);"
+  blanks={["String"]}
+  hints={["Parameter tipe kedua dari Result adalah tipe untuk Err."]}
+  explanation="Result<i32, String> berarti: kalau berhasil bawa i32 (Ok), kalau gagal bawa String sebagai pesan error (Err)."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Definisi | `enum Result<T, E> { Ok(T), Err(E) }` |
+| Berhasil | `Ok(42)` |
+| Gagal (dengan alasan) | `Err(String::from("gagal"))` |
+| Contoh nyata | `"abc".parse::<i32>()` → `Err(...)` |
+| Option vs Result | Option: ada/tidak ada. Result: berhasil, atau gagal dengan alasan |
+
+Lesson berikutnya membahas cara-cara praktis menangani `Result` dengan `match` di skenario yang lebih realistis — fungsi yang bisa gagal dengan pesan error buatan sendiri.

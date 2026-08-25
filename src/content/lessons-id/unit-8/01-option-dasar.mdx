@@ -1,0 +1,168 @@
+---
+title: "Option Dasar"
+unit: 8
+lesson: 1
+description: "Merepresentasikan 'mungkin ada nilai, mungkin tidak' dengan aman lewat Option<T>, pengganti null yang lebih aman"
+objectives:
+  - "Memahami Option<T> sebagai enum dengan varian Some(T) dan None"
+  - "Menangani Option dengan match"
+  - "Memahami kenapa Option lebih aman dari null di bahasa lain"
+estimatedTime: 30
+prerequisites: ["unit-7/08-project-bank-account"]
+difficulty: "beginner"
+tags: ["option", "enum", "null-safety"]
+---
+
+# Option Dasar
+
+Di Unit 7, kamu belajar enum bisa membawa data berbeda per varian — dan sempat disinggung bahwa `Option<T>` sebenarnya cuma enum biasa. Sekarang saatnya membahasnya formal, karena `Option` adalah salah satu tipe paling sering dipakai di Rust.
+
+## Masalah yang Diselesaikan Option
+
+Di banyak bahasa lain, "tidak ada nilai" direpresentasikan dengan `null`/`None`/`nil` yang **bisa muncul di mana saja** tanpa peringatan — kamu bisa lupa mengecek, dan programnya baru crash saat runtime (`NullPointerException` dan sejenisnya adalah salah satu bug paling umum dalam sejarah pemrograman). Rust **tidak punya `null`** sama sekali. Sebagai gantinya, "mungkin ada nilai, mungkin tidak" direpresentasikan eksplisit lewat tipe `Option<T>`:
+
+```rust
+enum Option<T> {
+    Some(T),
+    None,
+}
+```
+
+(Ini definisi asli dari standard library Rust — kamu tidak perlu menulis ulang, `Option` sudah tersedia otomatis di semua kode Rust.)
+
+## Memakai Option
+
+```rust
+fn main() {
+    let beberapa: Option<i32> = Some(5);
+    let tidak_ada: Option<i32> = None;
+
+    match beberapa {
+        Some(v) => println!("Ada nilai: {}", v),
+        None => println!("Tidak ada nilai"),
+    }
+
+    match tidak_ada {
+        Some(v) => println!("Ada nilai: {}", v),
+        None => println!("Tidak ada nilai"),
+    }
+}
+```
+
+```
+Ada nilai: 5
+Tidak ada nilai
+```
+
+## Bedah Kode
+
+**`Option<i32>`** — "mungkin ada `i32`, mungkin tidak ada apa-apa". `<i32>` menunjukkan tipe data yang dibawa varian `Some`.
+
+**`Some(5)`** — ada nilai, isinya `5`.
+
+**`None`** — tidak ada nilai sama sekali.
+
+**`match beberapa { Some(v) => ..., None => ... }`** — seperti enum lain di Unit 7, `match` pada `Option` **wajib** menangani kedua varian (exhaustive). Ini yang membuat `Option` lebih aman dari `null`: compiler **memaksa** kamu menangani kasus "tidak ada nilai" — kamu tidak bisa lupa, karena kode tidak akan compile kalau lupa.
+
+:::note
+Inilah kenapa Rust dianggap "null-safe" tanpa perlu fitur khusus tambahan — solusinya bukan menghilangkan konsep "tidak ada nilai" (itu tetap dibutuhkan, kadang memang tidak ada data), tapi memaksa kasus itu **selalu terlihat eksplisit di tipe** (`Option<T>`, bukan `T` biasa) dan **selalu ditangani** compiler-time lewat `match` yang exhaustive.
+:::
+
+## Jalan Pintas yang Tidak Aman: `.unwrap()`
+
+Kadang kamu ingin cara cepat mengambil nilai dari `Option` tanpa `match` penuh. Rust menyediakan `.unwrap()`:
+
+```rust
+fn main() {
+    let angka: Option<i32> = Some(10);
+    println!("Unwrap dari Some: {}", angka.unwrap());
+
+    let kosong: Option<i32> = None;
+    println!("Unwrap dari None: {}", kosong.unwrap());
+}
+```
+
+Baris pertama berhasil, tapi programnya **crash** (panic) di baris kedua:
+
+```
+Unwrap dari Some: 10
+thread 'main' panicked at main.rs:6:45:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+```
+
+:::tip
+`.unwrap()` sangat praktis untuk belajar/eksperimen cepat (dan sudah kamu pakai sejak Unit 1 lewat `.parse().unwrap()`), tapi **tidak aman untuk kode produksi** — kalau `Option`-nya ternyata `None`, program langsung crash. Lesson-lesson berikutnya di unit ini membahas cara-cara yang lebih aman menangani kemungkinan "tidak ada nilai" tanpa risiko crash.
+:::
+
+## Kesalahan Umum
+
+1. **Memakai `.unwrap()` tanpa yakin nilainya pasti `Some`:** Ini sumber crash paling umum bagi pemula Rust yang baru kenal `Option`. Kalau ada kemungkinan nilainya `None`, pakai `match` (atau method aman lain yang akan kamu pelajari nanti) alih-alih `.unwrap()`.
+
+2. **Mengira `Option<T>` sama dengan `T` yang boleh kosong:** `Option<i32>` dan `i32` adalah **dua tipe yang berbeda** — kamu tidak bisa memakai `Option<i32>` langsung di tempat yang butuh `i32` tanpa "membuka" `Option`-nya dulu (lewat `match`, `.unwrap()`, atau method lain).
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u8l1-ex1"
+  title="Tangani Option dengan match"
+  description="Lengkapi kode agar mencetak `Ada nilai: 5` lalu `Tidak ada nilai`, menangani kedua Option dengan match."
+  type="code-output"
+  expectedOutput="Ada nilai: 5
+Tidak ada nilai"
+  starterCode={`fn main() {
+    let beberapa: Option<i32> = Some(5);
+    let tidak_ada: Option<i32> = None;
+
+    match beberapa {
+        Some(v) => println!("Ada nilai: {}", v),
+        None => println!("Tidak ada nilai"),
+    }
+
+    match tidak_ada {
+        Some(v) => println!("Ada nilai: {}", v),
+        None => println!("Tidak ada nilai"),
+    }
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "match menangani kedua varian: Some(v) mengekstrak nilainya, None menangani ketiadaan nilai."]}
+  explanation="match pada Option wajib menangani Some(v) dan None. Untuk beberapa (Some(5)), cabang Some dijalankan dengan v=5. Untuk tidak_ada (None), cabang None dijalankan."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u8l1-ex2"
+  title="Kenapa Option Lebih Aman dari null?"
+  description="Apa yang membuat Option<T> di Rust lebih aman dibanding null di banyak bahasa lain?"
+  type="multiple-choice"
+  options={["Compiler memaksa semua kasus None ditangani lewat match yang exhaustive, sehingga tidak bisa lupa menanganinya", "Option<T> tidak pernah bisa berisi None, jadi selalu aman", "Rust otomatis mengubah None menjadi nilai default", "Option hanya bisa dipakai untuk tipe angka"]}
+  correctIndex={0}
+  hints={["Ingat sifat exhaustive dari match yang sudah kamu pelajari di Unit 2 dan Unit 7.", "Masalah null di bahasa lain adalah kamu bisa lupa mengeceknya — compiler tidak memaksa."]}
+  explanation="Option<T> aman karena match yang menanganinya wajib exhaustive (menangani Some dan None) — compiler menolak compile kalau kamu lupa menangani kasus None, berbeda dari null yang bisa 'lolos' tanpa dicek dan baru crash saat runtime."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u8l1-ex3"
+  title="Lengkapi Tipe Option"
+  description="Lengkapi deklarasi variabel Option yang membawa nilai bertipe i32."
+  type="fill-blank"
+  template="let x: Option<i32> = {{BLANK}}(5);"
+  blanks={["Some"]}
+  hints={["Varian yang membawa data di Option adalah Some, bukan None."]}
+  explanation="Some(5) membungkus nilai 5 ke dalam Option — menandakan 'ada nilai, isinya 5'."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Definisi | `enum Option<T> { Some(T), None }` |
+| Ada nilai | `Some(5)` |
+| Tidak ada nilai | `None` |
+| Cara aman | `match opt { Some(v) => ..., None => ... }` |
+| Cara cepat tapi tidak aman | `opt.unwrap()` — panic kalau `None` |
+
+Lesson berikutnya membahas `Result<T, E>` — saudara dekat `Option`, tapi untuk operasi yang bisa gagal dengan **alasan spesifik**, bukan cuma "kosong".

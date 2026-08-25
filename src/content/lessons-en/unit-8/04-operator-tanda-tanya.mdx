@@ -1,0 +1,161 @@
+---
+title: "The ? Operator"
+unit: 8
+lesson: 4
+description: "Concisely passing errors up to the caller with the ? operator, including using it directly in fn main()"
+objectives:
+  - "Understand the ? operator as shorthand for match+early-return on Result"
+  - "Write chained functions that propagate errors with ?"
+  - "Use the ? operator inside fn main()"
+estimatedTime: 35
+prerequisites: ["unit-8/03-penanganan-error-match"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["result", "question-mark-operator", "error-propagation"]
+---
+
+# The `?` Operator
+
+Imagine a function needs to call **several** operations that can each fail — writing a long `match` for each one gets repetitive fast. Rust has a shortcut: the `?` operator.
+
+## The Problem: Chained match
+
+Say you want to add two numbers that come in as `&str`, and both can fail to parse:
+
+```rust
+use std::num::ParseIntError;
+
+fn add_from_string(a: &str, b: &str) -> Result<i32, ParseIntError> {
+    let x = a.parse::<i32>()?;
+    let y = b.parse::<i32>()?;
+    Ok(x + y)
+}
+
+fn main() -> Result<(), ParseIntError> {
+    let result = add_from_string("10", "20")?;
+    println!("Result: {}", result);
+    Ok(())
+}
+```
+
+```
+Result: 30
+```
+
+## Breaking Down the Code
+
+**`a.parse::<i32>()?`** — this is the `?` operator. It means: "if the result is `Ok(v)`, take the value `v` and continue. If the result is `Err(e)`, immediately **return** that `Err(e)` from this function — don't continue to the next line."
+
+This is equivalent to writing:
+
+```rust
+let x = match a.parse::<i32>() {
+    Ok(v) => v,
+    Err(e) => return Err(e),
+};
+```
+
+...but far more concise as `a.parse::<i32>()?`.
+
+**`fn add_from_string(...) -> Result<i32, ParseIntError>`** — the `?` operator can only be used inside a function that **also** returns `Result` (with a matching error type) — because `?` needs somewhere to return the early `Err` to.
+
+**`fn main() -> Result<(), ParseIntError>`** — this is the part beginners often find confusing: if you want to use `?` **directly inside `main()`** (like the `add_from_string("10", "20")?` line), `main()` itself must return `Result<(), E>` (instead of the usual `()`). The `Ok(())` at the end means "succeeded, with no meaningful value to return" (`()` is the "unit" type, similar to `void` in other languages).
+
+## When Something Fails
+
+Imagine one of the inputs isn't a valid number:
+
+```rust
+use std::num::ParseIntError;
+
+fn add_from_string(a: &str, b: &str) -> Result<i32, ParseIntError> {
+    let x = a.parse::<i32>()?;
+    let y = b.parse::<i32>()?;
+    Ok(x + y)
+}
+
+fn main() -> Result<(), ParseIntError> {
+    let result = add_from_string("10", "abc")?;
+    println!("Result: {}", result);
+    Ok(())
+}
+```
+
+This program **prints nothing to stdout** — the `?` in `add_from_string` immediately returns `Err`, the `?` in `main()` also immediately returns `Err` (the `println!` line is never reached), and because `main()` returns `Err`, the program exits with an error code and prints the error to stderr:
+
+```
+Error: ParseIntError { kind: InvalidDigit }
+```
+
+:::note
+Notice the difference from `panic!`/`.unwrap()` in the previous lesson: `?` does **not** cause the program to crash abruptly at some random point — the error is **propagated in a structured way** through the `Result` type, until it's finally handled (via `match`) or — if it reaches a `main()` that returns `Result` — printed cleanly and the program exits with a clear error code. This is much easier to trace than a random crash mid-execution.
+:::
+
+## Common Mistakes
+
+1. **Using `?` in a function that doesn't return `Result`/`Option`:** This is a **compile-time error** (not a runtime one) — the compiler rejects it with a message like "the `?` operator can only be used in a function that returns `Result` or `Option`". The fix: change the function's return type to `Result<T, E>` (or `Option<T>` if that fits), or don't use `?` there.
+
+2. **Forgetting that `main()` needs to return `Result` if you use `?` directly inside it:** A common beginner mistake — trying to use `?` in a plain `fn main() { ... }` (without `-> Result<(), E>`) fails to compile.
+
+## Practice
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u8l4-ex1"
+  title="Chain Operations with ?"
+  description="Complete the code so it prints `Result: 30`, using the ? operator to propagate any parsing errors."
+  type="code-output"
+  expectedOutput="Result: 30"
+  starterCode={`use std::num::ParseIntError;
+
+fn add_from_string(a: &str, b: &str) -> Result<i32, ParseIntError> {
+    let x = a.parse::<i32>()?;
+    let y = b.parse::<i32>()?;
+    Ok(x + y)
+}
+
+fn main() -> Result<(), ParseIntError> {
+    let result = add_from_string("10", "20")?;
+    println!("Result: {}", result);
+    Ok(())
+}`}
+  hints={["This code is actually already correct — try running it first.", "\"10\".parse::<i32>() produces Ok(10), \"20\".parse::<i32>() produces Ok(20), their sum is 30."]}
+  explanation="The ? operator on a.parse::<i32>()? and b.parse::<i32>()? extracts the Ok value directly, or propagates the Err early if parsing fails. Since '10' and '20' are valid, x=10, y=20, and the final result is 30."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u8l4-ex2"
+  title="What Does the ? Operator Do"
+  description="What does the ? operator do when used on a Result?"
+  type="multiple-choice"
+  options={["If Ok(v), take the value v and continue; if Err(e), immediately return Err(e) from the function right then", "It always turns Err into Ok automatically", "It crashes the program every time it's used", "It can only be used once per function"]}
+  correctIndex={0}
+  hints={["? is shorthand for the match+early-return pattern you already wrote by hand in the previous lesson.", "Compare it with the equivalent long-form match version."]}
+  explanation="The ? operator is equivalent to match { Ok(v) => v, Err(e) => return Err(e) } — if successful, the value is extracted and execution continues; if it fails, the error is immediately propagated (returned) to the caller, without writing a manual match."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u8l4-ex3"
+  title="Complete main()'s Return Type"
+  description="Complete main()'s signature so the ? operator can be used directly inside it."
+  type="fill-blank"
+  template="fn main() -> Result<(), {{BLANK}}> {"
+  blanks={["ParseIntError"]}
+  hints={["The error type must match whatever error the operations using ? inside main() might produce."]}
+  explanation="fn main() -> Result<(), ParseIntError> allows the ? operator to be used directly inside main(), since ? needs a function that returns a Result with a matching error type."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| The `?` operator | `let x = operation()?;` |
+| Equivalent to | `match operation() { Ok(v) => v, Err(e) => return Err(e) }` |
+| Requirement | The function using `?` must return `Result` (or `Option`) |
+| `?` in `main()` | Needs `fn main() -> Result<(), E>`, ending with `Ok(())` |
+
+The next lesson covers `panic!` — when a program should **truly stop** instead of returning a `Result`, and how to choose between the two.

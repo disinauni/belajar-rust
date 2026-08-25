@@ -1,0 +1,139 @@
+---
+title: "Thread Dasar"
+unit: 9
+lesson: 1
+description: "Menjalankan kode secara bersamaan dengan std::thread::spawn, dan kenapa .join() penting"
+objectives:
+  - "Membuat thread baru dengan thread::spawn"
+  - "Memahami kenapa .join() dibutuhkan untuk menunggu thread selesai"
+  - "Menjalankan beberapa thread dan mengumpulkan hasilnya secara berurutan"
+estimatedTime: 35
+prerequisites: ["unit-8/06-project-kalkulator-aman"]
+difficulty: "beginner"
+tags: ["thread", "concurrency", "spawn", "join"]
+---
+
+# Thread Dasar
+
+Sampai sekarang, semua kode yang kamu tulis berjalan **satu per satu**, baris demi baris. Tapi komputer modern punya banyak core CPU — kadang kamu ingin menjalankan beberapa pekerjaan **bersamaan**. Ini disebut **concurrency**, dan cara paling dasar melakukannya di Rust adalah **thread**.
+
+## Membuat Thread
+
+```rust
+use std::thread;
+
+fn main() {
+    let handle = thread::spawn(|| {
+        println!("Halo dari thread baru!");
+    });
+
+    handle.join().unwrap();
+    println!("Halo dari thread utama!");
+}
+```
+
+```
+Halo dari thread baru!
+Halo dari thread utama!
+```
+
+## Bedah Kode
+
+**`thread::spawn(|| { ... })`** — membuat thread baru yang menjalankan closure (fungsi anonim, sudah kamu pelajari di Unit 4) di dalamnya, **bersamaan** dengan thread utama (`main`) yang terus berjalan. `thread::spawn` mengembalikan `JoinHandle` — semacam "tiket" untuk thread yang baru dibuat.
+
+**`handle.join().unwrap()`** — `.join()` membuat thread utama **menunggu** sampai thread yang dipegang `handle` selesai, sebelum melanjutkan kode setelahnya. `.join()` sendiri mengembalikan `Result` (bisa gagal kalau thread-nya panic), makanya dipasangkan `.unwrap()`.
+
+## Kenapa `.join()` Penting?
+
+Tanpa `.join()`, thread utama bisa saja **selesai duluan** sebelum thread baru sempat menjalankan kodenya — dan begitu `main()` selesai, **seluruh program berhenti**, termasuk thread-thread lain yang belum selesai. `.join()` memastikan kamu benar-benar menunggu hasil kerja thread tersebut sebelum program dianggap selesai.
+
+:::note
+Ini beda penting dari beberapa bahasa lain di mana thread "latar belakang" bisa terus jalan independen. Di Rust, kalau `main()` selesai, semua thread lain langsung dihentikan paksa — kalau kamu butuh hasil dari sebuah thread, kamu **harus** `.join()` sebelum memakai/mengandalkan hasilnya.
+:::
+
+## Beberapa Thread Sekaligus
+
+```rust
+use std::thread;
+
+fn main() {
+    let mut handles = vec![];
+
+    for i in 1..=3 {
+        let handle = thread::spawn(move || i * i);
+        handles.push(handle);
+    }
+
+    for handle in handles {
+        let hasil = handle.join().unwrap();
+        println!("Hasil: {}", hasil);
+    }
+}
+```
+
+```
+Hasil: 1
+Hasil: 4
+Hasil: 9
+```
+
+Perhatikan: meskipun ketiga thread berjalan **bersamaan** (urutan selesainya bisa saja tidak persis 1, 2, 3), output-nya **tetap** berurutan `1, 4, 9` — karena kita menyimpan semua `handle` dulu dalam `Vec` sesuai urutan dibuat, baru `.join()` satu-satu **dalam urutan itu**. Loop kedua menunggu `handle` pertama selesai dulu (baru print), baru lanjut ke `handle` kedua, dst — jadi urutan **output** tetap deterministik walau urutan **eksekusi** thread di baliknya tidak dijamin.
+
+:::tip
+Contoh ini memakai `move` pada closure-nya (`move || i * i`) — kamu akan pelajari kenapa `move` dibutuhkan secara mendalam di lesson berikutnya.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa memanggil `.join()`:** Kalau kamu spawn thread tapi tidak pernah `.join()` handle-nya, tidak ada jaminan thread itu sempat selesai sebelum `main()` berakhir — hasil kerjanya bisa hilang begitu saja tanpa pesan error apapun.
+
+2. **Mengira urutan output antar-thread selalu bisa diprediksi tanpa `.join()` yang tersusun rapi:** Kalau beberapa thread mencetak langsung dari dalam closure-nya (bukan mengembalikan nilai untuk di-print setelah `.join()`), urutan cetakannya **tidak dijamin** — bisa berbeda setiap kali dijalankan.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u9l1-ex1"
+  title="Tunggu Thread dengan join"
+  description="Lengkapi kode agar mencetak `Halo dari thread baru!` lalu `Halo dari thread utama!`, dalam urutan itu."
+  type="code-output"
+  expectedOutput="Halo dari thread baru!
+Halo dari thread utama!"
+  starterCode={`use std::thread;
+
+fn main() {
+    let handle = thread::spawn(|| {
+        println!("Halo dari thread baru!");
+    });
+
+    handle.join().unwrap();
+    println!("Halo dari thread utama!");
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "handle.join() memastikan thread baru selesai dulu sebelum baris println! terakhir dijalankan."]}
+  explanation="thread::spawn menjalankan closure-nya di thread terpisah. handle.join().unwrap() menunggu thread itu selesai sebelum melanjutkan ke baris println! berikutnya di thread utama, sehingga urutan output terjamin."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u9l1-ex2"
+  title="Kenapa .join() Dibutuhkan?"
+  description="Apa risiko utama kalau lupa memanggil .join() pada handle dari thread::spawn?"
+  type="multiple-choice"
+  options={["Thread utama bisa selesai duluan dan menghentikan program sebelum thread baru sempat menjalankan kodenya", "Program akan otomatis menunggu semua thread meski tidak ada .join()", "thread::spawn akan gagal compile tanpa .join()", ".join() tidak berpengaruh apapun ke urutan eksekusi"]}
+  correctIndex={0}
+  hints={["Ingat: begitu main() selesai, seluruh program (termasuk thread lain yang belum selesai) langsung berhenti."]}
+  explanation="Tanpa .join(), thread utama tidak menunggu thread baru selesai — main() bisa saja selesai duluan, dan begitu itu terjadi seluruh program berhenti, termasuk thread-thread lain yang mungkin belum sempat menjalankan kodenya sama sekali."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Membuat thread | `thread::spawn(\|\| { ... })` |
+| Menunggu thread selesai | `handle.join().unwrap()` |
+| Kenapa `.join()` penting | Mencegah `main()` selesai duluan sebelum thread lain selesai |
+| Urutan output deterministik | Simpan handle dalam `Vec`, `.join()` satu-satu sesuai urutan |
+
+Lesson berikutnya membahas kenapa closure di `thread::spawn` sering butuh keyword `move` — dan bagaimana ini terhubung langsung ke konsep ownership yang kamu pelajari di Unit 5.

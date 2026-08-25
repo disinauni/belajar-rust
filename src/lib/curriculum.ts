@@ -173,7 +173,7 @@ export const CURRICULUM_ID: UnitMetadata[] = [
     },
     estimatedHours: '8-10',
     projectTitle: { id: 'Kalkulator Aman', en: 'Safe Calculator' },
-    isAvailable: false,
+    isAvailable: true,
     lessons: [
       { slug: 'unit-8/01-option-dasar', title: { id: 'Option Dasar', en: 'Basic Option' }, estimatedTime: 30, isProject: false },
       { slug: 'unit-8/02-result-dasar', title: { id: 'Result Dasar', en: 'Basic Result' }, estimatedTime: 30, isProject: false },
@@ -193,7 +193,7 @@ export const CURRICULUM_ID: UnitMetadata[] = [
     },
     estimatedHours: '8-10',
     projectTitle: { id: 'Worker Pool Sederhana', en: 'Simple Worker Pool' },
-    isAvailable: false,
+    isAvailable: true,
     lessons: [
       { slug: 'unit-9/01-thread-dasar', title: { id: 'Thread Dasar', en: 'Basic Threads' }, estimatedTime: 35, isProject: false },
       { slug: 'unit-9/02-move-closure-thread', title: { id: 'Move Closure dalam Thread', en: 'Move Closures in Threads' }, estimatedTime: 30, isProject: false },

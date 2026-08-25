@@ -1,0 +1,169 @@
+---
+title: "Basic Option"
+unit: 8
+lesson: 1
+description: "Safely representing 'there might be a value, might not' with Option<T>, a safer replacement for null"
+objectives:
+  - "Understand Option<T> as an enum with variants Some(T) and None"
+  - "Handle Option with match"
+  - "Understand why Option is safer than null in other languages"
+estimatedTime: 30
+prerequisites: ["unit-7/08-project-bank-account"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["option", "enum", "null-safety"]
+---
+
+# Basic Option
+
+Back in Unit 7 you learned that an enum can carry different data per variant — and it was hinted that `Option<T>` is actually just a regular enum. Time to cover it properly, because `Option` is one of the most commonly used types in Rust.
+
+## The Problem Option Solves
+
+In many other languages, "no value" is represented by `null`/`None`/`nil` that **can show up anywhere** without warning — you can forget to check for it, and the program only crashes at runtime (`NullPointerException` and its relatives are one of the most common bugs in programming history). Rust has **no `null`** at all. Instead, "there might be a value, might not" is represented explicitly through the `Option<T>` type:
+
+```rust
+enum Option<T> {
+    Some(T),
+    None,
+}
+```
+
+(This is the actual definition from Rust's standard library — you don't need to write it yourself, `Option` is automatically available in all Rust code.)
+
+## Using Option
+
+```rust
+fn main() {
+    let some_value: Option<i32> = Some(5);
+    let no_value: Option<i32> = None;
+
+    match some_value {
+        Some(v) => println!("There is a value: {}", v),
+        None => println!("No value"),
+    }
+
+    match no_value {
+        Some(v) => println!("There is a value: {}", v),
+        None => println!("No value"),
+    }
+}
+```
+
+```
+There is a value: 5
+No value
+```
+
+## Breaking Down the Code
+
+**`Option<i32>`** — "there might be an `i32`, there might be nothing at all". `<i32>` shows the type of data the `Some` variant carries.
+
+**`Some(5)`** — there's a value, and it's `5`.
+
+**`None`** — there's no value at all.
+
+**`match some_value { Some(v) => ..., None => ... }`** — just like other enums in Unit 7, `match` on an `Option` **must** handle both variants (exhaustive). This is what makes `Option` safer than `null`: the compiler **forces** you to handle the "no value" case — you can't forget, because the code won't compile if you do.
+
+:::note
+This is why Rust is considered "null-safe" without needing any special extra feature — the solution isn't to eliminate the concept of "no value" (that's still needed, sometimes there really is no data), but to force that case to **always be visible in the type** (`Option<T>`, not plain `T`) and **always be handled** at compile time through an exhaustive `match`.
+:::
+
+## The Unsafe Shortcut: `.unwrap()`
+
+Sometimes you want a quick way to pull a value out of an `Option` without a full `match`. Rust provides `.unwrap()`:
+
+```rust
+fn main() {
+    let number: Option<i32> = Some(10);
+    println!("Unwrap from Some: {}", number.unwrap());
+
+    let empty: Option<i32> = None;
+    println!("Unwrap from None: {}", empty.unwrap());
+}
+```
+
+The first line succeeds, but the program **crashes** (panics) on the second:
+
+```
+Unwrap from Some: 10
+thread 'main' panicked at main.rs:6:44:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+```
+
+:::tip
+`.unwrap()` is very handy for quick learning/experimentation (and you've already used it since Unit 1 via `.parse().unwrap()`), but **it's not safe for production code** — if the `Option` turns out to be `None`, the program crashes immediately. The rest of this unit's lessons cover safer ways to handle the possibility of "no value" without risking a crash.
+:::
+
+## Common Mistakes
+
+1. **Using `.unwrap()` without being sure the value is `Some`:** This is the most common source of crashes for Rust beginners new to `Option`. If there's any chance the value could be `None`, use `match` (or another safe method you'll learn later) instead of `.unwrap()`.
+
+2. **Thinking `Option<T>` is the same as a `T` that's allowed to be empty:** `Option<i32>` and `i32` are **two different types** — you can't use an `Option<i32>` directly where an `i32` is expected without "unwrapping" the `Option` first (via `match`, `.unwrap()`, or another method).
+
+## Practice
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u8l1-ex1"
+  title="Handle Option with match"
+  description="Complete the code so it prints `There is a value: 5` followed by `No value`, handling both Options with match."
+  type="code-output"
+  expectedOutput="There is a value: 5
+No value"
+  starterCode={`fn main() {
+    let some_value: Option<i32> = Some(5);
+    let no_value: Option<i32> = None;
+
+    match some_value {
+        Some(v) => println!("There is a value: {}", v),
+        None => println!("No value"),
+    }
+
+    match no_value {
+        Some(v) => println!("There is a value: {}", v),
+        None => println!("No value"),
+    }
+}`}
+  hints={["This code is actually already correct — try running it first.", "match handles both variants: Some(v) extracts the value, None handles the absence of a value."]}
+  explanation="match on Option must handle Some(v) and None. For some_value (Some(5)), the Some branch runs with v=5. For no_value (None), the None branch runs."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u8l1-ex2"
+  title="Why Is Option Safer Than null?"
+  description="What makes Rust's Option<T> safer than null in many other languages?"
+  type="multiple-choice"
+  options={["The compiler forces every None case to be handled through an exhaustive match, so it can never be forgotten", "Option<T> can never actually contain None, so it's always safe", "Rust automatically turns None into a default value", "Option can only be used with number types"]}
+  correctIndex={0}
+  hints={["Recall the exhaustive nature of match you learned in Unit 2 and Unit 7.", "The problem with null in other languages is that you can forget to check it — the compiler doesn't force you."]}
+  explanation="Option<T> is safe because the match that handles it must be exhaustive (covering both Some and None) — the compiler refuses to compile if you forget the None case, unlike null which can 'slip through' unchecked and only crash at runtime."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u8l1-ex3"
+  title="Complete the Option Type"
+  description="Complete the Option variable declaration that carries a value of type i32."
+  type="fill-blank"
+  template="let x: Option<i32> = {{BLANK}}(5);"
+  blanks={["Some"]}
+  hints={["The variant that carries data in Option is Some, not None."]}
+  explanation="Some(5) wraps the value 5 into an Option — meaning 'there is a value, and it's 5'."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Definition | `enum Option<T> { Some(T), None }` |
+| There's a value | `Some(5)` |
+| No value | `None` |
+| Safe way | `match opt { Some(v) => ..., None => ... }` |
+| Quick but unsafe way | `opt.unwrap()` — panics if `None` |
+
+The next lesson covers `Result<T, E>` — Option's close cousin, but for operations that can fail with a **specific reason**, not just "empty".

@@ -1,0 +1,181 @@
+---
+title: "Project: Kalkulator Aman"
+unit: 8
+lesson: 6
+description: "Membangun ulang Kalkulator Sederhana dari Unit 1 memakai Result, tanpa risiko crash dari .unwrap()"
+objectives:
+  - "Mendesain fungsi yang mengembalikan Result untuk operasi yang bisa gagal"
+  - "Menangani kegagalan parsing input dan divide-by-zero dengan aman"
+  - "Membandingkan versi 'unsafe' (Unit 1) dengan versi aman (Unit 8)"
+estimatedTime: 75
+prerequisites: ["unit-8/05-panic-vs-result"]
+difficulty: "beginner"
+tags: ["project", "result", "error-handling", "integration"]
+isProject: true
+---
+
+# Project: Kalkulator Aman
+
+Ingat Kalkulator Sederhana dari Unit 1? Kalkulator itu memakai `.unwrap()` untuk parsing input — kalau user mengetik teks yang bukan angka, programnya **crash**. Sekarang, dengan `Option`, `Result`, `match`, dan `panic! vs Result` yang sudah kamu kuasai, saatnya membangun ulang jadi **Kalkulator Aman** — tidak crash apapun yang diketik user.
+
+## Spesifikasi
+
+Sama seperti Unit 1 (baca angka pertama, operator, angka kedua, hitung, tampilkan hasil), tapi kali ini:
+
+1. Kalau input bukan angka valid → tampilkan pesan error yang ramah, **jangan crash**.
+2. Kalau operator tidak dikenali → tampilkan pesan error, **jangan crash**.
+3. Kalau membagi dengan nol → tampilkan pesan error, **jangan crash**.
+
+## Desain: Fungsi `hitung` yang Mengembalikan Result
+
+Alih-alih pola "variabel `valid: bool`" seperti versi Unit 1, kita desain fungsi perhitungan agar eksplisit mengembalikan `Result`:
+
+```rust
+fn hitung(a: f64, op: &str, b: f64) -> Result<f64, String> {
+    match op {
+        "+" => Ok(a + b),
+        "-" => Ok(a - b),
+        "*" => Ok(a * b),
+        "/" => {
+            if b == 0.0 {
+                Err(String::from("Tidak bisa membagi dengan nol"))
+            } else {
+                Ok(a / b)
+            }
+        }
+        _ => Err(format!("Operator '{}' tidak dikenali", op)),
+    }
+}
+```
+
+Perhatikan tipe kembaliannya: `Result<f64, String>` — signature-nya sendiri sudah bilang "operasi ini bisa gagal, hasilnya harus ditangani". Ini jauh lebih eksplisit dibanding versi Unit 1 yang mengandalkan variabel `valid: bool` terpisah yang mudah lupa dicek.
+
+## Kode Lengkap
+
+```rust
+use std::io;
+
+fn baca_baris() -> String {
+    let mut input = String::new();
+    io::stdin().read_line(&mut input).expect("Gagal membaca input");
+    input.trim().to_string()
+}
+
+fn hitung(a: f64, op: &str, b: f64) -> Result<f64, String> {
+    match op {
+        "+" => Ok(a + b),
+        "-" => Ok(a - b),
+        "*" => Ok(a * b),
+        "/" => {
+            if b == 0.0 {
+                Err(String::from("Tidak bisa membagi dengan nol"))
+            } else {
+                Ok(a / b)
+            }
+        }
+        _ => Err(format!("Operator '{}' tidak dikenali", op)),
+    }
+}
+
+fn main() {
+    println!("=== KALKULATOR AMAN ===");
+
+    let angka1_str = baca_baris();
+    let operasi = baca_baris();
+    let angka2_str = baca_baris();
+
+    let angka1: f64 = match angka1_str.parse() {
+        Ok(n) => n,
+        Err(_) => {
+            println!("[ERROR] '{}' bukan angka yang valid", angka1_str);
+            return;
+        }
+    };
+
+    let angka2: f64 = match angka2_str.parse() {
+        Ok(n) => n,
+        Err(_) => {
+            println!("[ERROR] '{}' bukan angka yang valid", angka2_str);
+            return;
+        }
+    };
+
+    match hitung(angka1, &operasi, angka2) {
+        Ok(hasil) => println!("Hasil: {:.2} {} {:.2} = {:.2}", angka1, operasi, angka2, hasil),
+        Err(e) => println!("[ERROR] {}", e),
+    }
+}
+```
+
+## Memahami Bagian Kunci
+
+**Parsing yang aman:**
+
+```rust
+let angka1: f64 = match angka1_str.parse() {
+    Ok(n) => n,
+    Err(_) => {
+        println!("[ERROR] '{}' bukan angka yang valid", angka1_str);
+        return;
+    }
+};
+```
+
+Alih-alih `.parse().unwrap()` (yang crash kalau gagal), kita `match` hasil parsing-nya. Kalau `Err`, tampilkan pesan ramah lalu `return` lebih awal dari `main()` (menghentikan program dengan rapi, **bukan** panic). Perhatikan pola `Err(_)` — kita pakai `_` karena tidak peduli **isi** error parsing-nya (cukup tahu "gagal"), beda dengan `hitung()` di bawah yang errornya kita buat sendiri dan memang ingin ditampilkan.
+
+**Perhitungan yang aman:**
+
+```rust
+match hitung(angka1, &operasi, angka2) {
+    Ok(hasil) => println!("Hasil: {:.2} {} {:.2} = {:.2}", angka1, operasi, angka2, hasil),
+    Err(e) => println!("[ERROR] {}", e),
+}
+```
+
+Tidak ada `.unwrap()` sama sekali di jalur ini — baik operator tidak dikenal maupun divide-by-zero ditangani lewat `Err` dari `hitung()`, ditampilkan lewat cabang `Err(e)`.
+
+:::note
+Bandingkan dengan versi Unit 1 yang pakai `let mut valid = true;` — pendekatan itu **bekerja**, tapi rawan bug kalau lupa mengecek `valid` sebelum memakai `hasil`. Versi `Result` di sini **memaksa** kamu (lewat compiler) untuk selalu menangani kedua kemungkinan — tidak ada jalan untuk "lupa" mengecek kegagalan.
+:::
+
+## Testing
+
+Uji dengan skenario berikut (setiap baris adalah satu input terpisah lewat stdin):
+
+**Test 1: Penjumlahan biasa** — input `10`, `+`, `5` → `Hasil: 10.00 + 5.00 = 15.00`
+
+**Test 2: Pembagian desimal** — input `7`, `/`, `2` → `Hasil: 7.00 / 2.00 = 3.50`
+
+**Test 3: Divide by zero (tidak crash)** — input `10`, `/`, `0` → `[ERROR] Tidak bisa membagi dengan nol`
+
+**Test 4: Operator tidak dikenal (tidak crash)** — input `5`, `^`, `3` → `[ERROR] Operator '^' tidak dikenali`
+
+**Test 5: Input bukan angka (tidak crash)** — input `abc`, `+`, `5` → `[ERROR] 'abc' bukan angka yang valid`
+
+Coba jalankan kelima skenario ini di halaman **Playground**. Bandingkan dengan kalkulator Unit 1: Test 5 di versi Unit 1 (yang pakai `.unwrap()`) akan **crash** dengan panic; versi ini tetap berjalan rapi dan menampilkan pesan error yang jelas.
+
+:::tip
+Inilah nilai praktis `Result` — bukan sekadar "cara lain menulis kode", tapi benar-benar **mencegah kelas bug tertentu** (crash karena input tak terduga) yang di banyak bahasa lain baru ketahuan saat aplikasi sudah dipakai user sungguhan.
+:::
+
+## Refleksi: Apa yang Sudah Dipelajari
+
+| Konsep | Dipakai Untuk |
+|---|---|
+| `Result<T, E>` | Tipe kembalian fungsi `hitung()`, eksplisit menandai "bisa gagal" |
+| `match` pada `Result` | Menangani `Ok`/`Err` dari parsing dan perhitungan |
+| `Err(_)` vs `Err(e)` | Mengabaikan detail error saat tidak relevan, memakainya saat relevan |
+| `return` lebih awal | Menghentikan `main()` dengan rapi tanpa panic |
+| `format!` | Membuat pesan error dinamis (`Operator '{}' tidak dikenali`) |
+
+## Penutup Unit 8
+
+Selamat! Kamu sudah menyelesaikan **Unit 8: Error Handling**. Kamu sekarang paham:
+
+- `Option<T>` untuk "ada/tidak ada nilai" dengan aman
+- `Result<T, E>` untuk operasi yang bisa gagal dengan alasan spesifik
+- `match` untuk menangani kedua tipe ini secara eksplisit dan aman
+- Operator `?` untuk meneruskan error secara ringkas
+- Kapan sebaiknya `panic!` (bug internal) vs `Result` (kegagalan yang wajar)
+
+Rust tidak punya exception seperti kebanyakan bahasa lain — dan sekarang kamu tahu kenapa itu bukan kekurangan: `Option`/`Result` membuat kemungkinan gagal **terlihat di tipe**, dan compiler **memaksa** kamu menanganinya. Di **Unit 9**, kita berpindah ke topik yang sama sekali baru — **Concurrency**, menjalankan banyak hal sekaligus dengan thread, dan bagaimana aturan ownership yang sudah kamu kuasai sejak Unit 5 membuat Rust menawarkan *"fearless concurrency"*.
