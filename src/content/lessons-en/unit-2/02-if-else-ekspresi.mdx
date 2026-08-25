@@ -1,0 +1,152 @@
+---
+title: "If-Else as an Expression"
+unit: 2
+lesson: 2
+description: "Making decisions with if/else, and a unique Rust trick: if can return a value"
+objectives:
+  - "Write if, else if, and else branches"
+  - "Understand that if in Rust is an expression, not just a statement"
+  - "Use if as an expression to fill a variable"
+estimatedTime: 35
+prerequisites: ["unit-2/01-operator-perbandingan-logika"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["if", "else", "expression", "branching"]
+---
+
+# If-Else as an Expression
+
+Now you can write conditions (`bool`). Time to use them to actually **make your program decide something**.
+
+## Basic `if`/`else` Syntax
+
+```rust
+fn main() {
+    let temperature = 15;
+    if temperature > 30 {
+        println!("Hot!");
+    } else if temperature > 15 {
+        println!("Warm");
+    } else {
+        println!("Cold");
+    }
+}
+```
+
+```
+Cold
+```
+
+Notice two things that differ from some other languages:
+
+1. **No parentheses** around the condition — just `if temperature > 30`, not `if (temperature > 30)`.
+2. **Curly braces `{}` are mandatory**, even for a single line of code inside. There's no "bracket-less if" like in C or JavaScript.
+
+:::warning
+The condition inside `if` **must** be `bool` — there's no "truthy/falsy" like in Python or JavaScript, where `0` or an empty string is treated as `false`. Writing `if temperature { ... }` (without a comparison) fails to compile if `temperature` is a number type, because Rust requires an explicit `bool`.
+:::
+
+## `if` as an Expression
+
+This is what sets Rust apart: **`if` isn't just a statement — it's also an expression that can return a value.** That means you can fill a variable directly from the result of an `if`:
+
+```rust
+fn main() {
+    let number = 7;
+    let parity = if number % 2 == 0 { "even" } else { "odd" };
+    println!("{} is {}", number, parity);
+}
+```
+
+```
+7 is odd
+```
+
+Compare this to the "old-fashioned" way that needs a `mut` variable:
+
+```rust
+// Old way (needs mut, more verbose)
+let mut parity = "";
+if number % 2 == 0 {
+    parity = "even";
+} else {
+    parity = "odd";
+}
+
+// Idiomatic Rust way (one line, no mut needed)
+let parity = if number % 2 == 0 { "even" } else { "odd" };
+```
+
+The second version is shorter, and since `parity` is filled with its final value right away, it doesn't need `mut` at all — in line with the "immutable by default" principle you learned in Unit 1.
+
+:::note
+There are two important rules for using `if` as an expression: **(1)** every branch (`if`, `else if`, `else`) must return the **same type** — one branch can't be `&str` and another `i32`. **(2)** the value each branch returns is written **without a semicolon** on its last line (`"even"`, not `"even";`) — a semicolon turns an expression into a statement that returns nothing.
+:::
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u2l2-ex1"
+  title="Fix the Grade Predicate"
+  description="Complete the if-else below so that a score of 75 produces the correct grade (A for >= 90, B for >= 75, otherwise C)."
+  type="code-output"
+  expectedOutput="Grade: B"
+  starterCode={`fn main() {
+    let score = 75;
+    let grade = if score >= 90 {
+        "A"
+    } else if score >= 75 {
+        "B"
+    } else {
+        "C"
+    };
+    println!("Grade: {}", grade);
+}`}
+  hints={["This code is actually already complete and correct — try running it first.", "75 doesn't satisfy score >= 90, but it does satisfy score >= 75, so it falls into the second else if branch."]}
+  explanation="score (75) doesn't satisfy score >= 90, but it does satisfy score >= 75, so grade is set to 'B' from the else if branch."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u2l2-ex2"
+  title="What Makes If Different in Rust"
+  description="What makes `if` in Rust different from most other languages like Python or JavaScript?"
+  type="multiple-choice"
+  options={["If in Rust is an expression that can return a value", "If in Rust requires parentheses around the condition", "If in Rust can't have else if", "If in Rust can only be used once per function"]}
+  correctIndex={0}
+  hints={["Look at the example `let parity = if ... { ... } else { ... };` in this lesson.", "In many other languages, if only runs a block of code — it can't be used directly to fill a variable like that."]}
+  explanation="If in Rust is an expression, not just a statement — meaning it can directly return a value and be used to fill a variable, like let x = if condition { a } else { b };."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u2l2-ex3"
+  title="Complete the If Expression"
+  description="Complete the code so it's a valid if-else expression that fills variable x."
+  type="fill-blank"
+  template="let x = if condition { 1 } {{BLANK}} { 2 };"
+  blanks={["else"]}
+  hints={["Any if used as an expression must have its matching branch so every possibility is covered."]}
+  explanation="An if expression must have an else (unlike a plain if, where it's optional) so the compiler knows what value to return when the condition is false — without else, the result type for the false case would be undefined."
+  lang="en"
+/>
+
+## Common Mistakes
+
+1. **Adding a semicolon at the end of a branch's value:** Writing `if condition { "yes"; } else { "no" }` errors, because `"yes";` becomes a statement (returns nothing), while `"no"` (no semicolon) returns `&str` — the two branches end up with different types (`()` vs `&str`).
+
+2. **If and else branches have different types:** `if condition { 5 } else { "five" }` fails to compile because one branch is `i32` and the other `&str`. All branches must have consistent types when `if` is used as an expression.
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Basic if | `if x > 5 { ... }` |
+| If-else if-else | `if a {} else if b {} else {}` |
+| If as an expression | `let y = if x > 5 { "big" } else { "small" };` |
+| Type rule | All branches must have the same type |
+| Semicolon | Last line has no `;` so it becomes the return value |
+
+You can now make your program take simple decisions. But when there are many conditions (say, matching one value against many possibilities), a chain of `if-else if` can get long and hard to read. In the next lesson, we'll meet `match` — Rust's cleaner way of handling many possibilities.

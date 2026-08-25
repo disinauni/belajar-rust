@@ -1,0 +1,151 @@
+---
+title: "If-Else sebagai Ekspresi"
+unit: 2
+lesson: 2
+description: "Mengambil keputusan dengan if/else, dan trik unik Rust: if bisa mengembalikan nilai"
+objectives:
+  - "Menulis percabangan if, else if, dan else"
+  - "Memahami bahwa if di Rust adalah ekspresi, bukan hanya pernyataan"
+  - "Menggunakan if sebagai ekspresi untuk mengisi variabel"
+estimatedTime: 35
+prerequisites: ["unit-2/01-operator-perbandingan-logika"]
+difficulty: "beginner"
+tags: ["if", "else", "expression", "branching"]
+---
+
+# If-Else sebagai Ekspresi
+
+Sekarang kamu sudah bisa menulis kondisi (`bool`). Saatnya memakainya untuk benar-benar **membuat program mengambil keputusan**.
+
+## Sintaks Dasar `if`/`else`
+
+```rust
+fn main() {
+    let suhu = 15;
+    if suhu > 30 {
+        println!("Panas!");
+    } else if suhu > 15 {
+        println!("Hangat");
+    } else {
+        println!("Dingin");
+    }
+}
+```
+
+```
+Dingin
+```
+
+Perhatikan dua hal yang berbeda dari beberapa bahasa lain:
+
+1. **Tidak ada tanda kurung** di sekitar kondisi — cukup `if suhu > 30`, bukan `if (suhu > 30)`.
+2. **Curly braces `{}` wajib**, bahkan untuk satu baris kode di dalamnya. Tidak ada versi "if tanpa kurung kurawal" seperti di C atau JavaScript.
+
+:::warning
+Kondisi di dalam `if` **harus** bertipe `bool` — tidak ada "truthy/falsy" seperti di Python atau JavaScript, di mana angka `0` atau string kosong dianggap `false`. Menulis `if suhu { ... }` (tanpa perbandingan) akan gagal compile kalau `suhu` bertipe angka, karena Rust menuntut tipe `bool` secara eksplisit.
+:::
+
+## `if` sebagai Ekspresi
+
+Ini bagian yang membuat Rust berbeda: **`if` bukan cuma pernyataan (statement), tapi juga ekspresi (expression) yang bisa mengembalikan nilai.** Artinya kamu bisa langsung mengisi variabel dari hasil sebuah `if`:
+
+```rust
+fn main() {
+    let angka = 7;
+    let paritas = if angka % 2 == 0 { "genap" } else { "ganjil" };
+    println!("{} adalah {}", angka, paritas);
+}
+```
+
+```
+7 adalah ganjil
+```
+
+Bandingkan dengan cara "kuno" yang butuh variabel `mut`:
+
+```rust
+// Cara lama (butuh mut, lebih panjang)
+let mut paritas = "";
+if angka % 2 == 0 {
+    paritas = "genap";
+} else {
+    paritas = "ganjil";
+}
+
+// Cara Rust idiomatik (satu baris, tidak butuh mut)
+let paritas = if angka % 2 == 0 { "genap" } else { "ganjil" };
+```
+
+Versi kedua lebih singkat, dan karena `paritas` langsung diisi nilai finalnya, ia tidak perlu `mut` sama sekali — sejalan dengan prinsip "immutable secara default" yang kamu pelajari di Unit 1.
+
+:::note
+Ada dua aturan penting supaya `if` bisa dipakai sebagai ekspresi: **(1)** setiap cabang (`if`, `else if`, `else`) harus mengembalikan **tipe yang sama** — tidak boleh satu cabang `&str` dan cabang lain `i32`. **(2)** nilai yang dikembalikan tiap cabang ditulis **tanpa titik koma** di baris terakhirnya (`"genap"`, bukan `"genap";`) — titik koma mengubah ekspresi jadi pernyataan yang tidak mengembalikan nilai apa pun.
+:::
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u2l2-ex1"
+  title="Perbaiki Predikat Nilai"
+  description="Lengkapi if-else berikut supaya nilai 75 menghasilkan predikat yang benar (A untuk >= 90, B untuk >= 75, selain itu C)."
+  type="code-output"
+  expectedOutput="Nilai: B"
+  starterCode={`fn main() {
+    let nilai = 75;
+    let predikat = if nilai >= 90 {
+        "A"
+    } else if nilai >= 75 {
+        "B"
+    } else {
+        "C"
+    };
+    println!("Nilai: {}", predikat);
+}`}
+  hints={["Kode ini sebenarnya sudah lengkap dan benar — coba jalankan dulu.", "75 tidak >= 90, tapi 75 >= 75, jadi masuk cabang else if kedua."]}
+  explanation="nilai (75) tidak memenuhi nilai >= 90, tapi memenuhi nilai >= 75, sehingga predikat diisi 'B' dari cabang else if."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u2l2-ex2"
+  title="Ciri Khas If di Rust"
+  description="Apa yang membuat `if` di Rust berbeda dari kebanyakan bahasa lain seperti Python atau JavaScript?"
+  type="multiple-choice"
+  options={["If di Rust adalah ekspresi yang bisa mengembalikan nilai", "If di Rust butuh tanda kurung di sekitar kondisi", "If di Rust tidak bisa punya else if", "If di Rust hanya bisa dipakai sekali per fungsi"]}
+  correctIndex={0}
+  hints={["Perhatikan contoh `let paritas = if ... { ... } else { ... };` di lesson ini.", "Di banyak bahasa lain, if hanya menjalankan blok kode — tidak bisa langsung dipakai untuk mengisi variabel seperti itu."]}
+  explanation="If di Rust adalah ekspresi (expression), bukan cuma pernyataan (statement) — artinya ia bisa langsung mengembalikan nilai dan dipakai untuk mengisi variabel, seperti let x = if kondisi { a } else { b };."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u2l2-ex3"
+  title="Lengkapi If sebagai Ekspresi"
+  description="Lengkapi kode agar valid sebagai ekspresi if-else yang mengisi variabel x."
+  type="fill-blank"
+  template="let x = if kondisi { 1 } {{BLANK}} { 2 };"
+  blanks={["else"]}
+  hints={["Setiap if yang dipakai sebagai ekspresi wajib punya cabang pasangannya supaya semua kemungkinan tercakup."]}
+  explanation="Ekspresi if wajib punya else (bukan opsional seperti if biasa) supaya compiler tahu nilai apa yang dikembalikan kalau kondisi false — tanpa else, tipe hasil untuk kasus false tidak terdefinisi."
+  lang="id"
+/>
+
+## Kesalahan Umum
+
+1. **Menambahkan titik koma di akhir nilai cabang:** Menulis `if kondisi { "ya"; } else { "tidak" }` akan error, karena `"ya";` menjadi pernyataan (tidak mengembalikan nilai), sementara `"tidak"` (tanpa titik koma) mengembalikan `&str` — dua cabang jadi punya tipe berbeda (`()` vs `&str`).
+
+2. **Cabang if dan else punya tipe berbeda:** `if kondisi { 5 } else { "lima" }` gagal compile karena satu cabang `i32` dan yang lain `&str`. Semua cabang harus konsisten tipenya kalau `if` dipakai sebagai ekspresi.
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| If dasar | `if x > 5 { ... }` |
+| If-else if-else | `if a {} else if b {} else {}` |
+| If sebagai ekspresi | `let y = if x > 5 { "besar" } else { "kecil" };` |
+| Aturan tipe | Semua cabang harus tipe yang sama |
+| Titik koma | Baris terakhir tanpa `;` supaya jadi nilai balik |
+
+Kamu sekarang bisa membuat program mengambil keputusan sederhana. Tapi kalau kondisinya banyak (misalnya mencocokkan satu nilai dengan banyak kemungkinan), rantai `if-else if` bisa jadi panjang dan sulit dibaca. Di pelajaran berikutnya, kita akan kenalan dengan `match` — cara Rust menangani banyak kemungkinan dengan lebih rapi.

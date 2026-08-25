@@ -1,0 +1,144 @@
+---
+title: "loop"
+unit: 3
+lesson: 1
+description: "Perulangan tanpa henti dengan loop, dan fitur unik Rust: break bisa mengembalikan nilai"
+objectives:
+  - "Menulis infinite loop dengan loop"
+  - "Menghentikan loop dengan break"
+  - "Memahami bahwa break bisa mengembalikan nilai dari loop"
+estimatedTime: 25
+prerequisites: ["unit-2/04-project-tebak-angka"]
+difficulty: "beginner"
+tags: ["loop", "break", "iteration"]
+---
+
+# loop
+
+Kamu baru saja menulis kode yang mengulang blok `match` tiga kali secara manual (copy-paste). Bayangkan kalau butuh 100 kali — jelas tidak praktis. Perulangan (*loop*) memecahkan masalah ini: menjalankan blok kode berkali-kali tanpa menulis ulang.
+
+Rust punya tiga jenis konstruk perulangan: `loop`, `while`, dan `for`. Kita mulai dari yang paling sederhana (tapi paling fleksibel): `loop`.
+
+## `loop` — Perulangan Tanpa Henti
+
+```rust
+fn main() {
+    let mut hitung = 0;
+    loop {
+        hitung += 1;
+        println!("Putaran ke-{}", hitung);
+        if hitung == 3 {
+            break;
+        }
+    }
+    println!("Selesai!");
+}
+```
+
+```
+Putaran ke-1
+Putaran ke-2
+Putaran ke-3
+Selesai!
+```
+
+`loop` menjalankan blok kode **berulang-ulang tanpa henti**, sampai kamu keluar secara eksplisit dengan `break`. Tanpa `break`, kode di atas akan berjalan **selamanya** — ini disebut *infinite loop*.
+
+:::warning
+Selalu pastikan ada kondisi yang bisa memicu `break` di dalam `loop`. Kalau tidak, program akan berjalan tanpa henti dan playground akan timeout. Ini kesalahan paling umum bagi pemula yang baru belajar `loop`.
+:::
+
+## Fitur Unik: `break` Bisa Mengembalikan Nilai
+
+Ini yang membuat `loop` di Rust istimewa dibanding perulangan tanpa henti di banyak bahasa lain: `break` bisa **membawa nilai keluar dari loop**, dan nilai itu bisa langsung diisikan ke variabel — mirip `if` sebagai ekspresi yang kamu pelajari di Unit 2.
+
+```rust
+fn main() {
+    let mut hitung = 0;
+    let hasil = loop {
+        hitung += 1;
+        if hitung == 5 {
+            break hitung * 10;
+        }
+    };
+    println!("Hasil: {}", hasil);
+}
+```
+
+```
+Hasil: 50
+```
+
+Cara bacanya: loop terus bertambah `hitung` sampai `hitung == 5`, lalu `break hitung * 10` **menghentikan loop sekaligus mengembalikan nilai** `5 * 10 = 50`, yang langsung ditangkap oleh `hasil`.
+
+:::note
+Pola ini berguna untuk kasus seperti "ulangi sampai menemukan sesuatu, lalu kembalikan hasilnya" — misalnya mencari elemen pertama yang memenuhi syarat dalam sebuah proses berulang. Kamu akan sering melihat pola ini nanti saat bekerja dengan struktur data di Unit 6.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa menulis kondisi `break`:** Tanpa `break`, `loop` akan berjalan selamanya dan program tidak pernah selesai — di playground ini biasanya berakhir dengan timeout.
+
+2. **Menulis titik koma setelah nilai `break`:** `break hitung * 10;` valid (titik koma menutup keseluruhan pernyataan `break`), tapi jangan bingung ini dengan aturan "tanpa titik koma" pada `if`/`match` sebagai ekspresi — titik koma di sini menutup pernyataan `break`, bukan mengubah nilai yang dibawa `break`.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u3l1-ex1"
+  title="Ubah Nilai Kembalian Loop"
+  description="Kode berikut mengulang sampai i bernilai 3, lalu mengembalikan i * i. Perbaiki agar hasilnya mencetak 'Kuadrat: 9'."
+  type="code-output"
+  expectedOutput="Kuadrat: 9"
+  starterCode={`fn main() {
+    let mut i = 0;
+    let hasil = loop {
+        i += 1;
+        if i == 3 {
+            break i * i;
+        }
+    };
+    println!("Kuadrat: {}", hasil);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "Saat i mencapai 3, break mengembalikan 3 * 3 = 9."]}
+  explanation="Loop menambah i sampai bernilai 3, lalu break i * i menghentikan loop sambil mengembalikan 3 * 3 = 9, yang tertampung di variabel hasil."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u3l1-ex2"
+  title="Cara Menghentikan Loop"
+  description="Bagaimana cara satu-satunya untuk menghentikan sebuah loop yang ditulis dengan keyword loop?"
+  type="multiple-choice"
+  options={["Menggunakan break di dalam loop", "Loop akan berhenti otomatis setelah 10 kali", "Menulis stop() di akhir blok", "Loop selalu berhenti sendiri saat variabel di dalamnya bernilai 0"]}
+  correctIndex={0}
+  hints={["loop artinya 'ulangi tanpa henti' kecuali diberi tahu untuk berhenti.", "Kata kunci ini juga bisa membawa nilai keluar dari loop."]}
+  explanation="loop akan berjalan tanpa henti sampai kamu menuliskan break secara eksplisit di dalamnya — tidak ada mekanisme berhenti otomatis."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u3l1-ex3"
+  title="Lengkapi Break dengan Nilai"
+  description="Lengkapi kode agar loop berhenti dan mengembalikan angka 100 ke variabel x."
+  type="fill-blank"
+  template={`let x = loop {
+    {{BLANK}} 100;
+};`}
+  blanks={["break"]}
+  hints={["Kata kunci yang menghentikan loop sekaligus membawa nilai keluar."]}
+  explanation="break 100; menghentikan loop dan membuat ekspresi loop bernilai 100, yang kemudian disimpan ke x."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Infinite loop | `loop { ... }` |
+| Berhenti | `break;` |
+| Berhenti + kembalikan nilai | `break nilai;` |
+| Loop sebagai ekspresi | `let x = loop { break 5; };` |
+
+`loop` cocok kalau kamu tidak tahu persis berapa kali harus mengulang. Tapi kalau kamu ingin mengulang **selama kondisi tertentu masih benar**, ada konstruk yang lebih pas: `while`, yang akan kita pelajari di lesson berikutnya.

@@ -1,0 +1,145 @@
+---
+title: "loop"
+unit: 3
+lesson: 1
+description: "Endless repetition with loop, and a unique Rust feature: break can return a value"
+objectives:
+  - "Write an infinite loop with loop"
+  - "Stop a loop with break"
+  - "Understand that break can return a value from a loop"
+estimatedTime: 25
+prerequisites: ["unit-2/04-project-tebak-angka"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["loop", "break", "iteration"]
+---
+
+# loop
+
+You just wrote code that repeats a `match` block three times manually (copy-paste). Imagine needing 100 times — clearly impractical. Loops solve this problem: running a block of code many times without rewriting it.
+
+Rust has three kinds of loop constructs: `loop`, `while`, and `for`. Let's start with the simplest (but most flexible) one: `loop`.
+
+## `loop` — Endless Repetition
+
+```rust
+fn main() {
+    let mut count = 0;
+    loop {
+        count += 1;
+        println!("Round {}", count);
+        if count == 3 {
+            break;
+        }
+    }
+    println!("Done!");
+}
+```
+
+```
+Round 1
+Round 2
+Round 3
+Done!
+```
+
+`loop` runs its block of code **over and over, endlessly**, until you explicitly exit with `break`. Without `break`, the code above would run **forever** — this is called an *infinite loop*.
+
+:::warning
+Always make sure there's a condition that can trigger `break` inside a `loop`. Otherwise the program will run forever and the playground will time out. This is the most common mistake for beginners just learning `loop`.
+:::
+
+## Unique Feature: `break` Can Return a Value
+
+This is what makes `loop` in Rust special compared to endless loops in many other languages: `break` can **carry a value out of the loop**, and that value can be assigned directly to a variable — similar to `if` as an expression, which you learned in Unit 2.
+
+```rust
+fn main() {
+    let mut count = 0;
+    let result = loop {
+        count += 1;
+        if count == 5 {
+            break count * 10;
+        }
+    };
+    println!("Result: {}", result);
+}
+```
+
+```
+Result: 50
+```
+
+Here's how to read it: the loop keeps incrementing `count` until `count == 5`, then `break count * 10` **stops the loop and returns the value** `5 * 10 = 50`, which is caught directly by `result`.
+
+:::note
+This pattern is useful for cases like "repeat until you find something, then return the result" — for example, finding the first element that satisfies a condition through some repeated process. You'll see this pattern often when working with data structures in Unit 6.
+:::
+
+## Common Mistakes
+
+1. **Forgetting to write a `break` condition:** Without `break`, `loop` runs forever and the program never finishes — in this playground, that usually ends in a timeout.
+
+2. **Adding a semicolon after the `break` value:** `break count * 10;` is valid (the semicolon terminates the whole `break` statement), but don't confuse this with the "no semicolon" rule for `if`/`match` as expressions — the semicolon here terminates the `break` statement, it doesn't change the value carried by `break`.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u3l1-ex1"
+  title="Change the Loop's Return Value"
+  description="The code below loops until i equals 3, then returns i * i. Fix it so it prints 'Square: 9'."
+  type="code-output"
+  expectedOutput="Square: 9"
+  starterCode={`fn main() {
+    let mut i = 0;
+    let result = loop {
+        i += 1;
+        if i == 3 {
+            break i * i;
+        }
+    };
+    println!("Square: {}", result);
+}`}
+  hints={["This code is actually already correct — try running it first.", "When i reaches 3, break returns 3 * 3 = 9."]}
+  explanation="The loop increments i until it equals 3, then break i * i stops the loop while returning 3 * 3 = 9, which is captured in the result variable."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u3l1-ex2"
+  title="How to Stop a Loop"
+  description="What is the only way to stop a loop written with the loop keyword?"
+  type="multiple-choice"
+  options={["Using break inside the loop", "The loop stops automatically after 10 iterations", "Writing stop() at the end of the block", "The loop always stops on its own when a variable inside it reaches 0"]}
+  correctIndex={0}
+  hints={["loop means 'repeat forever' unless told to stop.", "This same keyword can also carry a value out of the loop."]}
+  explanation="loop runs forever until you explicitly write break inside it — there's no automatic stopping mechanism."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u3l1-ex3"
+  title="Complete the Break with a Value"
+  description="Complete the code so the loop stops and returns the number 100 to variable x."
+  type="fill-blank"
+  template={`let x = loop {
+    {{BLANK}} 100;
+};`}
+  blanks={["break"]}
+  hints={["The keyword that stops a loop while also carrying a value out."]}
+  explanation="break 100; stops the loop and makes the loop expression evaluate to 100, which is then stored in x."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Infinite loop | `loop { ... }` |
+| Stop | `break;` |
+| Stop + return a value | `break value;` |
+| Loop as an expression | `let x = loop { break 5; };` |
+
+`loop` is a good fit when you don't know exactly how many times you need to repeat. But if you want to repeat **as long as some condition holds**, there's a better-suited construct: `while`, which we'll learn in the next lesson.

@@ -1,0 +1,164 @@
+---
+title: "Project: Number Guessing Game"
+unit: 2
+lesson: 4
+description: "Combining if, match, and comparison operators in a simple number guessing game"
+objectives:
+  - "Combine if/else, match, and comparison operators in one program"
+  - "Use Ordering from std::cmp to compare numbers"
+  - "Understand the playground's limitation (no real random numbers) and how to work around it"
+estimatedTime: 60
+prerequisites: ["unit-2/03-match-dasar"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["project", "match", "if-else", "cmp", "integration"]
+---
+
+# Project: Number Guessing Game
+
+Time to combine everything you learned in Unit 2 — comparison operators, `if`/`else`, and `match` — into one simple game: **Number Guessing**.
+
+## Program Specification
+
+Our game will:
+
+1. Store a **secret number** (1-100)
+2. Ask the player to guess **3 times**
+3. For each guess, tell them whether it's **too small**, **too big**, or **correct**
+4. At the end, show how many times the player guessed correctly
+
+:::note
+**Why is the secret number fixed/hardcoded?** Rust programs run by Judge0 in this playground are compiled as a single file (`rustc`), without support for external *crates* like `rand` — so there's no way to generate a genuinely random number here. We hardcode the secret number (`42`) so the results can still be verified. If you install Rust on your own computer with `cargo`, you can add the [`rand`](https://crates.io/crates/rand) crate to `Cargo.toml` to actually generate a random number each time the program runs.
+:::
+
+## Stage 1: Planning
+
+**Data we need to store:**
+- The secret number (`i32`, fixed/unchanging)
+- Three player guesses (`i32`, read from input)
+- A counter for correct guesses (`i32`, starts at 0, increases each time a guess is correct)
+
+**Program flow:**
+1. Show the title and rules
+2. For each of the 3 guesses: read input, compare with the secret number, show the result
+3. Show a summary at the end
+
+## Stage 2: Comparing Numbers with `cmp`
+
+Besides `if`/`else` and regular comparison operators, Rust has another, more concise way to compare two numbers: the `.cmp()` method, which returns a `std::cmp::Ordering` enum value — one of `Less`, `Greater`, or `Equal`.
+
+```rust
+fn main() {
+    let guess = 30;
+    let secret = 42;
+
+    match guess.cmp(&secret) {
+        std::cmp::Ordering::Less => println!("Too small!"),
+        std::cmp::Ordering::Greater => println!("Too big!"),
+        std::cmp::Ordering::Equal => println!("Spot on!"),
+    }
+}
+```
+
+```
+Too small!
+```
+
+Notice `guess.cmp(&secret)` — the argument is `&secret` (a reference), not `secret` directly. You haven't formally learned about references (`&`) yet — that's a big topic in Unit 5 — for now just remember: `.cmp()` needs a **reference** to the value being compared, written with `&` in front.
+
+`match` fits perfectly here: `Ordering` has **exactly three** possibilities (`Less`, `Greater`, `Equal`), and `match` forces us to handle all three — matching the *exhaustiveness* property you learned in the previous lesson.
+
+## Stage 3: Full Implementation
+
+Since the "read input, `.trim().parse()`" pattern repeats three times, we wrap it into a `read_number()` function — the same trick as `read_line()` in the Calculator project earlier, but this time the function also takes a **parameter** (`label: &str`) for the message to display.
+
+```rust
+use std::io;
+
+fn read_number(label: &str) -> i32 {
+    println!("{}", label);
+    let mut input = String::new();
+    io::stdin().read_line(&mut input).expect("Failed to read input");
+    input.trim().parse().expect("Please enter a valid number")
+}
+
+fn main() {
+    let secret = 42;
+
+    println!("=== NUMBER GUESSING (1-100) ===");
+    println!("You have 3 guesses!");
+    println!();
+
+    let mut correct_count = 0;
+
+    let guess1 = read_number("Guess #1:");
+    match guess1.cmp(&secret) {
+        std::cmp::Ordering::Less => println!("Too small!"),
+        std::cmp::Ordering::Greater => println!("Too big!"),
+        std::cmp::Ordering::Equal => {
+            println!("Spot on! You got it!");
+            correct_count += 1;
+        }
+    }
+
+    let guess2 = read_number("Guess #2:");
+    match guess2.cmp(&secret) {
+        std::cmp::Ordering::Less => println!("Too small!"),
+        std::cmp::Ordering::Greater => println!("Too big!"),
+        std::cmp::Ordering::Equal => {
+            println!("Spot on! You got it!");
+            correct_count += 1;
+        }
+    }
+
+    let guess3 = read_number("Guess #3:");
+    match guess3.cmp(&secret) {
+        std::cmp::Ordering::Less => println!("Too small!"),
+        std::cmp::Ordering::Greater => println!("Too big!"),
+        std::cmp::Ordering::Equal => {
+            println!("Spot on! You got it!");
+            correct_count += 1;
+        }
+    }
+
+    println!();
+    println!("You guessed correctly {} out of 3 times.", correct_count);
+}
+```
+
+:::tip
+The `read_number()` function returns type `i32` (`-> i32`), unlike `read_line()` in the previous project which returned `String`. The function's last expression (`input.trim().parse().expect(...)`) has no trailing semicolon — just like `if` as an expression, this makes it the function's **return value**. We'll formally cover functions and return values in Unit 4.
+:::
+
+Also notice the code above feels repetitive — three `match` blocks with nearly identical patterns. That's expected at this stage. After learning **loops** (Unit 3) and **functions** (Unit 4), you'll be able to clean up repetitive patterns like this into something much more concise.
+
+## Stage 4: Testing
+
+| Scenario | Input (guess 1, 2, 3) | Expected Output |
+|---|---|---|
+| All too small | `5`, `10`, `15` | 3× "Too small!", 0 out of 3 correct |
+| Correct on the first guess | `42`, `10`, `90` | "Spot on!", then "Too small!", "Too big!" — 1 out of 3 correct |
+| Big, small, then correct | `100`, `1`, `42` | "Too big!", "Too small!", "Spot on!" — 1 out of 3 correct |
+| Mixed, guess 1 correct | `10`, `50`, `42` | "Too small!", "Too big!", "Spot on!" — 1 out of 3 correct |
+
+Try running the code above on the **Playground** page, fill the *Input (stdin)* box with three numbers (one per line) matching one of the scenarios in the table, then click **Run** and check the result.
+
+:::tip
+Every scenario in this table has been verified by actually running the code against a real Rust compiler — not just guessed. This habit matters: professional programmers always test their code against real scenarios instead of just assuming it's correct.
+:::
+
+## Reflection: What You've Learned
+
+| Concept | Used For |
+|---|---|
+| Comparison & logical operators (Unit 2.1) | Foundation for understanding `Ordering` |
+| `match` with exhaustiveness (Unit 2.3) | Handling the 3 `Ordering` possibilities |
+| `std::cmp::Ordering` | Comparing two numbers idiomatically |
+| Functions with parameters & return values (early preview) | Wrapping the repeated input-reading pattern |
+| `let mut` + accumulation (`+= 1`) | Counting correct guesses |
+
+## Wrapping Up Unit 2
+
+Congratulations! You've completed **Unit 2: Decision Making**. Now you can write programs that make decisions — from simple conditions (`if`) to many possibilities at once (`match`).
+
+But you might have noticed the Number Guessing code above is pretty repetitive — three `match` blocks with nearly identical content. In **Unit 3**, we'll learn about **loops** (`loop`, `while`, `for`) — tools that will make repetitive code like this much more concise and clean.

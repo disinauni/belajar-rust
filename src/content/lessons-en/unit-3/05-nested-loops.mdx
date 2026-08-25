@@ -1,0 +1,147 @@
+---
+title: "Nested Loops"
+unit: 3
+lesson: 5
+description: "Combining loops inside loops to process two-dimensional data like grids and tables"
+objectives:
+  - "Write a loop inside a loop (nested loop)"
+  - "Understand how the inner loop runs fully for every outer loop iteration"
+  - "Use nested loops for grid and table patterns"
+estimatedTime: 30
+prerequisites: ["unit-3/04-break-continue-label"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["nested-loop", "for", "grid"]
+---
+
+# Nested Loops
+
+You already got a glimpse of *nested loops* (a loop inside a loop) in the previous lesson through the loop label example. Now let's go deeper: when and why you need nested loops, and how to think about them.
+
+## How Nested Loops Work
+
+```rust
+fn main() {
+    for row in 1..=3 {
+        for col in 1..=3 {
+            print!("{} ", row * col);
+        }
+        println!();
+    }
+}
+```
+
+```
+1 2 3 
+2 4 6 
+3 6 9 
+```
+
+Here's how to read it: **for every iteration of the outer loop (`row`), the inner loop (`col`) runs to COMPLETION (start to finish) before the outer loop moves to its next iteration.**
+
+Execution trace:
+- `row = 1`: inner loop runs fully `col = 1, 2, 3` → prints `1 2 3`, then a new line
+- `row = 2`: inner loop runs fully again from the start `col = 1, 2, 3` → prints `2 4 6`, then a new line
+- `row = 3`: same again → prints `3 6 9`
+
+:::note
+The inner loop **always restarts from the beginning** each time the outer loop moves to a new iteration — `col` doesn't "continue" from its last value, it resets back to the start of its range (`1`) again.
+:::
+
+## When Do You Need Nested Loops?
+
+Nested loops are most commonly used for **two-dimensional** data — like grids, tables, (x,y) coordinates, or visual patterns like the upcoming project:
+
+```rust
+fn main() {
+    for i in 1..=2 {
+        for j in 1..=2 {
+            println!("({}, {})", i, j);
+        }
+    }
+}
+```
+
+```
+(1, 1)
+(1, 2)
+(2, 1)
+(2, 2)
+```
+
+This prints every combination of the pair `(i, j)` — exactly like picturing coordinates on a 2x2 grid.
+
+:::tip
+**Nested loop complexity**: if the outer loop runs `n` times and the inner loop runs `m` times, the code block inside runs a total of `n × m` times. For small `n` and `m` (like the example above) this is no problem, but for large data, nested loops can get slow — something to keep in mind once you start learning about program efficiency later on.
+:::
+
+## Common Mistakes
+
+1. **Using the same variable name for the outer and inner loop:** Writing `for i in 0..3 { for i in 0..3 { ... } }` (using `i` twice) makes the inner loop's `i` **shadow** the outer loop's `i` — the code still compiles, but it's confusing to read. Always use different names like `row`/`col` or `i`/`j`.
+
+2. **Forgetting that the inner loop resets every iteration:** If you expect the inner loop to "continue" from its last value on the next outer loop iteration, that's wrong — the inner loop always starts from the beginning of its range again.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u3l5-ex1"
+  title="Print All Coordinates"
+  description="Complete the nested loop to print every coordinate pair (i, j) where i and j each range from 1 to 2."
+  type="code-output"
+  expectedOutput={`(1, 1)
+(1, 2)
+(2, 1)
+(2, 2)`}
+  starterCode={`fn main() {
+    for i in 1..=2 {
+        for j in 1..=2 {
+            println!("({}, {})", i, j);
+        }
+    }
+}`}
+  hints={["This code is actually already correct — try running it first.", "For each i, the inner loop prints j = 1 then j = 2 before i moves on."]}
+  explanation="For i=1, the inner loop prints (1,1) and (1,2). Then for i=2, the inner loop prints (2,1) and (2,2) — 4 lines of output total."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u3l5-ex2"
+  title="Total Nested Loop Executions"
+  description="If the outer loop runs 4 times and the inner loop (inside it) runs 5 times, how many times total does the innermost code block run?"
+  type="multiple-choice"
+  options={["20 times (4 x 5)", "9 times (4 + 5)", "5 times (just following the inner loop)", "4 times (just following the outer loop)"]}
+  correctIndex={0}
+  hints={["For EVERY outer loop iteration, the inner loop runs fully from start to finish.", "Multiply the outer loop's iteration count by the inner loop's iteration count."]}
+  explanation="Since the inner loop runs fully (5 times) for EVERY outer loop iteration (4 times), the total is 4 x 5 = 20 executions of the innermost code block."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u3l5-ex3"
+  title="Complete the Nested Loop"
+  description="Complete the code so there's a second loop inside the first loop, creating a nested loop."
+  type="fill-blank"
+  template={`for row in 1..=3 {
+    {{BLANK}} col in 1..=3 {
+        print!("* ");
+    }
+    println!();
+}`}
+  blanks={["for"]}
+  hints={["You need the same keyword as the outer loop to start the second loop."]}
+  explanation="The for keyword is used again to create a second loop inside the first one — this is what's called a nested loop."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Nested loop | `for a in .. { for b in .. { ... } } }` |
+| Execution order | Inner loop finishes fully before outer loop continues |
+| Total executions | Outer iterations × inner iterations |
+| Use cases | Grids, tables, coordinates, visual patterns |
+
+You're now ready to combine everything you've learned in Unit 3 — `for`, ranges, and nested loops — in the closing project: **Star Patterns**.

@@ -1,0 +1,140 @@
+---
+title: "for & Range"
+unit: 3
+lesson: 3
+description: "Repeating a fixed number of times with for and ranges — Rust's most idiomatic loop"
+objectives:
+  - "Write a for loop with a range (0..5 and 0..=5)"
+  - "Understand the difference between exclusive and inclusive ranges"
+  - "Iterate over a collection (Vec) with for"
+estimatedTime: 30
+prerequisites: ["unit-3/02-while"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["for", "range", "iteration", "vec"]
+---
+
+# for & Range
+
+`while` requires you to manage the counter variable yourself (`let mut i = 0`, `i += 1`, and a stopping condition). If you know exactly how many times to repeat, there's a more concise and less error-prone way: `for`.
+
+## `for` with a Range
+
+A **range** is a span of numbers, written with `..` (exclusive, doesn't include the end number) or `..=` (inclusive, includes the end number).
+
+```rust
+fn main() {
+    for i in 0..5 {
+        print!("{} ", i);
+    }
+    println!();
+    for i in 0..=5 {
+        print!("{} ", i);
+    }
+    println!();
+}
+```
+
+```
+0 1 2 3 4 
+0 1 2 3 4 5 
+```
+
+- `0..5` produces `0, 1, 2, 3, 4` (**5 is excluded**)
+- `0..=5` produces `0, 1, 2, 3, 4, 5` (**5 is included**, notice the `=` after `..`)
+
+Compared to `while`, `for` with a range is much more concise — no `let mut` needed, no manual increment to write, and no way to forget updating the counter (the most common source of infinite loops with `while`).
+
+:::note
+The loop variable (`i` above) is automatically declared by `for`, and its value changes automatically each iteration — you don't need (and shouldn't) write a separate `let` for it.
+:::
+
+## Iterating Over a Collection with `for`
+
+Besides ranges, `for` can also be used to **visit every element** in a data collection, like a `Vec` (vector — a kind of list, covered in more depth in Unit 6):
+
+```rust
+fn main() {
+    let fruits = vec!["apple", "orange", "mango"];
+    for f in &fruits {
+        println!("I like {}", f);
+    }
+}
+```
+
+```
+I like apple
+I like orange
+I like mango
+```
+
+Notice `&fruits` (with the `&`) — this **borrows** the vector to iterate over it, instead of taking ownership of it. You haven't formally learned about this yet (that topic is Unit 5: Ownership & Borrowing), but for now: **if you want to iterate over a collection without "consuming" it, write `&` before the collection's name.**
+
+:::tip
+`for` is the **most idiomatic** way to loop in Rust — used far more often than `while` in real Rust code, because it's more concise and harder to get wrong (like forgetting an increment, or an off-by-one error).
+:::
+
+## Common Mistakes
+
+1. **Mixing up `..` and `..=`:** `0..5` only goes up to 4, not 5. If you want to include the end number, make sure to use `..=`. This is the classic *off-by-one error*.
+
+2. **Trying to change the loop variable from inside the block:** Writing `i = i + 1;` inside `for i in 0..5 { ... }` won't change how the iteration proceeds — the next value of `i` is still determined by the range, not by a manual change inside the block.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u3l3-ex1"
+  title="Sum Numbers 1 to 10"
+  description="Complete the code to sum all numbers from 1 to 10 (inclusive) using for and a range."
+  type="code-output"
+  expectedOutput="Total: 55"
+  starterCode={`fn main() {
+    let mut total = 0;
+    for i in 1..=10 {
+        total += i;
+    }
+    println!("Total: {}", total);
+}`}
+  hints={["This code is actually already correct — try running it first.", "1..=10 includes the number 10, so the total is 1+2+...+10 = 55."]}
+  explanation="The range 1..=10 covers 1 through 10 (inclusive), so total accumulates 1+2+3+...+10 = 55."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u3l3-ex2"
+  title="Exclusive vs Inclusive Range"
+  description="How many numbers does the range 2..7 produce?"
+  type="multiple-choice"
+  options={["5 (namely 2, 3, 4, 5, 6)", "6 (namely 2, 3, 4, 5, 6, 7)", "4 (namely 3, 4, 5, 6)", "Unlimited"]}
+  correctIndex={0}
+  hints={["A range with '..' (no equals sign) doesn't include the end number.", "2..7 means start at 2, stop BEFORE 7."]}
+  explanation="2..7 is an exclusive range, producing 2, 3, 4, 5, 6 — five numbers, not including 7. To include 7, you'd need 2..=7."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u3l3-ex3"
+  title="Complete the Vector Iteration"
+  description="Complete the code so it iterates over every element in the numbers vector without taking ownership of it."
+  type="fill-blank"
+  template={`for n in {{BLANK}}numbers {
+    println!("{}", n);
+}`}
+  blanks={["&"]}
+  hints={["The symbol meaning 'borrow, don't take over' is written before the variable name."]}
+  explanation="Writing &numbers borrows the vector to iterate over without taking ownership of it — the full details are covered in Unit 5."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Exclusive range | `0..5` → 0,1,2,3,4 |
+| Inclusive range | `0..=5` → 0,1,2,3,4,5 |
+| For with a range | `for i in 0..5 { ... }` |
+| For with a collection | `for x in &vector { ... }` |
+
+Now you have three looping tools: `loop`, `while`, and `for`. In the next lesson, we'll learn how to control loops more precisely with `break`, `continue`, and something you haven't seen yet: **loop labels**.

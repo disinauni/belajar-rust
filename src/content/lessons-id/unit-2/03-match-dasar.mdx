@@ -1,0 +1,172 @@
+---
+title: "Match Dasar"
+unit: 2
+lesson: 3
+description: "Pattern matching dengan match — cara Rust menangani banyak kemungkinan dengan rapi dan aman"
+objectives:
+  - "Menulis ekspresi match dengan beberapa pola"
+  - "Memahami exhaustiveness — match wajib menangani semua kemungkinan"
+  - "Menggunakan _ sebagai catch-all dan pola range"
+estimatedTime: 35
+prerequisites: ["unit-2/02-if-else-ekspresi"]
+difficulty: "beginner"
+tags: ["match", "pattern-matching", "exhaustiveness"]
+---
+
+# Match Dasar
+
+Bayangkan kamu harus mencocokkan satu nilai dengan 7 kemungkinan berbeda (misalnya nama hari). Ditulis dengan `if-else if` berantai, kodenya akan panjang dan berulang-ulang. Rust punya cara yang lebih rapi: **`match`**.
+
+## Sintaks Dasar
+
+```rust
+fn main() {
+    let hari = 3;
+    let nama_hari = match hari {
+        1 => "Senin",
+        2 => "Selasa",
+        3 => "Rabu",
+        4 => "Kamis",
+        5 => "Jumat",
+        6 => "Sabtu",
+        7 => "Minggu",
+        _ => "Tidak valid",
+    };
+    println!("Hari ke-{} adalah {}", hari, nama_hari);
+}
+```
+
+```
+Hari ke-3 adalah Rabu
+```
+
+Cara membacanya: "cocokkan `hari` dengan pola-pola berikut, dan jalankan yang cocok." Setiap baris `pola => nilai` disebut **arm** (cabang). `_` adalah pola khusus yang berarti "selain semua yang di atas" — semacam `else` di akhir.
+
+:::note
+Sama seperti `if`, `match` juga bisa dipakai sebagai **ekspresi** — hasilnya langsung diisi ke variabel (`let nama_hari = match ... `), tanpa perlu variabel `mut` terpisah. Ini pola yang sangat umum di kode Rust idiomatik.
+:::
+
+## Exhaustiveness — Wajib Menangani Semua Kemungkinan
+
+Ini yang membuat `match` istimewa dibanding `switch` di banyak bahasa lain: **compiler Rust memaksa kamu menangani SEMUA kemungkinan nilai.** Kalau ada satu kemungkinan yang belum tercover, kode tidak akan compile sama sekali — bukan cuma warning, tapi error.
+
+```rust
+fn main() {
+    let hari: i32 = 3;
+    let nama_hari = match hari {
+        1 => "Senin",
+        2 => "Selasa",
+        3 => "Rabu",
+        // Coba hapus baris `_ => "Tidak valid",` di bawah ini —
+        // kode tidak akan compile!
+        _ => "Tidak valid",
+    };
+    println!("{}", nama_hari);
+}
+```
+
+Karena `i32` punya jutaan kemungkinan nilai (bukan cuma 1-7), pola `_` **wajib** ada di sini untuk menangani semua angka lain yang tidak disebutkan secara eksplisit. Sifat "wajib lengkap" ini disebut **exhaustiveness**, dan ini adalah salah satu cara Rust mencegah bug — kamu tidak bisa "lupa" menangani sebuah kasus tanpa disadari compiler.
+
+## Pola Range
+
+`match` juga bisa mencocokkan **rentang nilai**, bukan cuma nilai tunggal:
+
+```rust
+fn main() {
+    let nilai = 82;
+    let predikat = match nilai {
+        90..=100 => "A",
+        80..=89 => "B",
+        70..=79 => "C",
+        _ => "D",
+    };
+    println!("{}", predikat);
+}
+```
+
+```
+B
+```
+
+`90..=100` berarti "90 sampai 100, termasuk kedua ujungnya" (sama seperti `..=` di `for` yang sudah kamu lihat sekilas). Rust mengecek arm dari atas ke bawah dan berhenti di kecocokan **pertama** — jadi urutan arm penting kalau range-nya bisa tumpang tindih.
+
+:::tip
+**Kapan pakai `match`, kapan pakai `if-else`?** Pakai `match` kalau kamu mencocokkan satu nilai dengan banyak kemungkinan diskrit (seperti hari, kategori, atau nilai enum yang akan kamu pelajari di Unit 7). Pakai `if-else` kalau kondisinya lebih kompleks dan melibatkan beberapa variabel berbeda sekaligus (seperti `suhu > 20 && !hujan`).
+:::
+
+## Kesalahan Umum
+
+1. **Lupa menambahkan `_` untuk tipe dengan banyak kemungkinan:** Untuk tipe seperti `i32`, `String`, atau `char`, kamu hampir selalu butuh `_` di akhir karena mustahil menyebutkan semua kemungkinan nilai satu per satu.
+
+2. **Mengira `match` punya fallthrough seperti `switch` di beberapa bahasa:** Begitu satu arm cocok, Rust langsung menjalankan blok itu dan **berhenti** — tidak ada eksekusi "tembus" ke arm berikutnya seperti `switch` di C tanpa `break`.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u2l3-ex1"
+  title="Lengkapi Match Nama Hari"
+  description="Kode berikut mencocokkan angka bulan dengan jumlah hari (versi sederhana, anggap bukan tahun kabisat). Lengkapi arm yang hilang untuk bulan 4 (April, 30 hari)."
+  type="code-output"
+  expectedOutput="April punya 30 hari"
+  starterCode={`fn main() {
+    let bulan = 4;
+    let jumlah_hari = match bulan {
+        1 => 31,
+        4 => 30,
+        2 => 28,
+        _ => 30,
+    };
+    let nama = match bulan {
+        1 => "Januari",
+        4 => "April",
+        2 => "Februari",
+        _ => "Lainnya",
+    };
+    println!("{} punya {} hari", nama, jumlah_hari);
+}`}
+  hints={["Kode ini sebenarnya sudah lengkap — coba jalankan dulu untuk melihat hasilnya.", "bulan bernilai 4, jadi kedua match akan mencocokkan arm '4 => ...' pada masing-masing."]}
+  explanation="Karena bulan bernilai 4, match pertama mencocokkan arm '4 => 30' sehingga jumlah_hari menjadi 30, dan match kedua mencocokkan arm '4 => April' sehingga nama menjadi April. Hasilnya: April punya 30 hari."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u2l3-ex2"
+  title="Kenapa Match Butuh Exhaustiveness?"
+  description="Kenapa Rust mewajibkan match menangani SEMUA kemungkinan nilai (exhaustiveness)?"
+  type="multiple-choice"
+  options={["Supaya tidak ada kasus yang terlewat tanpa disadari, mencegah bug", "Supaya kode berjalan lebih cepat", "Karena match tidak bisa memakai pola _", "Hanya untuk tipe angka, tidak untuk tipe lain"]}
+  correctIndex={0}
+  hints={["Bandingkan dengan switch di beberapa bahasa lain yang membolehkan kasus tidak lengkap tanpa error.", "Compiler Rust menolak compile kalau ada kemungkinan yang belum ditangani."]}
+  explanation="Exhaustiveness memaksa programmer menangani setiap kemungkinan secara eksplisit, sehingga kasus yang terlupa akan ketahuan saat compile — bukan muncul sebagai bug di runtime yang lebih sulit dilacak."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u2l3-ex3"
+  title="Lengkapi Pola Catch-All"
+  description="Lengkapi match berikut supaya semua nilai selain 1 dan 2 masuk ke kategori 'lainnya'."
+  type="fill-blank"
+  template={`match n {
+    1 => "satu",
+    2 => "dua",
+    {{BLANK}} => "lainnya",
+}`}
+  blanks={["_"]}
+  hints={["Pola khusus yang berarti 'selain semua yang disebutkan di atas' hanya terdiri dari satu karakter."]}
+  explanation="Garis bawah (_) adalah pola catch-all di Rust — ia cocok dengan nilai apa pun yang belum tertangani oleh arm sebelumnya, dan biasanya diletakkan sebagai arm terakhir."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Match dasar | `match x { 1 => "a", _ => "b" }` |
+| Match sebagai ekspresi | `let y = match x { ... };` |
+| Pola range | `90..=100 => "A"` |
+| Catch-all | `_ => "default"` |
+| Exhaustiveness | Semua kemungkinan wajib tertangani, atau error compile |
+
+Sekarang kamu punya tiga alat percabangan: `if`, `if-else`, dan `match`. Saatnya menggabungkan semuanya dalam project pertama Unit 2: **Game Tebak Angka**.

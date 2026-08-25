@@ -1,0 +1,158 @@
+---
+title: "Break, Continue & Labels"
+unit: 3
+lesson: 4
+description: "Controlling loop flow with break, continue, and loop labels for nested loops"
+objectives:
+  - "Use continue to skip one iteration"
+  - "Use break to exit a loop"
+  - "Use loop labels to control nested loops"
+estimatedTime: 30
+prerequisites: ["unit-3/03-for-dan-range"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["break", "continue", "label", "nested-loop"]
+---
+
+# Break, Continue & Labels
+
+You already know `break` stops a loop entirely. Now let's round out our loop control toolkit with `continue`, and a feature rarely found in other languages: **loop labels**.
+
+## `continue` — Skip One Iteration
+
+`continue` stops **only the current** iteration and jumps straight to the next one — unlike `break`, which stops the entire loop.
+
+```rust
+fn main() {
+    for i in 1..=5 {
+        if i == 3 {
+            continue;
+        }
+        println!("{}", i);
+    }
+}
+```
+
+```
+1
+2
+4
+5
+```
+
+Notice the number `3` is never printed — when `i == 3`, `continue` skips the rest of the block (`println!`) for that iteration only, then the loop moves on to `i = 4` as usual.
+
+| | `break` | `continue` |
+|---|---|---|
+| Effect | Exits the loop entirely | Skips the rest of this iteration, moves to the next |
+| Loop keeps going? | No | Yes |
+
+## Loop Labels — Controlling Nested Loops
+
+If you have a loop inside a loop (a *nested loop*) and want `break`/`continue` to act on the **outer** loop instead of the inner one where it's written, you need a **label**. A label is written with a single quote before the name, like `'outer:`.
+
+```rust
+fn main() {
+    'outer: for i in 1..=3 {
+        for j in 1..=3 {
+            if i * j > 4 {
+                println!("Stopping at i={}, j={}", i, j);
+                break 'outer;
+            }
+            println!("{} x {} = {}", i, j, i * j);
+        }
+    }
+}
+```
+
+```
+1 x 1 = 1
+1 x 2 = 2
+1 x 3 = 3
+2 x 1 = 2
+2 x 2 = 4
+Stopping at i=2, j=3
+```
+
+Without the label, `break` inside the `j` loop would only stop the `j` loop, and the `i` loop would keep going to the next iteration. With `break 'outer;`, **both** loops stop at once — because `'outer` marks the outermost loop as the target of `break`.
+
+:::note
+Labels can also be used with `continue`, for example `continue 'outer;` to jump to the next iteration of the outer loop, skipping the rest of the inner loop. The syntax is the same: write the label name after the `break`/`continue` keyword.
+:::
+
+:::tip
+You don't always need labels — most nested loops don't require them. Use a label only when you really need `break`/`continue` to reach through more than one loop level at once, like searching for a pair of numbers in a 2D grid and stopping completely as soon as it's found.
+:::
+
+## Common Mistakes
+
+1. **Forgetting the single quote on a label:** A label must be written `'outer` (with `'` in front), not plain `outer` — this is what distinguishes a label from a regular variable name in Rust.
+
+2. **Assuming `break` in an inner loop automatically stops the outer loop:** Without an explicit label, `break` **only** affects the nearest (innermost) loop where it's written.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u3l4-ex1"
+  title="Sum Except Multiples of 3"
+  description="Complete the code to sum numbers 1 through 10, but skip (don't sum) any number divisible by 3."
+  type="code-output"
+  expectedOutput="Total: 37"
+  starterCode={`fn main() {
+    let mut total = 0;
+    for i in 1..=10 {
+        if i % 3 == 0 {
+            continue;
+        }
+        total += i;
+    }
+    println!("Total: {}", total);
+}`}
+  hints={["This code is actually already correct — try running it first.", "Skipped numbers: 3, 6, 9. The rest (1+2+4+5+7+8+10) sum to 37."]}
+  explanation="continue skips numbers divisible by 3 (3, 6, 9), so only the other numbers get summed: 1+2+4+5+7+8+10 = 37."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u3l4-ex2"
+  title="Difference Between Break and Continue"
+  description="What distinguishes continue from break inside a loop?"
+  type="multiple-choice"
+  options={["continue skips only the rest of this iteration, break stops the entire loop", "continue and break do exactly the same thing", "continue stops the loop, break skips one iteration", "continue only works inside while, break only inside for"]}
+  correctIndex={0}
+  hints={["One keeps the loop running, the other stops it completely.", "Think about the difference between 'skip this part' vs 'exit entirely'."]}
+  explanation="continue jumps to the next iteration (the loop keeps running), while break stops the loop entirely — they're fundamentally different."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u3l4-ex3"
+  title="Complete the Loop Label"
+  description="Complete the code so break stops the outer loop (labeled 'outer), not just the innermost loop."
+  type="fill-blank"
+  template={`'outer: for i in 0..5 {
+    for j in 0..5 {
+        if i == j {
+            break {{BLANK}};
+        }
+    }
+}`}
+  blanks={["'outer"]}
+  hints={["The label name is written in full with its leading single quote, same as when it was declared."]}
+  explanation="break 'outer; explicitly targets the loop labeled 'outer, stopping both loops at once — not just the nearest j loop."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Continue (skip iteration) | `continue;` |
+| Break (stop loop) | `break;` |
+| Label | `'outer: for ... { ... }` |
+| Break with a label | `break 'outer;` |
+| Continue with a label | `continue 'outer;` |
+
+You now have full control over loop flow — including for nested loops. In the next lesson, we'll dive deeper into **nested loops** and common patterns for using them, as preparation for Unit 3's final project.

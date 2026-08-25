@@ -1,0 +1,154 @@
+---
+title: "Project: Pola Bintang"
+unit: 3
+lesson: 6
+description: "Membuat generator pola bintang dengan nested loop, menggabungkan semua konsep perulangan Unit 3"
+objectives:
+  - "Menggabungkan for, range, dan nested loop dalam satu program"
+  - "Membangun beberapa variasi pola dari struktur nested loop yang sama"
+  - "Melatih debugging kesalahan off-by-one pada loop"
+estimatedTime: 60
+prerequisites: ["unit-3/05-nested-loops"]
+difficulty: "beginner"
+tags: ["project", "nested-loop", "for", "pattern", "integration"]
+---
+
+# Project: Pola Bintang
+
+Saatnya menggabungkan semua konsep Unit 3 — `loop`, `while`, `for`, range, dan nested loop — dalam project klasik yang dipakai hampir semua kursus pemrograman untuk melatih logika loop: **generator pola bintang**.
+
+## Spesifikasi Program
+
+Kita akan membuat beberapa variasi pola:
+
+1. **Segitiga siku-siku** — jumlah bintang bertambah tiap baris
+2. **Segitiga terbalik** — jumlah bintang berkurang tiap baris
+3. **Piramida** — segitiga simetris dengan spasi di kiri
+
+## Tahap 1: Segitiga Siku-Siku
+
+Ini variasi paling dasar — mirip dengan contoh yang sudah kamu lihat di lesson-lesson sebelumnya.
+
+```rust
+fn main() {
+    let tinggi = 5;
+    for baris in 1..=tinggi {
+        for _ in 1..=baris {
+            print!("*");
+        }
+        println!();
+    }
+}
+```
+
+```
+*
+**
+***
+****
+*****
+```
+
+Perhatikan `for _ in 1..=baris` — kita pakai `_` (garis bawah) sebagai nama variabel loop karena **nilainya sendiri tidak dipakai**, kita cuma butuh loop dalam berjalan sebanyak `baris` kali untuk mencetak `*` sejumlah itu. Menulis `_` alih-alih nama variabel adalah konvensi Rust untuk bilang "saya tahu ada nilai di sini, tapi saya sengaja tidak memakainya."
+
+## Tahap 2: Segitiga Terbalik
+
+Sekarang balik logikanya — baris pertama paling panjang, baris terakhir paling pendek.
+
+```rust
+fn main() {
+    let tinggi = 5;
+    for baris in 1..=tinggi {
+        let jumlah_bintang = tinggi - baris + 1;
+        for _ in 1..=jumlah_bintang {
+            print!("*");
+        }
+        println!();
+    }
+}
+```
+
+Coba telusuri sendiri: saat `baris = 1`, `jumlah_bintang = 5 - 1 + 1 = 5`. Saat `baris = 5`, `jumlah_bintang = 5 - 5 + 1 = 1`. Jadi jumlah bintang menurun dari 5 ke 1 seiring baris bertambah — kebalikan dari Tahap 1.
+
+## Tahap 3: Piramida (dengan Spasi)
+
+Ini variasi paling menantang — kita butuh **dua** loop dalam per baris: satu untuk spasi (supaya pola terlihat simetris/rata tengah), satu untuk bintang.
+
+```rust
+fn main() {
+    let tinggi = 5;
+    for baris in 1..=tinggi {
+        // Loop dalam 1: cetak spasi
+        for _ in 1..(tinggi - baris + 1) {
+            print!(" ");
+        }
+        // Loop dalam 2: cetak bintang
+        for _ in 1..=(2 * baris - 1) {
+            print!("*");
+        }
+        println!();
+    }
+}
+```
+
+Pola jumlah spasi dan bintang per baris (untuk `tinggi = 5`):
+
+| Baris | Spasi | Bintang |
+|---|---|---|
+| 1 | 4 | 1 |
+| 2 | 3 | 3 |
+| 3 | 2 | 5 |
+| 4 | 1 | 7 |
+| 5 | 0 | 9 |
+
+Rumus `2 * baris - 1` menghasilkan deret ganjil (1, 3, 5, 7, 9) — pola klasik untuk piramida simetris, karena setiap baris butuh satu bintang di tengah ditambah jumlah yang sama di kiri-kanannya.
+
+:::warning
+Perhatikan loop spasi pakai `1..(tinggi - baris + 1)` (eksklusif, tanpa `=`) sementara loop bintang pakai `1..=(2 * baris - 1)` (inklusif, dengan `=`). Ini bukan salah ketik — keduanya memang sengaja berbeda supaya jumlah spasi dan bintang pas. Coba ganti salah satu tanda `..` menjadi `..=` (atau sebaliknya) dan lihat bagaimana polanya jadi berantakan — ini latihan bagus untuk memahami off-by-one error.
+:::
+
+## Tahap 4: Testing
+
+| Variasi | tinggi | Baris Pertama | Baris Terakhir |
+|---|---|---|---|
+| Segitiga siku-siku | 5 | `*` | `*****` |
+| Segitiga terbalik | 5 | `*****` | `*` |
+| Piramida | 5 | `    *` (4 spasi + 1 bintang) | `*********` (0 spasi + 9 bintang) |
+
+Coba jalankan ketiga versi kode di atas satu per satu di halaman **Playground**, ganti nilai `tinggi` (misalnya jadi 3 atau 7), dan amati bagaimana pola berubah mengikuti rumus di masing-masing versi.
+
+:::tip
+Ketiga kode di atas sudah diverifikasi langsung dengan menjalankannya ke compiler Rust sungguhan (untuk `tinggi = 4` dan `tinggi = 5`), memastikan jumlah bintang dan barisnya presisi sesuai rumus.
+:::
+
+## Challenge Bonus
+
+Sudah selesai ketiga variasi? Coba tantangan ini:
+
+**Challenge 1: Segitiga Terbalik dengan Spasi**
+
+Gabungkan Tahap 2 dan Tahap 3 — buat segitiga terbalik yang juga rata tengah (butuh spasi yang jumlahnya berubah arah dibanding piramida).
+
+**Challenge 2: Pola Menggunakan Karakter Lain**
+
+Ganti `*` dengan karakter lain seperti `#` atau `@`, atau buat versi yang menerima karakter sebagai variabel di awal program.
+
+**Challenge 3: Belah Ketupat**
+
+Gabungkan piramida (Tahap 3) dengan versi terbaliknya secara berurutan (piramida tumbuh lalu piramida terbalik menyusut) untuk membentuk pola belah ketupat penuh.
+
+## Refleksi: Apa yang Sudah Dipelajari
+
+| Konsep | Dipakai Untuk |
+|---|---|
+| `for` dengan range (Unit 3.3) | Mengontrol jumlah baris dan kolom |
+| Nested loop (Unit 3.5) | Struktur baris-di-dalam-kolom untuk pola 2D |
+| `_` sebagai placeholder | Loop yang nilainya tidak dipakai, hanya jumlah putarannya |
+| Aritmatika dalam range (`tinggi - baris + 1`, `2 * baris - 1`) | Menghitung jumlah spasi/bintang dinamis per baris |
+| Range eksklusif vs inklusif | Mengontrol presisi jumlah spasi vs bintang |
+
+## Penutup Unit 3
+
+Selamat! Kamu sudah menyelesaikan **Unit 3: Perulangan**. Sekarang kamu punya tiga alat loop (`loop`, `while`, `for`), tahu cara mengontrolnya (`break`, `continue`, label), dan sudah melatih logika nested loop lewat pola bintang.
+
+Ingat kode Tebak Angka di Unit 2 yang terasa berulang (tiga blok `match` yang mirip)? Sayangnya, `for` tidak bisa langsung menyelesaikan masalah itu — variabel tebakan 1, 2, 3 tetap butuh dideklarasikan terpisah. Solusi sesungguhnya untuk merapikan kode yang berulang ada di **Unit 4: Fungsi** — di sana kamu akan belajar membungkus logika yang sama jadi satu blok kode yang bisa dipanggil berkali-kali dengan input berbeda-beda.

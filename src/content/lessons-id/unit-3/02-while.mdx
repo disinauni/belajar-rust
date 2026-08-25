@@ -1,0 +1,138 @@
+---
+title: "while"
+unit: 3
+lesson: 2
+description: "Mengulang selama sebuah kondisi masih benar dengan while"
+objectives:
+  - "Menulis perulangan while dengan kondisi"
+  - "Memahami kapan while lebih cocok dibanding loop"
+  - "Menghindari infinite loop dengan while"
+estimatedTime: 20
+prerequisites: ["unit-3/01-loop"]
+difficulty: "beginner"
+tags: ["while", "iteration", "condition"]
+---
+
+# while
+
+Di lesson sebelumnya, kamu memakai `loop` + `if` + `break` untuk berhenti berdasarkan kondisi. Pola ini sangat umum, sampai-sampai Rust punya konstruk khusus untuknya: `while`.
+
+## Sintaks `while`
+
+```rust
+fn main() {
+    let mut angka = 5;
+    while angka > 0 {
+        println!("{}", angka);
+        angka -= 1;
+    }
+    println!("Meluncur!");
+}
+```
+
+```
+5
+4
+3
+2
+1
+Meluncur!
+```
+
+`while kondisi { ... }` berarti: "selama `kondisi` bernilai `true`, jalankan blok ini." Kondisi dicek **sebelum** setiap putaran — begitu `angka > 0` menjadi `false` (yaitu saat `angka` mencapai 0), loop berhenti tanpa perlu `break` eksplisit.
+
+Bandingkan dengan cara menulis hal yang sama pakai `loop`:
+
+```rust
+// Versi loop (lebih verbose)
+let mut angka = 5;
+loop {
+    if angka <= 0 {
+        break;
+    }
+    println!("{}", angka);
+    angka -= 1;
+}
+
+// Versi while (lebih ringkas dan jelas maksudnya)
+let mut angka = 5;
+while angka > 0 {
+    println!("{}", angka);
+    angka -= 1;
+}
+```
+
+Kedua versi menghasilkan output yang sama, tapi `while` jauh lebih jelas menyampaikan maksud: "ulangi **selama** kondisi ini benar" — dibanding `loop` yang menyiratkan "ulangi selamanya, kecuali...".
+
+:::tip
+**Kapan pakai `while`, kapan pakai `loop`?** Pakai `while` kalau kamu tahu sejak awal kondisi apa yang menentukan kapan harus berhenti (misalnya "selama angka > 0"). Pakai `loop` kalau logika berhentinya lebih rumit atau baru diketahui di tengah proses (misalnya "sampai menemukan data tertentu", di mana `break` bisa dipanggil dari beberapa tempat berbeda di dalam loop).
+:::
+
+## Kesalahan Umum
+
+1. **Lupa mengubah variabel yang dicek di kondisi:** Kalau `angka -= 1;` terlupa ditulis, `angka` tidak akan pernah mencapai 0, dan loop berjalan selamanya (infinite loop). Selalu pastikan ada sesuatu di dalam loop yang **bergerak menuju** kondisi berhenti.
+
+2. **Kondisi yang salah arah:** Menulis `while angka < 0` padahal `angka` mulai dari angka positif berarti loop tidak akan pernah berjalan sama sekali (kondisi langsung `false` di percobaan pertama). Selalu cek: apakah kondisi ini benar di awal, dan apakah ia akan menjadi salah pada akhirnya?
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u3l2-ex1"
+  title="Hitung Mundur Peluncuran"
+  description="Lengkapi kode hitung mundur ini supaya mencetak angka dari 3 sampai 1, lalu 'Lepas landas!'."
+  type="code-output"
+  expectedOutput={`3...
+2...
+1...
+Lepas landas!`}
+  starterCode={`fn main() {
+    let mut n = 3;
+    while n > 0 {
+        println!("{}...", n);
+        n -= 1;
+    }
+    println!("Lepas landas!");
+}`}
+  hints={["Kode ini sebenarnya sudah lengkap dan benar — coba jalankan dulu.", "n berkurang 1 setiap putaran sampai kondisi n > 0 menjadi false."]}
+  explanation="Loop while mencetak n selama masih lebih besar dari 0 (3, 2, 1), lalu setelah n menjadi 0 loop berhenti dan 'Lepas landas!' tercetak."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u3l2-ex2"
+  title="Kapan While Berhenti?"
+  description="Sebuah while loop berhenti ketika apa?"
+  type="multiple-choice"
+  options={["Ketika kondisinya bernilai false", "Setelah tepat 10 putaran", "Ketika ada perintah print di dalamnya", "While tidak pernah berhenti sendiri, harus pakai break"]}
+  correctIndex={0}
+  hints={["Kondisi while dicek ulang di awal setiap putaran.", "Begitu kondisi tidak lagi benar, loop otomatis berhenti tanpa perlu break."]}
+  explanation="While loop mengecek kondisinya sebelum setiap putaran; begitu kondisi bernilai false, loop berhenti secara otomatis tanpa memerlukan break eksplisit."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u3l2-ex3"
+  title="Lengkapi Kondisi While"
+  description="Lengkapi while loop supaya mengulang selama sisa bahan bakar (bahan_bakar) masih lebih dari 0."
+  type="fill-blank"
+  template={`while bahan_bakar {{BLANK}} 0 {
+    bahan_bakar -= 1;
+}`}
+  blanks={[">"]}
+  hints={["Kamu butuh operator yang berarti 'lebih besar dari'."]}
+  explanation="while bahan_bakar > 0 membuat loop berjalan selama bahan_bakar masih positif, dan berhenti otomatis begitu mencapai 0."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| While dasar | `while kondisi { ... }` |
+| Kondisi dicek | Sebelum setiap putaran |
+| Berhenti otomatis | Saat kondisi menjadi false |
+| Risiko | Infinite loop kalau kondisi tidak pernah jadi false |
+
+Sekarang kamu punya dua alat perulangan: `loop` (tanpa henti, berhenti manual) dan `while` (berdasarkan kondisi). Tapi keduanya masih butuh kamu menulis logika "naik/turun secara manual". Di lesson berikutnya, kita akan pelajari `for` — cara paling umum dipakai untuk mengulang sejumlah kali yang **sudah diketahui** atau mengiterasi kumpulan data.

@@ -1,0 +1,139 @@
+---
+title: "while"
+unit: 3
+lesson: 2
+description: "Repeating for as long as a condition holds, with while"
+objectives:
+  - "Write a while loop with a condition"
+  - "Understand when while is a better fit than loop"
+  - "Avoid infinite loops with while"
+estimatedTime: 20
+prerequisites: ["unit-3/01-loop"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["while", "iteration", "condition"]
+---
+
+# while
+
+In the previous lesson, you used `loop` + `if` + `break` to stop based on a condition. This pattern is so common that Rust has a dedicated construct for it: `while`.
+
+## `while` Syntax
+
+```rust
+fn main() {
+    let mut number = 5;
+    while number > 0 {
+        println!("{}", number);
+        number -= 1;
+    }
+    println!("Liftoff!");
+}
+```
+
+```
+5
+4
+3
+2
+1
+Liftoff!
+```
+
+`while condition { ... }` means: "as long as `condition` is `true`, run this block." The condition is checked **before** every iteration — once `number > 0` becomes `false` (that is, once `number` reaches 0), the loop stops without needing an explicit `break`.
+
+Compare this to writing the same thing with `loop`:
+
+```rust
+// loop version (more verbose)
+let mut number = 5;
+loop {
+    if number <= 0 {
+        break;
+    }
+    println!("{}", number);
+    number -= 1;
+}
+
+// while version (more concise and clearer intent)
+let mut number = 5;
+while number > 0 {
+    println!("{}", number);
+    number -= 1;
+}
+```
+
+Both versions produce the same output, but `while` communicates the intent much more clearly: "repeat **while** this condition is true" — compared to `loop`, which implies "repeat forever, unless...".
+
+:::tip
+**When to use `while` vs `loop`?** Use `while` when you know from the start what condition determines when to stop (like "while number > 0"). Use `loop` when the stopping logic is more complex or only becomes known partway through (like "until a certain piece of data is found", where `break` might be called from several different places inside the loop).
+:::
+
+## Common Mistakes
+
+1. **Forgetting to update the variable checked in the condition:** If `number -= 1;` is missing, `number` will never reach 0, and the loop runs forever (an infinite loop). Always make sure something inside the loop **moves toward** the stopping condition.
+
+2. **A condition pointed the wrong way:** Writing `while number < 0` when `number` starts as a positive number means the loop never runs at all (the condition is already `false` on the first check). Always ask: is this condition true at the start, and will it eventually become false?
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u3l2-ex1"
+  title="Launch Countdown"
+  description="Complete this countdown so it prints numbers from 3 down to 1, then 'Liftoff!'."
+  type="code-output"
+  expectedOutput={`3...
+2...
+1...
+Liftoff!`}
+  starterCode={`fn main() {
+    let mut n = 3;
+    while n > 0 {
+        println!("{}...", n);
+        n -= 1;
+    }
+    println!("Liftoff!");
+}`}
+  hints={["This code is actually already complete and correct — try running it first.", "n decreases by 1 each iteration until the condition n > 0 becomes false."]}
+  explanation="The while loop prints n as long as it's still greater than 0 (3, 2, 1), and once n becomes 0 the loop stops and 'Liftoff!' is printed."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u3l2-ex2"
+  title="When Does While Stop?"
+  description="A while loop stops when what happens?"
+  type="multiple-choice"
+  options={["When its condition becomes false", "After exactly 10 iterations", "When there's a print statement inside it", "While never stops on its own, it must use break"]}
+  correctIndex={0}
+  hints={["The while condition is re-checked at the start of every iteration.", "Once the condition is no longer true, the loop stops automatically without needing break."]}
+  explanation="A while loop checks its condition before every iteration; once the condition is false, the loop stops automatically without requiring an explicit break."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u3l2-ex3"
+  title="Complete the While Condition"
+  description="Complete the while loop so it repeats as long as remaining fuel (fuel) is still greater than 0."
+  type="fill-blank"
+  template={`while fuel {{BLANK}} 0 {
+    fuel -= 1;
+}`}
+  blanks={[">"]}
+  hints={["You need the operator that means 'greater than'."]}
+  explanation="while fuel > 0 makes the loop run as long as fuel is still positive, and stops automatically once it reaches 0."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Basic while | `while condition { ... }` |
+| Condition checked | Before every iteration |
+| Automatic stop | When the condition becomes false |
+| Risk | Infinite loop if the condition never becomes false |
+
+Now you have two looping tools: `loop` (endless, stopped manually) and `while` (condition-based). But both still require you to write the "increment/decrement manually" logic yourself. In the next lesson, we'll learn `for` — the most common way to repeat a **known** number of times or to iterate over a collection of data.

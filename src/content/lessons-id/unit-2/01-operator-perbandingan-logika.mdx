@@ -1,0 +1,143 @@
+---
+title: "Operator Perbandingan & Logika"
+unit: 2
+lesson: 1
+description: "Membandingkan nilai dan menggabungkan beberapa kondisi sekaligus"
+objectives:
+  - "Menggunakan operator perbandingan (==, !=, <, >, <=, >=)"
+  - "Menggabungkan kondisi dengan && (AND), || (OR), dan ! (NOT)"
+  - "Memahami short-circuit evaluation"
+estimatedTime: 25
+prerequisites: ["unit-1/09-project-kalkulator"]
+difficulty: "beginner"
+tags: ["comparison", "logical-operators", "boolean"]
+---
+
+# Operator Perbandingan & Logika
+
+Sampai sekarang kamu sudah bisa menyimpan data dan menghitung. Tapi program yang benar-benar berguna butuh kemampuan **mengambil keputusan** — dan keputusan selalu dimulai dari sebuah pertanyaan ya/tidak. Operator perbandingan dan logika adalah cara kita menulis pertanyaan itu di dalam kode.
+
+## Operator Perbandingan
+
+Operator perbandingan membandingkan dua nilai dan menghasilkan `bool` — `true` atau `false`.
+
+```rust
+fn main() {
+    let a = 10;
+    let b = 20;
+    println!("{}", a < b);
+    println!("{}", a == b);
+    println!("{}", a != b);
+}
+```
+
+```
+true
+false
+true
+```
+
+| Operator | Arti | Contoh |
+|---|---|---|
+| `==` | Sama dengan | `5 == 5` → `true` |
+| `!=` | Tidak sama dengan | `5 != 3` → `true` |
+| `<` | Kurang dari | `3 < 5` → `true` |
+| `>` | Lebih dari | `3 > 5` → `false` |
+| `<=` | Kurang dari atau sama dengan | `5 <= 5` → `true` |
+| `>=` | Lebih dari atau sama dengan | `4 >= 5` → `false` |
+
+:::warning
+Jangan tertukar `==` (perbandingan) dengan `=` (penugasan/assignment)! `x = 5` **mengisi** `x` dengan 5, sedangkan `x == 5` **bertanya** apakah `x` bernilai 5. Untungnya, compiler Rust cukup ketat soal tipe — kalau kamu salah pakai `=` di tempat yang butuh `bool`, biasanya kamu akan dapat error compile, bukan bug diam-diam seperti di beberapa bahasa lain.
+:::
+
+## Operator Logika
+
+Kadang satu perbandingan saja tidak cukup — kamu perlu menggabungkan beberapa kondisi. Di sinilah operator logika berperan:
+
+- `&&` (AND) — `true` hanya jika **kedua** sisi `true`
+- `||` (OR) — `true` jika **salah satu** sisi `true`
+- `!` (NOT) — membalik nilai `bool`
+
+```rust
+fn main() {
+    let suhu = 28;
+    let hujan = false;
+    let nyaman = suhu > 20 && suhu < 30 && !hujan;
+    println!("Nyaman untuk piknik: {}", nyaman);
+}
+```
+
+```
+Nyaman untuk piknik: true
+```
+
+Kode di atas berarti: "cuaca nyaman untuk piknik kalau suhu di atas 20, DAN suhu di bawah 30, DAN tidak sedang hujan."
+
+:::tip
+**Short-circuit evaluation**: pada `a && b`, kalau `a` sudah `false`, Rust **tidak perlu lagi mengecek `b`** — hasilnya pasti `false`. Begitu juga `a || b`: kalau `a` sudah `true`, `b` tidak dicek lagi. Ini bukan cuma soal kecepatan — kamu bisa memanfaatkannya untuk menghindari error, misalnya `angka != 0 && total / angka > 1` aman dari pembagian oleh nol, karena begitu `angka != 0` bernilai `false`, bagian pembagian tidak pernah dieksekusi.
+:::
+
+## Kesalahan Umum
+
+1. **Memakai `=` padahal maksudnya `==`:** Ini kesalahan ketik yang sangat umum di banyak bahasa. Untungnya di Rust, `if x = 5 { ... }` akan gagal compile (karena `=` mengembalikan `()`, bukan `bool`), jadi kamu akan langsung diberitahu sebelum program sempat jalan.
+
+2. **Lupa bahwa `&&`/`||` butuh dua sisi bertipe `bool`:** `suhu > 20 && suhu < 30` valid karena kedua sisi `bool`. Tapi `suhu > 20 && suhu` (tanpa perbandingan kedua) akan gagal compile karena `suhu` sendiri bertipe `i32`, bukan `bool`.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u2l1-ex1"
+  title="Cek Angka Genap dan Positif"
+  description="Perbaiki kode berikut supaya mencetak `true` saat `angka` genap DAN positif. Kodenya sudah hampir benar — cek lagi kondisi &amp;&amp; nya."
+  type="code-output"
+  expectedOutput="true"
+  starterCode={`fn main() {
+    let angka = 8;
+    let genap = angka % 2 == 0;
+    let positif = angka > 0;
+    println!("{}", genap && positif);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu dan lihat hasilnya.", "8 habis dibagi 2 (genap) dan lebih besar dari 0 (positif), jadi kedua kondisi true."]}
+  explanation="angka % 2 == 0 mengecek apakah sisa bagi angka dengan 2 adalah nol (genap), dan angka > 0 mengecek positif. Karena keduanya true, genap && positif juga true."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u2l1-ex2"
+  title="Kapan Short-Circuit Terjadi?"
+  description="Pada ekspresi `a || b`, kapan Rust TIDAK perlu mengevaluasi `b` sama sekali?"
+  type="multiple-choice"
+  options={["Ketika a bernilai true", "Ketika a bernilai false", "Selalu dievaluasi keduanya", "Ketika b bernilai true"]}
+  correctIndex={0}
+  hints={["OR (||) hanya butuh satu sisi true untuk hasil keseluruhan true.", "Kalau sisi kiri sudah cukup untuk menentukan hasil, sisi kanan tidak perlu dicek."]}
+  explanation="Pada a || b, begitu a bernilai true, hasil keseluruhan pasti true tanpa perlu tahu nilai b — ini yang disebut short-circuit evaluation."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u2l1-ex3"
+  title="Lengkapi Operator Perbandingan"
+  description="Lengkapi kode agar mengecek apakah nilai `skor` lebih besar atau sama dengan 60 (nilai lulus minimum)."
+  type="fill-blank"
+  template="let lulus = skor {{BLANK}} 60;"
+  blanks={[">="]}
+  hints={["Kamu butuh operator yang berarti 'lebih besar ATAU sama dengan'."]}
+  explanation="skor >= 60 bernilai true kalau skor lebih besar dari 60 atau tepat 60 — cocok untuk kondisi kelulusan minimum."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Sama dengan | `a == b` |
+| Tidak sama dengan | `a != b` |
+| Lebih kecil/besar | `a < b`, `a > b` |
+| Lebih kecil/besar atau sama | `a <= b`, `a >= b` |
+| AND (kedua harus true) | `a && b` |
+| OR (salah satu true) | `a \|\| b` |
+| NOT (membalik) | `!a` |
+
+Sekarang kamu bisa menulis kondisi. Di pelajaran berikutnya, kita pakai kondisi ini untuk benar-benar **mengambil keputusan** di program dengan `if`/`else` — dan kamu akan lihat kalau `if` di Rust punya satu trik yang tidak dimiliki banyak bahasa lain.

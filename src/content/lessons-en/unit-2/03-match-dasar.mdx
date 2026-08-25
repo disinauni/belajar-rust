@@ -1,0 +1,173 @@
+---
+title: "Basic Match"
+unit: 2
+lesson: 3
+description: "Pattern matching with match — Rust's clean, safe way to handle many possibilities"
+objectives:
+  - "Write a match expression with multiple patterns"
+  - "Understand exhaustiveness — match must handle every possibility"
+  - "Use _ as a catch-all and range patterns"
+estimatedTime: 35
+prerequisites: ["unit-2/02-if-else-ekspresi"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["match", "pattern-matching", "exhaustiveness"]
+---
+
+# Basic Match
+
+Imagine you need to match one value against 7 different possibilities (like the name of a weekday). Written as a chain of `if-else if`, the code gets long and repetitive. Rust has a cleaner way: **`match`**.
+
+## Basic Syntax
+
+```rust
+fn main() {
+    let day = 3;
+    let day_name = match day {
+        1 => "Monday",
+        2 => "Tuesday",
+        3 => "Wednesday",
+        4 => "Thursday",
+        5 => "Friday",
+        6 => "Saturday",
+        7 => "Sunday",
+        _ => "Invalid",
+    };
+    println!("Day {} is {}", day, day_name);
+}
+```
+
+```
+Day 3 is Wednesday
+```
+
+Here's how to read it: "match `day` against the following patterns, and run whichever one matches." Each `pattern => value` line is called an **arm**. `_` is a special pattern meaning "anything not covered above" — like an `else` at the end.
+
+:::note
+Just like `if`, `match` can also be used as an **expression** — its result is directly assigned to a variable (`let day_name = match ...`), without needing a separate `mut` variable. This is a very common pattern in idiomatic Rust code.
+:::
+
+## Exhaustiveness — Every Possibility Must Be Handled
+
+This is what makes `match` special compared to `switch` in many other languages: **the Rust compiler forces you to handle EVERY possible value.** If there's a possibility you haven't covered, the code simply won't compile — not just a warning, an actual error.
+
+```rust
+fn main() {
+    let day: i32 = 3;
+    let day_name = match day {
+        1 => "Monday",
+        2 => "Tuesday",
+        3 => "Wednesday",
+        // Try removing the `_ => "Invalid",` line below —
+        // the code won't compile!
+        _ => "Invalid",
+    };
+    println!("{}", day_name);
+}
+```
+
+Since `i32` has millions of possible values (not just 1-7), the `_` pattern is **required** here to handle every other number not explicitly listed. This "must be complete" property is called **exhaustiveness**, and it's one of the ways Rust prevents bugs — you can't accidentally "forget" to handle a case without the compiler catching it.
+
+## Range Patterns
+
+`match` can also match **ranges of values**, not just single values:
+
+```rust
+fn main() {
+    let score = 82;
+    let grade = match score {
+        90..=100 => "A",
+        80..=89 => "B",
+        70..=79 => "C",
+        _ => "D",
+    };
+    println!("{}", grade);
+}
+```
+
+```
+B
+```
+
+`90..=100` means "90 through 100, inclusive on both ends" (same `..=` you briefly saw in `for`). Rust checks arms from top to bottom and stops at the **first** match — so arm order matters when ranges could overlap.
+
+:::tip
+**When to use `match` vs `if-else`?** Use `match` when you're comparing one value against many discrete possibilities (like days, categories, or enum values you'll learn in Unit 7). Use `if-else` when the condition is more complex and involves several different variables at once (like `temperature > 20 && !raining`).
+:::
+
+## Common Mistakes
+
+1. **Forgetting to add `_` for types with many possibilities:** For types like `i32`, `String`, or `char`, you'll almost always need `_` at the end because it's impossible to list every possible value one by one.
+
+2. **Assuming `match` has fallthrough like `switch` in some languages:** Once one arm matches, Rust runs that block and **stops** — there's no "falling through" to the next arm like C's `switch` without `break`.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u2l3-ex1"
+  title="Complete the Month-Name Match"
+  description="The code below matches a month number to a day count (simplified, assume no leap year). Complete the missing arm for month 4 (April, 30 days)."
+  type="code-output"
+  expectedOutput="April has 30 days"
+  starterCode={`fn main() {
+    let month = 4;
+    let day_count = match month {
+        1 => 31,
+        4 => 30,
+        2 => 28,
+        _ => 30,
+    };
+    let name = match month {
+        1 => "January",
+        4 => "April",
+        2 => "February",
+        _ => "Other",
+    };
+    println!("{} has {} days", name, day_count);
+}`}
+  hints={["This code is actually already complete — try running it first to see the result.", "month is 4, so both match expressions hit the '4 => ...' arm."]}
+  explanation="Since month equals 4, the first match hits arm '4 => 30' giving day_count 30, and the second match hits arm '4 => April' giving name April, so it prints April has 30 days."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u2l3-ex2"
+  title="Why Does Match Need Exhaustiveness?"
+  description="Why does Rust require match to handle EVERY possible value (exhaustiveness)?"
+  type="multiple-choice"
+  options={["So no case is accidentally missed, preventing bugs", "So the code runs faster", "Because match can't use the _ pattern", "Only for number types, not other types"]}
+  correctIndex={0}
+  hints={["Compare this with switch in some other languages, which allows incomplete cases without an error.", "The Rust compiler refuses to compile if there's an unhandled possibility."]}
+  explanation="Exhaustiveness forces the programmer to explicitly handle every possibility, so a forgotten case is caught at compile time — instead of surfacing as a runtime bug that's much harder to track down."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u2l3-ex3"
+  title="Complete the Catch-All Pattern"
+  description="Complete the match below so every value other than 1 and 2 falls into the 'other' category."
+  type="fill-blank"
+  template={`match n {
+    1 => "one",
+    2 => "two",
+    {{BLANK}} => "other",
+}`}
+  blanks={["_"]}
+  hints={["The special pattern meaning 'anything not listed above' is just one character."]}
+  explanation="The underscore (_) is Rust's catch-all pattern — it matches any value not already handled by an earlier arm, and is usually placed as the last arm."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Basic match | `match x { 1 => "a", _ => "b" }` |
+| Match as expression | `let y = match x { ... };` |
+| Range pattern | `90..=100 => "A"` |
+| Catch-all | `_ => "default"` |
+| Exhaustiveness | Every possibility must be handled, or a compile error |
+
+Now you have three branching tools: `if`, `if-else`, and `match`. Time to combine them all in Unit 2's first project: the **Number Guessing Game**.

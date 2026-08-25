@@ -1,0 +1,139 @@
+---
+title: "for & Range"
+unit: 3
+lesson: 3
+description: "Mengulang sejumlah kali yang pasti dengan for dan range — cara paling idiomatik di Rust"
+objectives:
+  - "Menulis perulangan for dengan range (0..5 dan 0..=5)"
+  - "Memahami perbedaan range eksklusif dan inklusif"
+  - "Mengiterasi koleksi data (Vec) dengan for"
+estimatedTime: 30
+prerequisites: ["unit-3/02-while"]
+difficulty: "beginner"
+tags: ["for", "range", "iteration", "vec"]
+---
+
+# for & Range
+
+`while` mengharuskan kamu mengurus sendiri variabel penghitung (`let mut i = 0`, `i += 1`, dan kondisi berhenti). Kalau kamu tahu persis berapa kali harus mengulang, ada cara yang lebih ringkas dan lebih aman dari kesalahan: `for`.
+
+## `for` dengan Range
+
+**Range** adalah rentang angka, ditulis dengan `..` (eksklusif, tidak termasuk angka akhir) atau `..=` (inklusif, termasuk angka akhir).
+
+```rust
+fn main() {
+    for i in 0..5 {
+        print!("{} ", i);
+    }
+    println!();
+    for i in 0..=5 {
+        print!("{} ", i);
+    }
+    println!();
+}
+```
+
+```
+0 1 2 3 4 
+0 1 2 3 4 5 
+```
+
+- `0..5` menghasilkan `0, 1, 2, 3, 4` (**5 tidak termasuk**)
+- `0..=5` menghasilkan `0, 1, 2, 3, 4, 5` (**5 termasuk**, perhatikan tanda `=` setelah `..`)
+
+Dibanding `while`, `for` dengan range jauh lebih ringkas — tidak perlu `let mut`, tidak perlu menulis increment manual, dan tidak mungkin lupa mengubah variabel penghitung (sumber infinite loop paling umum di `while`).
+
+:::note
+Variabel loop (`i` di atas) otomatis dideklarasikan oleh `for`, dan nilainya berubah otomatis setiap putaran — kamu tidak perlu (dan tidak boleh) menulis `let` untuknya secara terpisah.
+:::
+
+## Mengiterasi Koleksi dengan `for`
+
+Selain range, `for` juga bisa dipakai untuk **mengunjungi setiap elemen** dalam sebuah koleksi data, seperti `Vec` (vector — semacam daftar/list, akan dibahas lebih dalam di Unit 6):
+
+```rust
+fn main() {
+    let buah = vec!["apel", "jeruk", "mangga"];
+    for b in &buah {
+        println!("Saya suka {}", b);
+    }
+}
+```
+
+```
+Saya suka apel
+Saya suka jeruk
+Saya suka mangga
+```
+
+Perhatikan `&buah` (dengan tanda `&`) — ini **meminjam** vector-nya untuk diiterasi, bukan mengambil kepemilikannya. Kamu belum belajar detail soal ini secara formal (topiknya ada di Unit 5: Ownership & Borrowing), tapi untuk sekarang: **kalau ingin mengiterasi koleksi tanpa "menghabiskannya", tulis `&` sebelum nama koleksinya.**
+
+:::tip
+`for` adalah cara **paling idiomatik** untuk mengulang di Rust — jauh lebih sering dipakai daripada `while` di kode Rust sungguhan, karena lebih ringkas dan lebih sulit membuat kesalahan (misalnya lupa increment, atau off-by-one error).
+:::
+
+## Kesalahan Umum
+
+1. **Tertukar `..` dan `..=`:** `0..5` cuma sampai 4, bukan 5. Kalau kamu ingin memasukkan angka akhir, pastikan pakai `..=`. Ini kesalahan klasik yang disebut *off-by-one error*.
+
+2. **Mencoba mengubah variabel loop dari dalam blok:** Menulis `i = i + 1;` di dalam `for i in 0..5 { ... }` tidak akan mengubah jalannya iterasi — nilai `i` berikutnya tetap ditentukan oleh range, bukan oleh perubahan manual di dalam blok.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u3l3-ex1"
+  title="Jumlahkan Angka 1 sampai 10"
+  description="Lengkapi kode untuk menjumlahkan semua angka dari 1 sampai 10 (termasuk 10) menggunakan for dan range."
+  type="code-output"
+  expectedOutput="Total: 55"
+  starterCode={`fn main() {
+    let mut total = 0;
+    for i in 1..=10 {
+        total += i;
+    }
+    println!("Total: {}", total);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "1..=10 mencakup angka 10, sehingga totalnya 1+2+...+10 = 55."]}
+  explanation="Range 1..=10 mencakup angka 1 sampai 10 (inklusif), sehingga total mengakumulasi 1+2+3+...+10 = 55."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u3l3-ex2"
+  title="Range Eksklusif vs Inklusif"
+  description="Berapa banyak angka yang dihasilkan oleh range 2..7?"
+  type="multiple-choice"
+  options={["5 (yaitu 2, 3, 4, 5, 6)", "6 (yaitu 2, 3, 4, 5, 6, 7)", "4 (yaitu 3, 4, 5, 6)", "Tidak terbatas"]}
+  correctIndex={0}
+  hints={["Range dengan '..' (tanpa tanda sama dengan) tidak menyertakan angka akhir.", "2..7 berarti mulai dari 2, berhenti SEBELUM 7."]}
+  explanation="2..7 adalah range eksklusif, menghasilkan 2, 3, 4, 5, 6 — lima angka, tidak termasuk 7. Untuk menyertakan 7, kamu perlu 2..=7."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u3l3-ex3"
+  title="Lengkapi Iterasi Vector"
+  description="Lengkapi kode agar mengiterasi setiap elemen dalam vector angka tanpa mengambil kepemilikannya."
+  type="fill-blank"
+  template={`for n in {{BLANK}}angka {
+    println!("{}", n);
+}`}
+  blanks={["&"]}
+  hints={["Simbol yang berarti 'pinjam, jangan ambil alih' ditulis sebelum nama variabel."]}
+  explanation="Menulis &angka meminjam vector untuk diiterasi tanpa mengambil kepemilikannya — detail lengkapnya dibahas di Unit 5."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Range eksklusif | `0..5` → 0,1,2,3,4 |
+| Range inklusif | `0..=5` → 0,1,2,3,4,5 |
+| For dengan range | `for i in 0..5 { ... }` |
+| For dengan koleksi | `for x in &vektor { ... }` |
+
+Sekarang kamu punya tiga alat perulangan: `loop`, `while`, dan `for`. Di lesson berikutnya, kita akan pelajari cara mengendalikan loop lebih presisi dengan `break`, `continue`, dan sesuatu yang belum pernah kamu lihat: **loop label**.

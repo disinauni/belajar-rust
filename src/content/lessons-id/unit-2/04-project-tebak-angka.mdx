@@ -1,0 +1,163 @@
+---
+title: "Project: Game Tebak Angka"
+unit: 2
+lesson: 4
+description: "Menggabungkan if, match, dan operator perbandingan dalam game tebak angka sederhana"
+objectives:
+  - "Menggabungkan if/else, match, dan operator perbandingan dalam satu program"
+  - "Menggunakan Ordering dari std::cmp untuk membandingkan angka"
+  - "Memahami keterbatasan playground (tanpa angka acak sungguhan) dan cara menyiasatinya"
+estimatedTime: 60
+prerequisites: ["unit-2/03-match-dasar"]
+difficulty: "beginner"
+tags: ["project", "match", "if-else", "cmp", "integration"]
+---
+
+# Project: Game Tebak Angka
+
+Saatnya menggabungkan semua yang kamu pelajari di Unit 2 — operator perbandingan, `if`/`else`, dan `match` — dalam satu game sederhana: **Tebak Angka**.
+
+## Spesifikasi Program
+
+Game kita akan:
+
+1. Menyimpan sebuah **angka rahasia** (1-100)
+2. Meminta pemain menebak **3 kali**
+3. Untuk setiap tebakan, memberi tahu apakah tebakan **terlalu kecil**, **terlalu besar**, atau **tepat**
+4. Di akhir, menampilkan berapa kali pemain menebak dengan benar
+
+:::note
+**Kenapa angka rahasianya tetap/hardcoded?** Program Rust yang dijalankan Judge0 di playground ini dikompilasi sebagai satu file (`rustc`), tanpa dukungan *crate* eksternal seperti `rand` — jadi tidak ada cara menghasilkan angka acak sungguhan di sini. Kita hardcode angka rahasianya (`42`) supaya hasilnya tetap bisa diverifikasi. Kalau kamu memasang Rust di komputer sendiri dengan `cargo`, kamu bisa menambahkan crate [`rand`](https://crates.io/crates/rand) ke `Cargo.toml` untuk betulan menghasilkan angka acak setiap kali program dijalankan.
+:::
+
+## Tahap 1: Planning
+
+**Data yang perlu disimpan:**
+- Angka rahasia (`i32`, tetap/tidak berubah)
+- Tiga tebakan pemain (`i32`, dibaca dari input)
+- Penghitung jawaban benar (`i32`, mulai dari 0, bertambah tiap kali tebakan tepat)
+
+**Alur program:**
+1. Tampilkan judul dan aturan main
+2. Untuk masing-masing dari 3 tebakan: baca input, bandingkan dengan angka rahasia, tampilkan hasil
+3. Tampilkan ringkasan di akhir
+
+## Tahap 2: Membandingkan Angka dengan `cmp`
+
+Selain `if`/`else` dan operator perbandingan biasa, ada cara lain yang lebih ringkas untuk membandingkan dua angka di Rust: method `.cmp()`, yang mengembalikan nilai enum `std::cmp::Ordering` — salah satu dari `Less`, `Greater`, atau `Equal`.
+
+```rust
+fn main() {
+    let tebakan = 30;
+    let rahasia = 42;
+
+    match tebakan.cmp(&rahasia) {
+        std::cmp::Ordering::Less => println!("Terlalu kecil!"),
+        std::cmp::Ordering::Greater => println!("Terlalu besar!"),
+        std::cmp::Ordering::Equal => println!("Tepat!"),
+    }
+}
+```
+
+```
+Terlalu kecil!
+```
+
+Perhatikan `tebakan.cmp(&rahasia)` — argumennya adalah `&rahasia` (referensi), bukan `rahasia` langsung. Kamu belum belajar detail referensi (`&`) secara formal — itu topik besar di Unit 5 — untuk sekarang cukup ingat: `.cmp()` butuh **referensi** ke nilai yang dibandingkan, ditulis dengan `&` di depannya.
+
+`match` di sini terasa pas sekali: `Ordering` punya **tepat tiga** kemungkinan (`Less`, `Greater`, `Equal`), dan `match` memaksa kita menangani ketiganya — cocok dengan sifat *exhaustiveness* yang kamu pelajari di lesson sebelumnya.
+
+## Tahap 3: Implementasi Lengkap
+
+Karena pola "baca input, `.trim().parse()`" berulang tiga kali, kita bungkus jadi fungsi `baca_angka()` — sama seperti trik `baca_baris()` di project Kalkulator dulu, tapi kali ini fungsinya juga menerima **parameter** (`label: &str`) untuk pesan yang ditampilkan.
+
+```rust
+use std::io;
+
+fn baca_angka(label: &str) -> i32 {
+    println!("{}", label);
+    let mut input = String::new();
+    io::stdin().read_line(&mut input).expect("Gagal membaca input");
+    input.trim().parse().expect("Masukkan angka yang valid")
+}
+
+fn main() {
+    let rahasia = 42;
+
+    println!("=== TEBAK ANGKA (1-100) ===");
+    println!("Kamu punya 3 kesempatan menebak!");
+    println!();
+
+    let mut jumlah_benar = 0;
+
+    let tebakan1 = baca_angka("Tebakan ke-1:");
+    match tebakan1.cmp(&rahasia) {
+        std::cmp::Ordering::Less => println!("Terlalu kecil!"),
+        std::cmp::Ordering::Greater => println!("Terlalu besar!"),
+        std::cmp::Ordering::Equal => {
+            println!("Tepat! Kamu benar!");
+            jumlah_benar += 1;
+        }
+    }
+
+    let tebakan2 = baca_angka("Tebakan ke-2:");
+    match tebakan2.cmp(&rahasia) {
+        std::cmp::Ordering::Less => println!("Terlalu kecil!"),
+        std::cmp::Ordering::Greater => println!("Terlalu besar!"),
+        std::cmp::Ordering::Equal => {
+            println!("Tepat! Kamu benar!");
+            jumlah_benar += 1;
+        }
+    }
+
+    let tebakan3 = baca_angka("Tebakan ke-3:");
+    match tebakan3.cmp(&rahasia) {
+        std::cmp::Ordering::Less => println!("Terlalu kecil!"),
+        std::cmp::Ordering::Greater => println!("Terlalu besar!"),
+        std::cmp::Ordering::Equal => {
+            println!("Tepat! Kamu benar!");
+            jumlah_benar += 1;
+        }
+    }
+
+    println!();
+    println!("Kamu menebak dengan benar {} dari 3 kali percobaan.", jumlah_benar);
+}
+```
+
+:::tip
+Fungsi `baca_angka()` mengembalikan tipe `i32` (`-> i32`), berbeda dari `baca_baris()` di project sebelumnya yang mengembalikan `String`. Bagian terakhir fungsi (`input.trim().parse().expect(...)`) tidak diakhiri titik koma — sama seperti `if` sebagai ekspresi, ini membuatnya jadi **nilai balik** fungsi. Detail formal soal fungsi dan return value akan kita pelajari di Unit 4.
+:::
+
+Perhatikan juga kode di atas terasa berulang — tiga blok `match` yang polanya sama persis. Ini wajar untuk tahap belajar sekarang. Nanti setelah mempelajari **loop** (Unit 3) dan **fungsi** (Unit 4), kamu akan bisa merapikan pola berulang seperti ini jadi jauh lebih ringkas.
+
+## Tahap 4: Testing
+
+| Skenario | Input (tebakan 1, 2, 3) | Output yang Diharapkan |
+|---|---|---|
+| Semua terlalu kecil | `5`, `10`, `15` | 3× "Terlalu kecil!", 0 dari 3 benar |
+| Benar di percobaan pertama | `42`, `10`, `90` | "Tepat!", lalu "Terlalu kecil!", "Terlalu besar!" — 1 dari 3 benar |
+| Besar, kecil, lalu tepat | `100`, `1`, `42` | "Terlalu besar!", "Terlalu kecil!", "Tepat!" — 1 dari 3 benar |
+| Campuran, tebakan 1 tepat | `10`, `50`, `42` | "Terlalu kecil!", "Terlalu besar!", "Tepat!" — 1 dari 3 benar |
+
+Coba jalankan kode di atas di halaman **Playground**, isi kotak *Input (stdin)* dengan tiga angka (satu per baris) sesuai salah satu skenario di tabel, lalu klik **Run** dan cocokkan hasilnya.
+
+:::tip
+Semua skenario di tabel ini sudah diverifikasi langsung dengan menjalankan kode ke compiler Rust sungguhan — bukan sekadar ditebak. Kebiasaan ini penting: programmer profesional selalu menguji kodenya dengan skenario nyata, bukan cuma berasumsi kodenya benar.
+:::
+
+## Refleksi: Apa yang Sudah Dipelajari
+
+| Konsep | Dipakai Untuk |
+|---|---|
+| Operator perbandingan & logika (Unit 2.1) | Dasar untuk memahami `Ordering` |
+| `match` dengan exhaustiveness (Unit 2.3) | Menangani 3 kemungkinan `Ordering` |
+| `std::cmp::Ordering` | Membandingkan dua angka secara idiomatik |
+| Fungsi dengan parameter & return value (pengenalan awal) | Membungkus pola baca input berulang |
+| `let mut` + akumulasi (`+= 1`) | Menghitung jumlah tebakan benar |
+
+## Penutup Unit 2
+
+Selamat! Kamu sudah menyelesaikan **Unit 2: Percabangan**. Sekarang kamu bisa membuat program yang mengambil keputusan — dari kondisi sederhana (`if`) sampai banyak kemungkinan sekaligus (`match`).
+
+Tapi kamu mungkin sadar kode Tebak Angka di atas cukup berulang — tiga blok `match` yang isinya nyaris identik. Di **Unit 3**, kita akan belajar **perulangan** (`loop`, `while`, `for`) — alat yang akan membuat kode berulang seperti ini jauh lebih ringkas dan rapi.

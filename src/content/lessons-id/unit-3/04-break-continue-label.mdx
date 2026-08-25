@@ -1,0 +1,157 @@
+---
+title: "Break, Continue & Label"
+unit: 3
+lesson: 4
+description: "Mengendalikan alur loop dengan break, continue, dan loop label untuk nested loop"
+objectives:
+  - "Menggunakan continue untuk melewati satu putaran"
+  - "Menggunakan break untuk keluar dari loop"
+  - "Menggunakan loop label untuk mengontrol loop bersarang"
+estimatedTime: 30
+prerequisites: ["unit-3/03-for-dan-range"]
+difficulty: "beginner"
+tags: ["break", "continue", "label", "nested-loop"]
+---
+
+# Break, Continue & Label
+
+Kamu sudah tahu `break` menghentikan loop sepenuhnya. Sekarang kita lengkapi alat kontrol loop dengan `continue`, dan satu fitur yang jarang ada di bahasa lain: **loop label**.
+
+## `continue` — Lewati Satu Putaran
+
+`continue` menghentikan putaran **saat ini saja** dan langsung lanjut ke putaran berikutnya — bukan menghentikan seluruh loop seperti `break`.
+
+```rust
+fn main() {
+    for i in 1..=5 {
+        if i == 3 {
+            continue;
+        }
+        println!("{}", i);
+    }
+}
+```
+
+```
+1
+2
+4
+5
+```
+
+Perhatikan angka `3` tidak tercetak — saat `i == 3`, `continue` membuat sisa blok (`println!`) dilewati untuk putaran itu saja, lalu loop lanjut ke `i = 4` seperti biasa.
+
+| | `break` | `continue` |
+|---|---|---|
+| Efek | Keluar dari loop sepenuhnya | Lewati sisa putaran ini, lanjut ke putaran berikutnya |
+| Loop berlanjut? | Tidak | Ya |
+
+## Loop Label — Mengontrol Nested Loop
+
+Kalau kamu punya loop di dalam loop (*nested loop*) dan ingin `break`/`continue` bekerja pada loop **luar**, bukan loop dalam tempat `break` ditulis, kamu butuh **label**. Label ditulis dengan tanda petik tunggal di depan nama, seperti `'luar:`.
+
+```rust
+fn main() {
+    'luar: for i in 1..=3 {
+        for j in 1..=3 {
+            if i * j > 4 {
+                println!("Berhenti di i={}, j={}", i, j);
+                break 'luar;
+            }
+            println!("{} x {} = {}", i, j, i * j);
+        }
+    }
+}
+```
+
+```
+1 x 1 = 1
+1 x 2 = 2
+1 x 3 = 3
+2 x 1 = 2
+2 x 2 = 4
+Berhenti di i=2, j=3
+```
+
+Tanpa label, `break` di dalam loop `j` hanya akan menghentikan loop `j` saja, lalu loop `i` tetap lanjut ke putaran berikutnya. Dengan `break 'luar;`, **kedua** loop langsung berhenti sekaligus — karena `'luar` menandai loop paling luar sebagai target dari `break`.
+
+:::note
+Label juga bisa dipakai dengan `continue`, misalnya `continue 'luar;` untuk melompat ke putaran berikutnya dari loop luar, melewati sisa loop dalam. Sintaksnya sama: tulis nama label setelah kata kunci `break`/`continue`.
+:::
+
+:::tip
+Kamu tidak selalu butuh label — kebanyakan nested loop tidak memerlukannya. Pakai label hanya ketika kamu benar-benar perlu `break`/`continue` menembus lebih dari satu level loop sekaligus, seperti mencari sepasang angka dalam grid 2D dan langsung berhenti total begitu ditemukan.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa tanda petik tunggal di label:** Label harus ditulis `'luar` (dengan `'` di depan), bukan `luar` biasa — ini yang membedakan label dari nama variabel biasa di Rust.
+
+2. **Menyangka `break` di loop dalam otomatis menghentikan loop luar:** Tanpa label eksplisit, `break` **hanya** memengaruhi loop yang paling dekat (paling dalam) tempat ia ditulis.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u3l4-ex1"
+  title="Jumlahkan Kecuali Kelipatan 3"
+  description="Lengkapi kode untuk menjumlahkan angka 1 sampai 10, tapi lewati (jangan jumlahkan) angka yang habis dibagi 3."
+  type="code-output"
+  expectedOutput="Total: 37"
+  starterCode={`fn main() {
+    let mut total = 0;
+    for i in 1..=10 {
+        if i % 3 == 0 {
+            continue;
+        }
+        total += i;
+    }
+    println!("Total: {}", total);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "Angka yang dilewati: 3, 6, 9. Sisanya (1+2+4+5+7+8+10) dijumlahkan menjadi 37."]}
+  explanation="continue melewati angka yang habis dibagi 3 (3, 6, 9) sehingga hanya angka lain yang dijumlahkan: 1+2+4+5+7+8+10 = 37."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u3l4-ex2"
+  title="Perbedaan Break dan Continue"
+  description="Apa yang membedakan continue dari break di dalam sebuah loop?"
+  type="multiple-choice"
+  options={["continue melewati sisa putaran ini saja, break menghentikan seluruh loop", "continue dan break sama persis fungsinya", "continue menghentikan loop, break melewati satu putaran", "continue hanya bisa dipakai di dalam while, break hanya di for"]}
+  correctIndex={0}
+  hints={["Salah satunya membuat loop tetap berjalan, yang lain menghentikannya total.", "Pikirkan bedanya 'lewati bagian ini' vs 'keluar sepenuhnya'."]}
+  explanation="continue melompat ke putaran berikutnya (loop tetap berjalan), sedangkan break menghentikan loop sepenuhnya — keduanya berbeda secara fundamental."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u3l4-ex3"
+  title="Lengkapi Loop Label"
+  description="Lengkapi kode agar break menghentikan loop terluar (yang diberi label 'luar), bukan cuma loop terdalam."
+  type="fill-blank"
+  template={`'luar: for i in 0..5 {
+    for j in 0..5 {
+        if i == j {
+            break {{BLANK}};
+        }
+    }
+}`}
+  blanks={["'luar"]}
+  hints={["Nama label ditulis lengkap dengan tanda petik tunggal di depannya, sama seperti saat mendeklarasikannya."]}
+  explanation="break 'luar; secara eksplisit menargetkan loop yang diberi label 'luar', menghentikan kedua loop sekaligus — bukan cuma loop j yang terdekat."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Continue (lewati putaran) | `continue;` |
+| Break (hentikan loop) | `break;` |
+| Label | `'luar: for ... { ... }` |
+| Break dengan label | `break 'luar;` |
+| Continue dengan label | `continue 'luar;` |
+
+Kamu sekarang punya kontrol penuh atas alur loop — termasuk untuk kasus loop bersarang. Di lesson berikutnya, kita akan fokus lebih dalam pada **nested loop** dan pola-pola umum pemakaiannya, sebagai persiapan untuk project akhir Unit 3.

@@ -52,7 +52,7 @@ export const CURRICULUM_ID: UnitMetadata[] = [
     },
     estimatedHours: '5-7',
     projectTitle: { id: 'Game Tebak Angka', en: 'Number Guessing Game' },
-    isAvailable: false,
+    isAvailable: true,
     lessons: [
       { slug: 'unit-2/01-operator-perbandingan-logika', title: { id: 'Operator Perbandingan & Logika', en: 'Comparison & Logical Operators' }, estimatedTime: 25, isProject: false },
       { slug: 'unit-2/02-if-else-ekspresi', title: { id: 'If-Else sebagai Ekspresi', en: 'If-Else as an Expression' }, estimatedTime: 35, isProject: false },
@@ -70,7 +70,7 @@ export const CURRICULUM_ID: UnitMetadata[] = [
     },
     estimatedHours: '7-9',
     projectTitle: { id: 'Pola Bintang Generator', en: 'Star Pattern Generator' },
-    isAvailable: false,
+    isAvailable: true,
     lessons: [
       { slug: 'unit-3/01-loop', title: { id: 'loop', en: 'loop' }, estimatedTime: 25, isProject: false },
       { slug: 'unit-3/02-while', title: { id: 'while', en: 'while' }, estimatedTime: 20, isProject: false },

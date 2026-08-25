@@ -1,0 +1,144 @@
+---
+title: "Comparison & Logical Operators"
+unit: 2
+lesson: 1
+description: "Comparing values and combining multiple conditions at once"
+objectives:
+  - "Use comparison operators (==, !=, <, >, <=, >=)"
+  - "Combine conditions with && (AND), || (OR), and ! (NOT)"
+  - "Understand short-circuit evaluation"
+estimatedTime: 25
+prerequisites: ["unit-1/09-project-kalkulator"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["comparison", "logical-operators", "boolean"]
+---
+
+# Comparison & Logical Operators
+
+So far you've been able to store data and do arithmetic. But a truly useful program needs to be able to **make decisions** — and a decision always starts with a yes/no question. Comparison and logical operators are how we write that question in code.
+
+## Comparison Operators
+
+Comparison operators compare two values and produce a `bool` — `true` or `false`.
+
+```rust
+fn main() {
+    let a = 10;
+    let b = 20;
+    println!("{}", a < b);
+    println!("{}", a == b);
+    println!("{}", a != b);
+}
+```
+
+```
+true
+false
+true
+```
+
+| Operator | Meaning | Example |
+|---|---|---|
+| `==` | Equal to | `5 == 5` → `true` |
+| `!=` | Not equal to | `5 != 3` → `true` |
+| `<` | Less than | `3 < 5` → `true` |
+| `>` | Greater than | `3 > 5` → `false` |
+| `<=` | Less than or equal to | `5 <= 5` → `true` |
+| `>=` | Greater than or equal to | `4 >= 5` → `false` |
+
+:::warning
+Don't confuse `==` (comparison) with `=` (assignment)! `x = 5` **stores** 5 in `x`, while `x == 5` **asks** whether `x` equals 5. Fortunately, Rust's type checker is strict enough that using `=` where a `bool` is expected usually gives you a compile error instead of a silent bug like in some other languages.
+:::
+
+## Logical Operators
+
+Sometimes one comparison isn't enough — you need to combine multiple conditions. That's what logical operators are for:
+
+- `&&` (AND) — `true` only if **both** sides are `true`
+- `||` (OR) — `true` if **either** side is `true`
+- `!` (NOT) — flips a `bool` value
+
+```rust
+fn main() {
+    let temperature = 28;
+    let raining = false;
+    let pleasant = temperature > 20 && temperature < 30 && !raining;
+    println!("Pleasant for a picnic: {}", pleasant);
+}
+```
+
+```
+Pleasant for a picnic: true
+```
+
+The code above means: "the weather is pleasant for a picnic if the temperature is above 20, AND below 30, AND it's not raining."
+
+:::tip
+**Short-circuit evaluation**: in `a && b`, if `a` is already `false`, Rust **doesn't even need to check `b`** — the result is guaranteed to be `false`. Same for `a || b`: if `a` is already `true`, `b` is never checked. This isn't just about speed — you can use it to avoid errors, e.g. `number != 0 && total / number > 1` is safe from division by zero, because once `number != 0` is `false`, the division part is never executed.
+:::
+
+## Common Mistakes
+
+1. **Typing `=` when you meant `==`:** This is a very common typo in many languages. Fortunately in Rust, `if x = 5 { ... }` fails to compile (because `=` returns `()`, not `bool`), so you're caught immediately before the program ever runs.
+
+2. **Forgetting that `&&`/`||` need `bool` on both sides:** `temperature > 20 && temperature < 30` is valid because both sides are `bool`. But `temperature > 20 && temperature` (without a second comparison) fails to compile because `temperature` itself is `i32`, not `bool`.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u2l1-ex1"
+  title="Check for Even and Positive"
+  description="Fix the code below so it prints `true` when `number` is even AND positive. The code is almost correct — double-check the &amp;&amp; condition."
+  type="code-output"
+  expectedOutput="true"
+  starterCode={`fn main() {
+    let number = 8;
+    let even = number % 2 == 0;
+    let positive = number > 0;
+    println!("{}", even && positive);
+}`}
+  hints={["This code is actually already correct — try running it and see the result.", "8 is divisible by 2 (even) and greater than 0 (positive), so both conditions are true."]}
+  explanation="number % 2 == 0 checks whether the remainder of number divided by 2 is zero (even), and number > 0 checks positivity. Since both are true, even && positive is also true."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u2l1-ex2"
+  title="When Does Short-Circuiting Happen?"
+  description="In the expression `a || b`, when does Rust NOT need to evaluate `b` at all?"
+  type="multiple-choice"
+  options={["When a is true", "When a is false", "b is always evaluated", "When b is true"]}
+  correctIndex={0}
+  hints={["OR (||) only needs one side to be true for the overall result to be true.", "If the left side already determines the result, the right side doesn't need to be checked."]}
+  explanation="In a || b, once a is true, the overall result is guaranteed to be true without needing to know the value of b — this is called short-circuit evaluation."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u2l1-ex3"
+  title="Complete the Comparison Operator"
+  description="Complete the code to check whether `score` is greater than or equal to 60 (the minimum passing grade)."
+  type="fill-blank"
+  template="let passed = score {{BLANK}} 60;"
+  blanks={[">="]}
+  hints={["You need the operator that means 'greater than OR equal to'."]}
+  explanation="score >= 60 is true when score is greater than 60 or exactly 60 — a good fit for a minimum passing condition."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Equal to | `a == b` |
+| Not equal to | `a != b` |
+| Less/greater than | `a < b`, `a > b` |
+| Less/greater or equal | `a <= b`, `a >= b` |
+| AND (both must be true) | `a && b` |
+| OR (either is true) | `a \|\| b` |
+| NOT (flip) | `!a` |
+
+Now you can write conditions. In the next lesson, we'll use these conditions to actually **make decisions** in a program with `if`/`else` — and you'll see that `if` in Rust has a trick many other languages don't have.
