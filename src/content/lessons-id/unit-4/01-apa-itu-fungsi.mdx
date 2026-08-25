@@ -1,0 +1,117 @@
+---
+title: "Apa itu Fungsi?"
+unit: 4
+lesson: 1
+description: "Mengenal fn sebagai cara membungkus kode yang bisa dipakai berulang kali"
+objectives:
+  - "Memahami kenapa fungsi dibutuhkan dalam program"
+  - "Mendeklarasikan dan memanggil fungsi sederhana dengan fn"
+estimatedTime: 25
+prerequisites: ["unit-3/06-project-pola-bintang"]
+difficulty: "beginner"
+tags: ["function", "fn", "basics"]
+---
+
+# Apa itu Fungsi?
+
+Coba ingat-ingat: di project Kalkulator (Unit 1) dan Tebak Angka (Unit 2), ada pola kode yang ditulis berulang-ulang — misalnya "buat `String` kosong, baca input, `.trim()`". Menulis pola yang sama berkali-kali itu melelahkan dan gampang salah kalau ada yang perlu diubah. **Fungsi** adalah solusinya: kamu bungkus sekumpulan kode jadi satu "paket" yang punya nama, lalu tinggal panggil namanya kapan pun butuh.
+
+## Fungsi Pertamamu
+
+```rust
+fn sapa() {
+    println!("Halo dari fungsi!");
+}
+
+fn main() {
+    println!("Sebelum panggil fungsi");
+    sapa();
+    println!("Setelah panggil fungsi");
+}
+```
+
+```
+Sebelum panggil fungsi
+Halo dari fungsi!
+Setelah panggil fungsi
+```
+
+## Bedah Kode
+
+**`fn sapa() { ... }`** — mendeklarasikan fungsi baru bernama `sapa`. Kata kunci `fn` (singkatan dari *function*) selalu diikuti nama fungsi, tanda kurung `()` (tempat parameter nanti diletakkan — lebih lanjut di lesson berikutnya), lalu blok kode `{ }` yang berisi apa yang dikerjakan fungsi ini.
+
+**`sapa();`** di dalam `main()` — ini cara **memanggil** (*call*) fungsi: tulis namanya diikuti tanda kurung. Saat baris ini dijalankan, program "melompat" masuk ke dalam `sapa`, menjalankan semua kode di dalamnya, lalu kembali lagi ke baris setelah `sapa();` dipanggil.
+
+Kamu sebenarnya sudah memakai fungsi sejak lesson pertama — `main()` itu sendiri adalah fungsi! Bedanya, `main()` dipanggil otomatis oleh Rust saat program dijalankan, sedangkan `sapa()` kamu panggil sendiri secara eksplisit.
+
+:::note
+Fungsi bisa dideklarasikan **di mana saja** dalam file, bahkan setelah tempat ia dipanggil — beda dari beberapa bahasa yang mengharuskan fungsi dideklarasikan dulu sebelum dipakai. Compiler Rust membaca seluruh file dulu sebelum menjalankan apa pun, jadi urutan deklarasi fungsi tidak masalah.
+:::
+
+## Kenapa Fungsi Penting?
+
+:::tip
+Tiga alasan utama memakai fungsi: **(1) Reuse** — tulis sekali, panggil berkali-kali. **(2) Organisasi** — program besar jadi lebih mudah dibaca kalau dipecah jadi fungsi-fungsi kecil yang masing-masing punya satu tugas jelas. **(3) Testing** — fungsi kecil lebih mudah diuji satu per satu dibanding satu blok kode raksasa.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa tanda kurung saat memanggil fungsi:** Menulis `sapa;` bukan `sapa();` tidak akan memanggil fungsinya — di Rust, ini malah dianggap mereferensikan fungsi itu sendiri sebagai nilai (konsep lanjutan yang tidak perlu kamu pikirkan sekarang), bukan menjalankannya. Selalu sertakan `()` saat memanggil.
+
+2. **Menaruh logic penting di luar fungsi apapun (langsung di top-level file):** Di Rust, kode yang mau dijalankan harus ada di dalam sebuah fungsi (biasanya `main()`) — tidak seperti beberapa bahasa scripting yang mengizinkan kode "lepas" di top-level file.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u4l1-ex1"
+  title="Panggil Fungsinya"
+  description="Fungsi `ucapkan_selamat` sudah didefinisikan tapi belum pernah dipanggil. Tambahkan pemanggilannya di dalam `main` supaya program mencetak `Selamat belajar Rust!`."
+  type="code-output"
+  expectedOutput="Selamat belajar Rust!"
+  starterCode={`fn ucapkan_selamat() {
+    println!("Selamat belajar Rust!");
+}
+
+fn main() {
+    // panggil fungsi ucapkan_selamat di sini
+}`}
+  hints={["Panggil fungsi dengan menulis namanya diikuti tanda kurung.", "Tambahkan baris ucapkan_selamat(); di dalam fn main()."]}
+  explanation="ucapkan_selamat(); memanggil fungsi yang sudah didefinisikan, menjalankan println! di dalamnya."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u4l1-ex2"
+  title="Kata Kunci Fungsi"
+  description="Kata kunci apa yang dipakai untuk mendeklarasikan fungsi di Rust?"
+  type="multiple-choice"
+  options={["fn", "function", "def", "func"]}
+  correctIndex={0}
+  hints={["Ini singkatan dari 'function', tapi ditulis sangat singkat.", "Kamu sudah memakainya sejak fn main() di lesson pertama."]}
+  explanation="fn adalah kata kunci Rust untuk mendeklarasikan fungsi, seperti fn main() atau fn sapa()."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u4l1-ex3"
+  title="Lengkapi Deklarasi Fungsi"
+  description="Lengkapi deklarasi fungsi kosong bernama tampilkan_pesan."
+  type="fill-blank"
+  template="{{BLANK}} tampilkan_pesan() { }"
+  blanks={["fn"]}
+  hints={["Kata kunci untuk mendeklarasikan fungsi ada di awal, sebelum nama fungsinya."]}
+  explanation="fn tampilkan_pesan() { } mendeklarasikan fungsi baru bernama tampilkan_pesan yang badannya masih kosong."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Deklarasi fungsi kosong | `fn nama() { }` |
+| Memanggil fungsi | `nama();` |
+| `main()` | Fungsi khusus, dipanggil otomatis saat program mulai |
+
+Fungsi di atas belum bisa menerima data dari luar. Di lesson berikutnya, kita akan belajar **parameter** — cara memberi "input" ke sebuah fungsi supaya perilakunya bisa berbeda-beda tergantung nilai yang dikirim.

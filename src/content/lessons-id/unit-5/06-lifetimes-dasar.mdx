@@ -1,0 +1,118 @@
+---
+title: "Lifetimes Dasar"
+unit: 5
+lesson: 6
+description: "Memahami kenapa Rust butuh anotasi lifetime pada referensi, untuk mencegah dangling reference"
+objectives:
+  - "Memahami masalah dangling reference yang dicegah lifetime"
+  - "Membaca dan menulis anotasi lifetime dasar pada signature fungsi"
+estimatedTime: 40
+prerequisites: ["unit-5/05-slice"]
+difficulty: "beginner"
+tags: ["lifetime", "reference", "dangling-reference"]
+---
+
+# Lifetimes Dasar
+
+Ini lesson konsep terakhir sebelum project penutup Unit 5. **Lifetime** adalah cara Rust memastikan setiap referensi yang kamu pakai **selalu menunjuk ke data yang masih valid** — tidak pernah ke data yang sudah "dibersihkan".
+
+## Masalah yang Dicegah Lifetime: Dangling Reference
+
+Di bahasa seperti C, sangat mungkin (dan jadi sumber bug klasik) punya sebuah referensi/pointer yang menunjuk ke memori yang sudah dibebaskan — disebut ***dangling reference*** atau ***dangling pointer***. Memakainya menghasilkan perilaku tidak terduga, kadang crash, kadang (lebih buruk) *terlihat* jalan normal tapi membaca data sampah.
+
+Rust **tidak mengizinkan** dangling reference sama sekali — compiler menolaknya saat compile, bukan membiarkannya jadi bug runtime. Lifetime adalah mekanisme di baliknya.
+
+## Kenapa Fungsi Butuh Anotasi Lifetime
+
+Bayangkan sebuah fungsi yang menerima dua referensi string dan mengembalikan salah satunya (yang lebih panjang):
+
+```rust
+fn terpanjang<'a>(x: &'a str, y: &'a str) -> &'a str {
+    if x.len() > y.len() {
+        x
+    } else {
+        y
+    }
+}
+
+fn main() {
+    let a = String::from("Rust");
+    let b = String::from("Pemrograman");
+    println!("{}", terpanjang(&a, &b));
+}
+```
+
+```
+Pemrograman
+```
+
+## Bedah Kode
+
+**`fn terpanjang<'a>(x: &'a str, y: &'a str) -> &'a str`** — `'a` (dibaca "lifetime a" atau "tick a") adalah **parameter lifetime**, dideklarasikan di dalam `<...>` setelah nama fungsi (posisinya mirip generic type parameter, yang akan kamu pelajari lebih formal di Unit 7). Anotasi `'a` di setiap referensi (`x`, `y`, dan tipe return) memberi tahu compiler: **"referensi yang dikembalikan fungsi ini akan valid selama x dan y sama-sama masih valid"**.
+
+Kenapa compiler butuh tahu ini? Karena fungsi `terpanjang` bisa mengembalikan **salah satu** dari `x` atau `y` (tergantung mana yang lebih panjang) — compiler tidak bisa menebak sendiri mana yang akan dikembalikan hanya dengan membaca signature-nya (isi `if`/`else` di dalam fungsi belum tentu langsung terlihat compiler saat memeriksa siapa saja yang memanggil fungsi ini). Dengan anotasi `'a`, compiler tahu: **apa pun** yang dikembalikan, referensinya hanya akan valid selama kedua input (`x` **dan** `y`) masih valid — sehingga pemanggil fungsi ini bisa diperiksa dengan aman.
+
+:::note
+Anotasi lifetime **tidak mengubah** berapa lama sebuah value benar-benar hidup — ia hanya **menjelaskan ke compiler** hubungan antar lifetime referensi yang sudah ada, supaya compiler bisa memverifikasi tidak ada dangling reference yang mungkin lolos. Lifetime adalah informasi tambahan untuk analisis compiler, bukan instruksi yang mengubah perilaku program saat runtime.
+:::
+
+:::tip
+Kabar baiknya: kamu **tidak perlu** menulis anotasi lifetime di sebagian besar kode sehari-hari. Compiler Rust punya aturan otomatis (disebut *lifetime elision*) yang bisa menebak lifetime di banyak kasus umum tanpa kamu perlu menulisnya eksplisit — semua fungsi dengan parameter `&str`/`&Tipe` yang kamu tulis di lesson-lesson sebelumnya (seperti `panjang(s: &String)`) sebenarnya punya lifetime tersembunyi yang otomatis ditebak compiler. Kamu baru perlu menuliskannya eksplisit (seperti `terpanjang` di atas) pada kasus yang lebih rumit, ketika compiler tidak bisa menebak sendiri hubungan antar lifetime beberapa referensi. Detail lifetime yang lebih dalam (lifetime pada struct, lifetime elision rules) di luar cakupan "dasar" — cukup pahami *kenapa* konsep ini ada untuk sekarang.
+:::
+
+## Kesalahan Umum
+
+1. **Mengira `'a` adalah nama variabel biasa:** `'a` adalah parameter **lifetime**, bukan value — tidak bisa dipakai seperti variabel biasa, hanya sebagai anotasi hubungan antar referensi.
+
+2. **Panik melihat syntax lifetime dan mengira harus dihafal semua aturannya sekarang:** Untuk level pemula, cukup paham konsepnya (mencegah dangling reference) dan bisa membaca `<'a>` di signature fungsi kalau menemuinya — kamu akan jarang perlu **menulis** lifetime eksplisit sendiri sampai kodemu jadi cukup kompleks.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u5l6-ex1"
+  title="Cari String Terpanjang"
+  description="Lengkapi kode untuk mencari string terpanjang di antara dua String dengan fungsi terpanjang, lalu cetak hasilnya."
+  type="code-output"
+  expectedOutput="Anjing Besar"
+  starterCode={`fn terpanjang<'a>(x: &'a str, y: &'a str) -> &'a str {
+    if x.len() > y.len() {
+        x
+    } else {
+        y
+    }
+}
+
+fn main() {
+    let a = String::from("Kucing");
+    let b = String::from("Anjing Besar");
+    println!("{}", terpanjang(&a, &b));
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "'Anjing Besar' (12 karakter) lebih panjang dari 'Kucing' (6 karakter)."]}
+  explanation="terpanjang membandingkan panjang kedua string dan mengembalikan yang lebih panjang. 'Anjing Besar' punya 12 karakter, lebih panjang dari 'Kucing' yang 6 karakter, jadi itulah yang dikembalikan dan dicetak."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u5l6-ex2"
+  title="Tujuan Anotasi Lifetime"
+  description="Apa tujuan utama anotasi lifetime seperti 'a pada signature fungsi?"
+  type="multiple-choice"
+  options={["Memberi tahu compiler hubungan antar lifetime referensi, supaya compiler bisa memverifikasi tidak ada dangling reference", "Membuat program berjalan lebih cepat saat runtime", "Mengubah berapa lama sebuah value benar-benar hidup di memori", "Mengganti kebutuhan menulis tipe data pada parameter"]}
+  correctIndex={0}
+  hints={["Lifetime adalah informasi untuk analisis compiler, bukan instruksi yang mengubah perilaku runtime.", "Tujuannya berkaitan dengan mencegah referensi yang menunjuk ke data yang sudah tidak valid."]}
+  explanation="Anotasi lifetime seperti 'a memberi tahu compiler bagaimana lifetime beberapa referensi saling berhubungan, sehingga compiler bisa memverifikasi (saat compile, bukan runtime) bahwa tidak ada referensi yang bisa menjadi dangling reference (menunjuk ke data yang sudah tidak valid)."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Dangling reference | Referensi yang menunjuk ke data yang sudah tidak valid — Rust mencegah ini total |
+| Parameter lifetime | `<'a>` setelah nama fungsi |
+| Anotasi lifetime pada referensi | `&'a str` |
+| Lifetime elision | Compiler otomatis menebak lifetime di kasus-kasus umum, tanpa perlu ditulis eksplisit |
+
+Kamu sudah menyelesaikan semua konsep inti Unit 5: ownership, move, borrowing, mutable reference, slice, dan lifetime. Saatnya menerapkan semuanya dalam project penutup: **Validator String**.

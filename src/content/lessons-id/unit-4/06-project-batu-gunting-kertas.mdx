@@ -1,0 +1,117 @@
+---
+title: "Project: Batu Gunting Kertas"
+unit: 4
+lesson: 6
+description: "Menggabungkan fungsi, parameter, return value, dan match dalam game Batu Gunting Kertas"
+objectives:
+  - "Merancang fungsi dengan parameter dan return value untuk logic permainan"
+  - "Menggabungkan match dengan tuple pattern untuk membandingkan dua pilihan"
+  - "Memahami keterbatasan playground untuk randomness dan cara menyiasatinya"
+estimatedTime: 75
+prerequisites: ["unit-4/05-closures"]
+difficulty: "beginner"
+tags: ["project", "function", "match", "tuple-pattern", "integration"]
+---
+
+# Project: Batu Gunting Kertas
+
+Saatnya menggabungkan semua yang kamu pelajari di Unit 4 — fungsi, parameter, return value, dan tuple — dalam game klasik: **Batu Gunting Kertas**.
+
+## Spesifikasi Program
+
+Game kita akan:
+
+1. Menyimpan **pilihan pemain** dan **pilihan komputer** (masing-masing `"batu"`, `"gunting"`, atau `"kertas"`)
+2. Menentukan pemenang lewat sebuah **fungsi** yang menerima kedua pilihan sebagai parameter
+3. Menampilkan pilihan kedua pihak dan hasil akhirnya
+
+:::note
+**Kenapa pilihan komputer tetap/hardcoded?** Sama seperti project Tebak Angka di Unit 2 — Judge0 (playground di situs ini) mengompilasi kode sebagai satu file `rustc` tunggal, tanpa dukungan *crate* eksternal seperti [`rand`](https://crates.io/crates/rand). Jadi tidak ada cara menghasilkan pilihan acak sungguhan di sini. Kita hardcode pilihan komputer supaya hasilnya tetap bisa diverifikasi. Fokus project ini memang bukan pada randomness, tapi pada **logic menentukan pemenang** — itulah bagian yang melatih pemahamanmu tentang fungsi dan `match`.
+:::
+
+## Tahap 1: Planning
+
+**Data yang perlu disimpan:**
+- Pilihan pemain (`&str`: `"batu"`, `"gunting"`, atau `"kertas"`)
+- Pilihan komputer (`&str`, sama seperti di atas — hardcoded)
+
+**Fungsi yang perlu dibuat:**
+- `tentukan_pemenang(pemain: &str, komputer: &str) -> String` — membandingkan dua pilihan, mengembalikan hasilnya sebagai teks.
+
+**Aturan menang:**
+- Batu mengalahkan Gunting
+- Gunting mengalahkan Kertas
+- Kertas mengalahkan Batu
+- Pilihan sama = Seri
+
+## Tahap 2: Membandingkan Dua Pilihan dengan `match` + Tuple
+
+Kita sudah belajar `match` bisa mencocokkan satu nilai — ternyata `match` juga bisa mencocokkan **tuple**, dengan cara membungkus kedua nilai yang mau dibandingkan jadi satu tuple `(pemain, komputer)`:
+
+```rust
+fn tentukan_pemenang(pemain: &str, komputer: &str) -> String {
+    if pemain == komputer {
+        return "Seri".to_string();
+    }
+    match (pemain, komputer) {
+        ("batu", "gunting") => "Pemain menang".to_string(),
+        ("gunting", "kertas") => "Pemain menang".to_string(),
+        ("kertas", "batu") => "Pemain menang".to_string(),
+        _ => "Komputer menang".to_string(),
+    }
+}
+
+fn main() {
+    let pilihan_komputer = "gunting";
+    let pilihan_pemain = "batu";
+    println!("Pemain: {}", pilihan_pemain);
+    println!("Komputer: {}", pilihan_komputer);
+    println!("Hasil: {}", tentukan_pemenang(pilihan_pemain, pilihan_komputer));
+}
+```
+
+```
+Pemain: batu
+Komputer: gunting
+Hasil: Pemain menang
+```
+
+## Memahami Kode
+
+**`if pemain == komputer { return "Seri".to_string(); }`** — ditangani lebih dulu sebagai kasus khusus, memakai **return awal** (*early return*) — pola yang kamu pelajari sekilas di lesson return value. Kalau pilihan sama, fungsi langsung berhenti di sini dan tidak lanjut ke `match` di bawahnya.
+
+**`match (pemain, komputer) { ("batu", "gunting") => ..., ... }`** — setiap baris mencocokkan **pasangan** nilai sekaligus. `("batu", "gunting")` hanya cocok kalau `pemain` adalah `"batu"` **dan** `komputer` adalah `"gunting"` secara bersamaan — ini jauh lebih ringkas dibanding menulis tiga `if`/`else if` bersarang.
+
+**`_ => "Komputer menang".to_string()`** — pola catch-all. Karena kasus "seri" sudah ditangani di atas, dan tiga kombinasi "pemain menang" sudah eksplisit terdaftar, maka semua kombinasi yang tersisa (misalnya `("gunting", "batu")`, `("kertas", "gunting")`, dst.) pasti berarti komputer yang menang.
+
+**`.to_string()`** di setiap cabang — karena tipe return fungsi adalah `String` (bukan `&str`), setiap string literal (`"Seri"`, `"Pemain menang"`, dst., yang tipe aslinya `&str`) perlu dikonversi eksplisit jadi `String` yang dimiliki (*owned*) oleh fungsi ini — detail soal `String` vs `&str` akan kamu dalami di Unit 5 dan Unit 6.
+
+## Tahap 3: Testing
+
+| Pemain | Komputer | Hasil yang Diharapkan |
+|---|---|---|
+| `"batu"` | `"gunting"` | `Pemain menang` |
+| `"batu"` | `"kertas"` | `Komputer menang` |
+| `"gunting"` | `"gunting"` | `Seri` |
+| `"kertas"` | `"batu"` | `Komputer menang` |
+| `"gunting"` | `"kertas"` | `Pemain menang` |
+
+:::tip
+Semua skenario di tabel ini sudah diverifikasi langsung ke compiler Rust sungguhan, bukan sekadar ditebak. Coba ubah nilai `pilihan_pemain` dan `pilihan_komputer` di kode Tahap 2 satu per satu sesuai tabel ini, jalankan, dan cocokkan hasilnya — cara terbaik memastikan logic `match`-mu benar-benar menangani semua kemungkinan.
+:::
+
+## Refleksi: Apa yang Sudah Dipelajari
+
+| Konsep | Dipakai Untuk |
+|---|---|
+| Fungsi dengan parameter (Unit 4.2) | `tentukan_pemenang(pemain: &str, komputer: &str)` |
+| Return value (Unit 4.3) | Mengembalikan hasil pertandingan sebagai `String` |
+| Return awal (early return) | Menangani kasus "Seri" sebelum lanjut ke logic lain |
+| `match` dengan tuple pattern | Membandingkan dua pilihan sekaligus secara ringkas |
+| `&str` sebagai parameter | Meminjam string tanpa memindahkan ownership (detail penuh di Unit 5) |
+
+## Penutup Unit 4
+
+Selamat! Kamu sudah menyelesaikan **Unit 4: Fungsi**. Sekarang kamu bisa memecah program jadi bagian-bagian kecil yang reusable — dengan parameter, return value (termasuk multiple return values lewat tuple), dan closure untuk logic ringkas.
+
+Tapi ada satu pertanyaan yang mungkin belum terjawab: kenapa `tentukan_pemenang` menerima `&str` (bukan `String`), dan kenapa memanggil `panjang(&teks)` (bukan `panjang(teks)`) di beberapa contoh sebelumnya selalu memakai tanda `&`? Jawabannya ada di **Unit 5: Ownership & Borrowing** — unit paling khas dari Rust, yang akan menjelaskan tuntas bagaimana Rust mengelola memori tanpa garbage collector.

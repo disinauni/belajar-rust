@@ -1,0 +1,124 @@
+---
+title: "Project: Validator String"
+unit: 5
+lesson: 7
+description: "Menerapkan borrowing dengan menulis fungsi-fungsi validasi string yang menerima &str"
+objectives:
+  - "Merancang fungsi validasi yang menerima &str, bukan String, agar bisa dipakai berulang"
+  - "Menggabungkan beberapa fungsi validasi dalam satu alur pengecekan"
+  - "Memahami kenapa &str adalah pilihan tipe parameter yang tepat untuk kasus ini"
+estimatedTime: 75
+prerequisites: ["unit-5/06-lifetimes-dasar"]
+difficulty: "beginner"
+tags: ["project", "ownership", "borrowing", "str", "integration"]
+---
+
+# Project: Validator String
+
+Saatnya menerapkan semua konsep Unit 5 — terutama borrowing — dalam project nyata: **Validator Username**. Program ini akan memeriksa apakah sebuah teks memenuhi aturan username yang valid.
+
+## Spesifikasi Program
+
+Validator kita akan memeriksa dua aturan:
+
+1. **Panjang** — username harus 3 sampai 12 karakter
+2. **Karakter** — username hanya boleh berisi huruf dan angka (tanpa spasi, simbol, atau underscore)
+
+Program akan menguji beberapa contoh username sekaligus dan menampilkan hasil validasi masing-masing.
+
+## Tahap 1: Kenapa Fungsi Validasi Harus Menerima `&str`?
+
+Ini keputusan desain paling penting di project ini. Bayangkan kalau fungsi validasi menerima `String` (mengambil ownership penuh):
+
+```rust
+fn panjang_valid(teks: String, min: usize, max: usize) -> bool {
+    let panjang = teks.len();
+    panjang >= min && panjang <= max
+}
+```
+
+Kalau kita punya beberapa fungsi validasi seperti ini dan ingin memanggil semuanya terhadap **username yang sama**, kita akan langsung menabrak masalah ownership dari Unit 5.2 — begitu `panjang_valid(username, ...)` dipanggil, `username` sudah ter-*move*, dan fungsi validasi berikutnya tidak bisa memakainya lagi tanpa `.clone()` di setiap pemanggilan.
+
+Solusinya: seperti fungsi `panjang()` di lesson 5.3, kita buat fungsi validasi menerima **`&str`** — meminjam, bukan memiliki. Dengan begitu, `username` yang sama bisa "dipinjamkan" ke sebanyak apa pun fungsi validasi tanpa masalah.
+
+## Tahap 2: Fungsi-Fungsi Validasi
+
+```rust
+fn panjang_valid(teks: &str, min: usize, max: usize) -> bool {
+    let panjang = teks.len();
+    panjang >= min && panjang <= max
+}
+
+fn hanya_huruf_dan_angka(teks: &str) -> bool {
+    teks.chars().all(|c| c.is_alphanumeric())
+}
+```
+
+**`panjang_valid(teks: &str, min: usize, max: usize) -> bool`** — meminjam `teks`, membandingkan panjangnya dengan batas `min`/`max` memakai operator `&&` (Unit 2) yang sudah kamu kenal.
+
+**`hanya_huruf_dan_angka(teks: &str) -> bool`** — memakai `.chars()` untuk mengubah string jadi urutan karakter, lalu `.all(...)` (method iterator, akan kita bahas lebih dalam di Unit 6) yang menerima sebuah **closure** (Unit 4.5!) `|c| c.is_alphanumeric()` — mengecek **setiap** karakter, mengembalikan `true` hanya kalau **semua** karakter adalah huruf atau angka.
+
+:::note
+Perhatikan `panjang_valid` dan `hanya_huruf_dan_angka` sama sekali tidak mengubah `teks` — keduanya hanya **membaca**. Ini pas sekali dengan referensi immutable (`&str`), bukan `&mut str` — sesuai prinsip "pinjam sesuai kebutuhan" yang kamu pelajari di Unit 5.3 dan 5.4.
+:::
+
+## Tahap 3: Menggabungkan Validasi
+
+```rust
+fn validasi_username(teks: &str) -> String {
+    if !panjang_valid(teks, 3, 12) {
+        return "Tidak valid: panjang harus 3-12 karakter".to_string();
+    }
+    if !hanya_huruf_dan_angka(teks) {
+        return "Tidak valid: hanya boleh huruf dan angka".to_string();
+    }
+    "Valid".to_string()
+}
+
+fn main() {
+    let contoh = ["ab", "rustacean99", "user_1", "belajarrustinipanjangsekali"];
+    for nama in contoh.iter() {
+        println!("{}: {}", nama, validasi_username(nama));
+    }
+}
+```
+
+```
+ab: Tidak valid: panjang harus 3-12 karakter
+rustacean99: Valid
+user_1: Tidak valid: hanya boleh huruf dan angka
+belajarrustinipanjangsekali: Tidak valid: panjang harus 3-12 karakter
+```
+
+**`validasi_username`** menggabungkan kedua fungsi validasi memakai pola *return awal* (Unit 4.3 & 5.2): begitu satu aturan dilanggar, fungsi langsung berhenti dan mengembalikan pesan errornya — tidak perlu memeriksa aturan lain lagi.
+
+**`for nama in contoh.iter()`** — melewatkan setiap elemen array `contoh` (bertipe `&str`, karena elemen array string literal secara alami sudah `&str`) ke `validasi_username(nama)`, dipanggil berkali-kali dengan `nama` yang berbeda tanpa masalah ownership sama sekali — persis manfaat yang kita rancang di Tahap 1.
+
+## Tahap 4: Testing
+
+| Input | Hasil | Alasan |
+|---|---|---|
+| `"ab"` | Tidak valid: panjang harus 3-12 karakter | Hanya 2 karakter, kurang dari minimum 3 |
+| `"rustacean99"` | Valid | 11 karakter, semua huruf/angka |
+| `"user_1"` | Tidak valid: hanya boleh huruf dan angka | Mengandung underscore `_`, bukan huruf/angka |
+| `"belajarrustinipanjangsekali"` | Tidak valid: panjang harus 3-12 karakter | 28 karakter, melebihi maksimum 12 |
+
+:::tip
+Semua hasil di tabel ini sudah diverifikasi langsung ke compiler Rust sungguhan. Coba tambahkan contoh usernamemu sendiri ke array `contoh` di Tahap 3, jalankan lagi, dan periksa apakah hasilnya sesuai ekspektasimu.
+:::
+
+## Refleksi: Apa yang Sudah Dipelajari
+
+| Konsep | Dipakai Untuk |
+|---|---|
+| Ownership & move (Unit 5.1-5.2) | Memahami kenapa `&str` diperlukan alih-alih `String` |
+| Referensi & borrowing (Unit 5.3) | Parameter `teks: &str` di semua fungsi validasi |
+| Closure (Unit 4.5) | `\|c\| c.is_alphanumeric()` sebagai argumen `.all()` |
+| Return awal (Unit 4.3) | Menghentikan validasi begitu satu aturan dilanggar |
+| `match`/`if` sebagai kebiasaan (Unit 2) | Operator `!` dan `&&` untuk menggabungkan kondisi |
+
+## Penutup Unit 5
+
+Selamat! Kamu baru saja menyelesaikan unit paling penting dan paling khas Rust: **Ownership & Borrowing**. Ini fondasi yang membuat Rust bisa secepat C/C++ tapi seaman bahasa dengan garbage collector — dan konsep ini akan terus dipakai di **setiap** unit berikutnya, bukan cuma sekali ini saja.
+
+Di **Unit 6: Struktur Data**, kamu akan memakai `Vec` (versi array yang bisa tumbuh) dan `HashMap` — dan sekarang kamu sudah siap memahami *kenapa* method-method koleksi data ini sering menerima referensi, bukan ownership penuh. Ownership bukan sekadar teori abstrak lagi — ini alat yang akan terus kamu pakai sadar atau tidak sadar, di setiap baris kode Rust yang kamu tulis selanjutnya.

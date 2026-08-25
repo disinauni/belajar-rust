@@ -1,0 +1,119 @@
+---
+title: "Tuple & Multiple Return Values"
+unit: 4
+lesson: 4
+description: "Mengembalikan lebih dari satu nilai sekaligus dari fungsi memakai tuple"
+objectives:
+  - "Mengembalikan tuple dari fungsi"
+  - "Melakukan destructuring pada tuple hasil fungsi"
+estimatedTime: 25
+prerequisites: ["unit-4/03-return-value-ekspresi"]
+difficulty: "beginner"
+tags: ["function", "tuple", "return", "destructuring"]
+---
+
+# Tuple & Multiple Return Values
+
+Fungsi yang kamu tulis sejauh ini hanya mengembalikan **satu** nilai. Tapi bagaimana kalau kamu ingin fungsi mengembalikan, misalnya, nilai terkecil **dan** terbesar dari dua angka sekaligus? Di sinilah **tuple** berguna.
+
+## Fungsi Mengembalikan Tuple
+
+```rust
+fn min_max(a: i32, b: i32) -> (i32, i32) {
+    if a < b {
+        (a, b)
+    } else {
+        (b, a)
+    }
+}
+
+fn main() {
+    let (min, max) = min_max(10, 4);
+    println!("min={}, max={}", min, max);
+}
+```
+
+```
+min=4, max=10
+```
+
+## Bedah Kode
+
+**`-> (i32, i32)`** — tipe return sekarang adalah **tuple** berisi dua `i32`. Tuple ditulis dengan tanda kurung `()`, isinya dipisahkan koma, dan setiap posisi bisa punya tipe berbeda (di sini kebetulan sama-sama `i32`).
+
+**`(a, b)`** dan **`(b, a)`** — nilai balik `if`/`else` ini masing-masing berupa tuple 2 elemen, sesuai janji `-> (i32, i32)` di signature. Ingat: `if`/`else` adalah ekspresi (Unit 2), jadi seluruh blok `if { (a, b) } else { (b, a) }` menghasilkan satu tuple yang jadi return value fungsi.
+
+**`let (min, max) = min_max(10, 4);`** — ini disebut ***destructuring***: memecah tuple hasil fungsi langsung ke dua variabel terpisah (`min` dan `max`) dalam satu baris, alih-alih menyimpan ke satu variabel tuple lalu mengakses elemennya satu-satu.
+
+:::note
+Kamu juga bisa mengakses elemen tuple tanpa destructuring, memakai indeks dimulai dari `0`: `let hasil = min_max(10, 4); println!("{}", hasil.0);` akan mencetak elemen pertama. Tapi destructuring langsung ke nama variabel yang jelas (seperti `min`, `max`) jauh lebih mudah dibaca — pakai itu kalau memungkinkan.
+:::
+
+:::tip
+Tuple tidak harus berisi dua elemen — bisa satu, tiga, atau lebih, dan setiap posisi boleh bertipe berbeda, misalnya `(String, i32, bool)`. Ini beda dari array yang semua elemennya harus bertipe sama.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa tanda kurung saat destructuring:** Menulis `let min, max = ...` (tanpa kurung) adalah error sintaks — harus `let (min, max) = ...`.
+
+2. **Jumlah variabel destructuring tidak cocok dengan jumlah elemen tuple:** Kalau fungsi mengembalikan `(i32, i32)` tapi kamu menulis `let (a, b, c) = ...`, compiler akan menolak karena jumlahnya tidak sesuai.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u4l4-ex1"
+  title="Hasil Bagi & Sisa Bagi"
+  description="Lengkapi fungsi bagi yang mengembalikan tuple berisi hasil bagi dan sisa bagi (memakai / dan %), lalu destructuring hasilnya."
+  type="code-output"
+  expectedOutput="hasil=3, sisa=2"
+  starterCode={`fn bagi(a: i32, b: i32) -> (i32, i32) {
+    (a / b, a % b)
+}
+
+fn main() {
+    let (hasil, sisa) = bagi(17, 5);
+    println!("hasil={}, sisa={}", hasil, sisa);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "17 dibagi 5: hasil bagi bulatnya 3, sisanya 2 (karena 3*5=15, 17-15=2)."]}
+  explanation="a / b menghitung hasil bagi bulat (17/5=3), a % b menghitung sisa bagi (17%5=2). Keduanya dibungkus jadi satu tuple (3, 2) lalu didestructuring ke hasil dan sisa."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u4l4-ex2"
+  title="Kenapa Pakai Tuple?"
+  description="Kapan kamu butuh fungsi yang mengembalikan tuple, bukan nilai tunggal?"
+  type="multiple-choice"
+  options={["Ketika fungsi perlu mengembalikan lebih dari satu nilai sekaligus, misalnya hasil bagi dan sisa bagi", "Tuple wajib dipakai di semua fungsi Rust", "Tuple hanya bisa dipakai untuk parameter, tidak untuk return value", "Tuple hanya untuk menyimpan teks (String)"]}
+  correctIndex={0}
+  hints={["Pikirkan contoh min_max — fungsi itu perlu mengembalikan dua nilai berbeda sekaligus.", "Fungsi biasa (tanpa tuple) hanya bisa mengembalikan satu nilai."]}
+  explanation="Tuple memungkinkan sebuah fungsi mengembalikan beberapa nilai sekaligus dalam satu return value, seperti min_max yang mengembalikan (minimum, maximum) atau bagi yang mengembalikan (hasil, sisa)."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u4l4-ex3"
+  title="Lengkapi Return Tuple"
+  description="Lengkapi fungsi dua_nilai agar mengembalikan tuple berisi angka 1 dan 2."
+  type="fill-blank"
+  template="fn dua_nilai() -> (i32, i32) { {{BLANK}} }"
+  blanks={["(1, 2)"]}
+  hints={["Tuple ditulis dengan tanda kurung, elemen dipisahkan koma: (elemen1, elemen2)."]}
+  explanation="(1, 2) adalah tuple literal berisi dua elemen, sesuai tipe return (i32, i32) yang dijanjikan signature fungsi."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Tipe tuple | `(i32, i32)` |
+| Membuat tuple | `(a, b)` |
+| Return tuple dari fungsi | `fn f() -> (i32, i32) { (a, b) }` |
+| Destructuring | `let (x, y) = f();` |
+| Akses via indeks | `hasil.0`, `hasil.1` |
+
+Sekarang kamu bisa menulis fungsi bernama yang fleksibel — dengan parameter dan return value (termasuk multiple return values). Lesson berikutnya memperkenalkan jenis "fungsi" lain yang lebih ringkas dan bisa "mengingat" variabel di sekitarnya: **closures**.

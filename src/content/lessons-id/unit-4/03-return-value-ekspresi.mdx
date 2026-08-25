@@ -1,0 +1,145 @@
+---
+title: "Return Value & Ekspresi"
+unit: 4
+lesson: 3
+description: "Mengembalikan nilai dari fungsi lewat return implicit (ekspresi) dan return eksplisit"
+objectives:
+  - "Mendeklarasikan fungsi dengan tipe return"
+  - "Memahami beda ekspresi (tanpa titik koma) dan statement (dengan titik koma) sebagai return value"
+  - "Menggunakan return eksplisit"
+estimatedTime: 30
+prerequisites: ["unit-4/02-parameter-dan-tipe"]
+difficulty: "beginner"
+tags: ["function", "return", "expression", "statement"]
+---
+
+# Return Value & Ekspresi
+
+Sejauh ini fungsi kita hanya mencetak hasil dengan `println!` di dalamnya. Tapi seringkali kita ingin fungsi **mengembalikan** sebuah nilai, supaya bisa dipakai lebih lanjut oleh kode yang memanggilnya — misalnya disimpan ke variabel atau dipakai dalam perhitungan lain.
+
+## Fungsi dengan Return Value
+
+```rust
+fn kuadrat(x: i32) -> i32 {
+    x * x
+}
+
+fn main() {
+    println!("{}", kuadrat(5));
+}
+```
+
+```
+25
+```
+
+## Bedah Kode
+
+**`fn kuadrat(x: i32) -> i32`** — tanda panah `->` diikuti tipe (`i32`) menyatakan: "fungsi ini mengembalikan nilai bertipe `i32`".
+
+**`x * x`** — perhatikan **tidak ada titik koma** di baris ini, dan ini baris **terakhir** di dalam blok fungsi. Inilah cara Rust mengembalikan nilai secara *implisit*: baris terakhir tanpa `;` otomatis menjadi nilai balik fungsi.
+
+## Ekspresi vs Statement
+
+Ini salah satu konsep paling penting di Rust, dan menjelaskan kenapa titik koma begitu berpengaruh:
+
+- **Ekspresi** (*expression*) — menghasilkan sebuah nilai. Contoh: `5 + 3`, `x * x`, bahkan blok `{ ... }` bisa jadi ekspresi kalau baris terakhirnya tanpa `;`.
+- **Statement** — melakukan sesuatu tapi **tidak** menghasilkan nilai. Contoh: `let x = 5;`, atau ekspresi apa pun yang diakhiri `;` (titik koma mengubah ekspresi jadi statement, membuang nilainya).
+
+```rust
+fn main() {
+    let y = {
+        let x = 3;
+        x + 1
+    };
+    println!("y = {}", y);
+}
+```
+
+```
+y = 4
+```
+
+Blok `{ let x = 3; x + 1 }` di sini adalah **ekspresi** — nilai baliknya adalah nilai baris terakhir (`x + 1`, tanpa `;`), yaitu `4`. Nilai ini kemudian disimpan ke `y`. Kamu sudah melihat pola serupa di Unit 2: `if`/`else` sebagai ekspresi bekerja dengan prinsip yang **persis sama**.
+
+:::note
+Ini juga menjelaskan kenapa `match` (Unit 2) bisa langsung menghasilkan nilai yang disimpan ke variabel — `match` adalah ekspresi, dan setiap cabangnya (tanpa `;` di akhir) adalah nilai balik dari cabang yang cocok.
+:::
+
+## Return Eksplisit dengan `return`
+
+Kamu juga bisa mengembalikan nilai secara eksplisit dengan kata kunci `return` — ini **wajib** memakai titik koma:
+
+```rust
+fn kuadrat_v2(x: i32) -> i32 {
+    return x * x;
+}
+```
+
+:::tip
+Konvensi umum di Rust: pakai return implisit (baris terakhir tanpa `;`) untuk kasus normal, dan `return` eksplisit hanya untuk **keluar lebih awal** dari fungsi (misalnya di dalam `if` untuk kasus khusus). Kita akan sering memakai pola "return awal" ini nanti di Unit 8 (error handling).
+:::
+
+## Kesalahan Umum
+
+1. **Menambahkan titik koma di baris terakhir yang seharusnya jadi return value:** Ini kesalahan Rust paling umum bagi pemula. Titik koma mengubah ekspresi jadi statement, sehingga nilainya "dibuang" dan fungsi malah mengembalikan `()` (tipe kosong) — padahal signature-nya menjanjikan `-> i32`. Compiler akan menolak ini dengan error "mismatched types".
+
+2. **Lupa menulis tipe return (`-> Tipe`) padahal fungsi mengembalikan nilai:** Kalau kamu punya baris tanpa `;` di akhir fungsi tapi lupa menulis `-> Tipe` di signature, compiler juga akan komplain karena ekspektasinya tidak cocok.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u4l3-ex1"
+  title="Perbaiki Return Value"
+  description="Fungsi dua_kali seharusnya mengembalikan x * 2, tapi ada titik koma yang salah tempat sehingga gagal compile. Perbaiki agar program mencetak 10."
+  type="code-output"
+  expectedOutput="10"
+  starterCode={`fn dua_kali(x: i32) -> i32 {
+    x * 2;
+}
+
+fn main() {
+    println!("{}", dua_kali(5));
+}`}
+  hints={["Baris terakhir fungsi yang jadi return value tidak boleh diakhiri titik koma.", "Hapus titik koma setelah x * 2."]}
+  explanation="Menghapus titik koma mengubah x * 2 dari statement (yang tidak punya nilai) menjadi ekspresi yang nilainya dikembalikan sebagai hasil fungsi."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u4l3-ex2"
+  title="Efek Titik Koma"
+  description="Apa yang terjadi kalau baris terakhir sebuah fungsi (yang seharusnya jadi return value) diberi titik koma di akhir?"
+  type="multiple-choice"
+  options={["Ekspresi berubah jadi statement, nilainya dibuang, dan fungsi malah mengembalikan () — biasanya menyebabkan compile error", "Tidak ada bedanya sama sekali, titik koma diabaikan compiler", "Program akan tetap jalan normal tapi lebih lambat", "Rust otomatis menghapus titik koma yang salah tempat"]}
+  correctIndex={0}
+  hints={["Titik koma di Rust punya makna: ia mengubah ekspresi menjadi statement.", "Statement tidak menghasilkan nilai — nilainya menjadi () (unit type)."]}
+  explanation="Titik koma mengubah ekspresi menjadi statement yang tidak punya nilai (bertipe unit ()). Kalau fungsi berjanji mengembalikan tipe tertentu (misalnya i32) tapi baris terakhirnya jadi statement, compiler akan menolak dengan error mismatched types."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u4l3-ex3"
+  title="Return Eksplisit"
+  description="Lengkapi fungsi kuadrat memakai kata kunci return eksplisit (bukan return implisit)."
+  type="fill-blank"
+  template="fn kuadrat(x: i32) -> i32 { {{BLANK}} x * x; }"
+  blanks={["return"]}
+  hints={["Kata kunci untuk return eksplisit selalu diikuti titik koma di akhir ekspresinya."]}
+  explanation="return x * x; secara eksplisit mengembalikan nilai x * x dari fungsi, berbeda dari return implisit yang cukup menulis x * x tanpa titik koma di baris terakhir."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Signature dengan return type | `fn nama(x: i32) -> i32 { ... }` |
+| Return implisit (ekspresi) | Baris terakhir **tanpa** `;` |
+| Return eksplisit | `return nilai;` (**dengan** `;`) |
+| Ekspresi | Menghasilkan nilai (`x + 1`) |
+| Statement | Tidak menghasilkan nilai (`let x = 5;`, atau ekspresi + `;`) |
+
+Sekarang kamu bisa mengembalikan **satu** nilai dari fungsi. Tapi bagaimana kalau butuh mengembalikan **lebih dari satu** nilai sekaligus — misalnya nilai minimum dan maksimum dari dua angka? Lesson berikutnya membahas **tuple** sebagai solusinya.

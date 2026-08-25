@@ -90,7 +90,7 @@ export const CURRICULUM_ID: UnitMetadata[] = [
     },
     estimatedHours: '7-9',
     projectTitle: { id: 'Batu Gunting Kertas', en: 'Rock Paper Scissors' },
-    isAvailable: false,
+    isAvailable: true,
     lessons: [
       { slug: 'unit-4/01-apa-itu-fungsi', title: { id: 'Apa itu Fungsi?', en: 'What is a Function?' }, estimatedTime: 25, isProject: false },
       { slug: 'unit-4/02-parameter-dan-tipe', title: { id: 'Parameter & Tipe', en: 'Parameters & Types' }, estimatedTime: 30, isProject: false },
@@ -110,7 +110,7 @@ export const CURRICULUM_ID: UnitMetadata[] = [
     },
     estimatedHours: '10-12',
     projectTitle: { id: 'Validator String', en: 'String Validator' },
-    isAvailable: false,
+    isAvailable: true,
     lessons: [
       { slug: 'unit-5/01-apa-itu-ownership', title: { id: 'Apa itu Ownership?', en: 'What is Ownership?' }, estimatedTime: 35, isProject: false },
       { slug: 'unit-5/02-ownership-dan-fungsi', title: { id: 'Ownership & Fungsi', en: 'Ownership & Functions' }, estimatedTime: 30, isProject: false },

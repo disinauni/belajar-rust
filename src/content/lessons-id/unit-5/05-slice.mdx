@@ -1,0 +1,128 @@
+---
+title: "Slice"
+unit: 5
+lesson: 5
+description: "Mengambil potongan dari String atau array tanpa menyalin datanya, dan memahami &str vs String"
+objectives:
+  - "Membuat string slice dengan sintaks range"
+  - "Memahami perbedaan &str dan String"
+  - "Membuat slice dari array"
+estimatedTime: 35
+prerequisites: ["unit-5/04-mutable-references"]
+difficulty: "beginner"
+tags: ["slice", "str", "string", "array"]
+---
+
+# Slice
+
+Kadang kamu tidak butuh seluruh `String` atau array, hanya **sebagian** darinya. **Slice** adalah referensi ke sebagian data yang berurutan, tanpa perlu menyalinnya.
+
+## String Slice
+
+```rust
+fn main() {
+    let teks = String::from("Rust itu seru");
+    let kata_pertama = &teks[0..4];
+    println!("{}", kata_pertama);
+}
+```
+
+```
+Rust
+```
+
+**`&teks[0..4]`** — mengambil slice dari indeks `0` sampai `4` (tidak termasuk indeks `4` — mirip pola `..` yang kamu pelajari di Unit 3 untuk range, *exclusive* di ujung akhir). Tipe `kata_pertama` di sini adalah `&str` (dibaca "string slice"), **bukan** `String`.
+
+:::note
+Ingat di Unit 1 kamu sudah diperkenalkan sekilas: "ada dua jenis string di Rust". Inilah jawabannya. **`String`** adalah tipe yang *memiliki* datanya sendiri di heap (bisa tumbuh, di-*move*, dst. — semua yang kamu pelajari sepanjang unit ini). **`&str`** adalah **referensi** ke sederetan karakter (bisa berupa sebagian dari `String`, atau string literal seperti `"halo"` yang kamu tulis langsung di kode — string literal sebenarnya selalu bertipe `&str`).
+:::
+
+## `&str` sebagai Parameter — Kenapa Lebih Fleksibel?
+
+Ingat fungsi-fungsi seperti `panjang(s: &str)` yang sudah kamu tulis (dalam variasi `&String` di lesson sebelumnya) — pola umum di kode Rust idiomatik justru menerima `&str`, bukan `&String`, sebagai parameter, karena `&str` bisa menerima **baik** `&String` (Rust otomatis mengonversi) **maupun** string literal langsung, sehingga fungsinya lebih fleksibel dipakai di lebih banyak situasi.
+
+## Slice pada Array
+
+Konsep slice tidak cuma untuk string — array dan (nanti) `Vec` juga bisa di-slice dengan cara yang sama:
+
+```rust
+fn main() {
+    let angka = [10, 20, 30, 40, 50];
+    let bagian = &angka[1..4];
+    println!("{:?}", bagian);
+}
+```
+
+```
+[20, 30, 40]
+```
+
+`&angka[1..4]` mengambil elemen indeks `1`, `2`, `3` (lagi-lagi, indeks `4` tidak termasuk) — tipe `bagian` di sini adalah `&[i32]` (slice dari `i32`).
+
+:::tip
+Kamu bisa memakai `..` tanpa angka di salah satu atau kedua sisi untuk arti "dari awal" atau "sampai akhir": `&angka[..3]` sama dengan `&angka[0..3]`, dan `&angka[2..]` berarti "dari indeks 2 sampai akhir array". `&angka[..]` (tanpa angka sama sekali) berarti seluruh array.
+:::
+
+## Kesalahan Umum
+
+1. **Mengira `&str` dan `String` adalah tipe yang sama:** Keduanya berhubungan erat tapi berbeda — `String` memiliki datanya (bisa `.push_str()`, tumbuh, dst.), `&str` hanya referensi (tidak bisa diubah, tidak bisa tumbuh). Kadang kamu perlu `.to_string()` untuk mengonversi `&str` jadi `String`, atau `&teks` / `.as_str()` untuk arah sebaliknya.
+
+2. **Salah menghitung batas range slice:** Ingat batas akhir **tidak termasuk** (*exclusive*) — `&teks[0..4]` mengambil 4 karakter (indeks 0, 1, 2, 3), bukan 5.
+
+3. **Membuat slice di batas yang bukan pemisah karakter valid (untuk teks Unicode):** Ini kasus lanjutan yang jarang muncul di teks ASCII biasa (seperti contoh-contoh di lesson ini), tapi penting diketahui: slice string bekerja berdasarkan **byte**, bukan karakter — untuk teks dengan karakter multi-byte (misalnya emoji atau huruf tertentu), slice di posisi yang salah bisa menyebabkan panic saat runtime.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u5l5-ex1"
+  title="Ambil Slice String"
+  description="Lengkapi kode untuk mengambil 5 karakter pertama dari kata 'pemrograman' menggunakan slice."
+  type="code-output"
+  expectedOutput="pemro"
+  starterCode={`fn main() {
+    let teks = String::from("pemrograman");
+    let potongan = &teks[0..5];
+    println!("{}", potongan);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "Indeks 0 sampai 5 (tidak termasuk 5) mengambil 5 karakter pertama: p-e-m-r-o."]}
+  explanation="&teks[0..5] mengambil slice dari indeks 0 sampai 5 (tidak termasuk indeks 5), menghasilkan 5 karakter pertama: 'pemro'."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u5l5-ex2"
+  title="Perbedaan String dan &str"
+  description="Apa perbedaan utama antara String dan &str di Rust?"
+  type="multiple-choice"
+  options={["String memiliki datanya sendiri di heap dan bisa tumbuh; &str adalah referensi ke data teks yang tidak dimilikinya", "String dan &str sebenarnya tipe yang identik, cuma nama berbeda", "&str hanya bisa dipakai untuk angka, String untuk teks", "String selalu lebih cepat daripada &str dalam segala situasi"]}
+  correctIndex={0}
+  hints={["Pikirkan tentang siapa yang jadi owner datanya.", "String bisa dipakai memanggil push_str untuk menambah teks; &str tidak bisa diubah."]}
+  explanation="String adalah tipe yang memiliki (owns) data teksnya sendiri di heap, bisa tumbuh dan berubah. &str adalah referensi ke data teks (baik sebagian dari String, maupun string literal) tanpa memiliki datanya sendiri."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u5l5-ex3"
+  title="Lengkapi Slice Array"
+  description="Lengkapi kode untuk mengambil slice dari array angka, elemen indeks 1 sampai 3."
+  type="fill-blank"
+  template="let bagian = {{BLANK}}angka[1..4];"
+  blanks={["&"]}
+  hints={["Slice selalu dibuat lewat referensi, ditandai dengan simbol di depan nama variabel."]}
+  explanation="&angka[1..4] membuat slice (referensi ke sebagian array) dari indeks 1 sampai 4 (tidak termasuk indeks 4)."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| String slice | `&teks[0..4]` → tipe `&str` |
+| Array slice | `&angka[1..4]` → tipe `&[i32]` |
+| Range tanpa batas awal | `&teks[..4]` |
+| Range tanpa batas akhir | `&teks[4..]` |
+| `String` vs `&str` | `String` memiliki data; `&str` adalah referensi |
+
+Kamu sudah menguasai referensi, mutable reference, dan slice. Ada satu pertanyaan yang mungkin masih mengganjal: bagaimana Rust memastikan sebuah referensi **tidak pernah** menunjuk ke data yang sudah tidak ada lagi? Jawabannya ada di lesson terakhir sebelum project: **lifetimes**.

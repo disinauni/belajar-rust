@@ -1,0 +1,120 @@
+---
+title: "Tuples & Multiple Return Values"
+unit: 4
+lesson: 4
+description: "Returning more than one value at once from a function using tuples"
+objectives:
+  - "Return a tuple from a function"
+  - "Destructure a tuple returned from a function"
+estimatedTime: 25
+prerequisites: ["unit-4/03-return-value-ekspresi"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["function", "tuple", "return", "destructuring"]
+---
+
+# Tuples & Multiple Return Values
+
+The functions you've written so far only return **one** value. But what if you want a function to return, say, both the smallest and largest of two numbers at once? That's where **tuples** come in.
+
+## A Function Returning a Tuple
+
+```rust
+fn min_max(a: i32, b: i32) -> (i32, i32) {
+    if a < b {
+        (a, b)
+    } else {
+        (b, a)
+    }
+}
+
+fn main() {
+    let (min, max) = min_max(10, 4);
+    println!("min={}, max={}", min, max);
+}
+```
+
+```
+min=4, max=10
+```
+
+## Breaking Down the Code
+
+**`-> (i32, i32)`** — the return type is now a **tuple** containing two `i32`s. A tuple is written with parentheses `()`, its items separated by commas, and each position can have a different type (here they happen to both be `i32`).
+
+**`(a, b)`** and **`(b, a)`** — the return value of this `if`/`else` is a 2-element tuple in each branch, matching the `-> (i32, i32)` promised in the signature. Remember: `if`/`else` is an expression (Unit 2), so the whole `if { (a, b) } else { (b, a) }` block evaluates to one tuple, which becomes the function's return value.
+
+**`let (min, max) = min_max(10, 4);`** — this is called ***destructuring***: unpacking the function's tuple result directly into two separate variables (`min` and `max`) in one line, instead of storing it into one tuple variable and accessing its parts one by one.
+
+:::note
+You can also access tuple elements without destructuring, using zero-based indices: `let result = min_max(10, 4); println!("{}", result.0);` prints the first element. But destructuring straight into clearly named variables (like `min`, `max`) is much easier to read — use it whenever you can.
+:::
+
+:::tip
+A tuple doesn't have to hold exactly two elements — it can hold one, three, or more, and each position can have a different type, like `(String, i32, bool)`. This is different from an array, where every element must share the same type.
+:::
+
+## Common Mistakes
+
+1. **Forgetting the parentheses when destructuring:** Writing `let min, max = ...` (no parentheses) is a syntax error — it must be `let (min, max) = ...`.
+
+2. **Mismatched number of variables when destructuring:** If a function returns `(i32, i32)` but you write `let (a, b, c) = ...`, the compiler rejects it because the counts don't match.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u4l4-ex1"
+  title="Quotient & Remainder"
+  description="Complete the divide function, which returns a tuple containing the quotient and remainder (using / and %), then destructure the result."
+  type="code-output"
+  expectedOutput="quotient=3, remainder=2"
+  starterCode={`fn divide(a: i32, b: i32) -> (i32, i32) {
+    (a / b, a % b)
+}
+
+fn main() {
+    let (quotient, remainder) = divide(17, 5);
+    println!("quotient={}, remainder={}", quotient, remainder);
+}`}
+  hints={["This code is actually already correct — try running it first.", "17 divided by 5: the integer quotient is 3, the remainder is 2 (since 3*5=15, 17-15=2)."]}
+  explanation="a / b computes the integer quotient (17/5=3), a % b computes the remainder (17%5=2). Both are bundled into one tuple (3, 2) then destructured into quotient and remainder."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u4l4-ex2"
+  title="Why Use a Tuple?"
+  description="When do you need a function that returns a tuple instead of a single value?"
+  type="multiple-choice"
+  options={["When a function needs to return more than one value at once, like a quotient and a remainder", "Tuples are required in every Rust function", "Tuples can only be used for parameters, never for return values", "Tuples can only store text (String)"]}
+  correctIndex={0}
+  hints={["Think about the min_max example — it needs to return two different values at once.", "A regular function (without a tuple) can only return one value."]}
+  explanation="A tuple lets a function return several values at once in a single return value, like min_max returning (minimum, maximum) or divide returning (quotient, remainder)."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u4l4-ex3"
+  title="Complete the Tuple Return"
+  description="Complete the two_values function so it returns a tuple containing 1 and 2."
+  type="fill-blank"
+  template="fn two_values() -> (i32, i32) { {{BLANK}} }"
+  blanks={["(1, 2)"]}
+  hints={["A tuple is written with parentheses, items separated by a comma: (item1, item2)."]}
+  explanation="(1, 2) is a tuple literal containing two elements, matching the (i32, i32) return type promised by the function signature."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Tuple type | `(i32, i32)` |
+| Creating a tuple | `(a, b)` |
+| Returning a tuple from a function | `fn f() -> (i32, i32) { (a, b) }` |
+| Destructuring | `let (x, y) = f();` |
+| Access by index | `result.0`, `result.1` |
+
+Now you can write flexible, named functions — with parameters and return values (including multiple return values via tuples). The next lesson introduces another kind of "function" that's more compact and can "remember" variables around it: **closures**.

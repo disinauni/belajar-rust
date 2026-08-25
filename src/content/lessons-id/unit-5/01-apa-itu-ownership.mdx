@@ -1,0 +1,180 @@
+---
+title: "Apa itu Ownership?"
+unit: 5
+lesson: 1
+description: "Memahami tiga aturan ownership Rust dan konsep move — fondasi keamanan memori tanpa garbage collector"
+objectives:
+  - "Memahami tiga aturan ownership Rust"
+  - "Memahami apa itu move dan kenapa Rust melakukannya"
+  - "Membedakan tipe yang di-move (seperti String) dari tipe yang di-copy (seperti i32)"
+estimatedTime: 35
+prerequisites: ["unit-4/06-project-batu-gunting-kertas"]
+difficulty: "beginner"
+tags: ["ownership", "move", "memory", "string", "copy"]
+---
+
+# Apa itu Ownership?
+
+Sampai di sini, kamu sudah menulis cukup banyak kode Rust — variabel, tipe data, percabangan, loop, fungsi. Sekarang saatnya mempelajari fitur yang membuat Rust benar-benar berbeda dari hampir semua bahasa lain: **ownership** (kepemilikan).
+
+## Kenapa Ownership Ada?
+
+Setiap program butuh mengelola memori komputer. Ada dua pendekatan umum:
+
+- **Garbage collector** (dipakai Python, Go, Java, dll.) — program berjalan sambil ada "petugas kebersihan" otomatis di background yang menghapus data yang tidak lagi dipakai. Praktis, tapi ada biaya performa (petugas ini butuh waktu CPU untuk bekerja).
+- **Manual memory management** (dipakai C/C++) — programmer sendiri yang harus mengalokasikan dan membebaskan memori. Cepat, tapi sangat rawan bug (lupa membebaskan memori, atau membebaskannya dua kali).
+
+Rust memilih jalan ketiga: **ownership**. Compiler Rust memeriksa aturan kepemilikan memori **saat compile**, bukan saat program berjalan — jadi tidak ada biaya performa runtime seperti garbage collector, tapi juga jauh lebih aman dari bug memori dibanding manual management. Ini yang membuat Rust bisa secepat C/C++ tapi tetap seaman bahasa dengan garbage collector.
+
+## Stack dan Heap (Secukupnya)
+
+Untuk memahami ownership, kamu perlu tahu sedikit tentang dua tempat penyimpanan data di memori:
+
+- **Stack** — cepat, ukurannya harus diketahui saat compile. Tipe sederhana seperti `i32`, `f64`, `bool`, `char` disimpan di sini.
+- **Heap** — lebih fleksibel, untuk data yang ukurannya bisa berubah saat program berjalan (misalnya teks yang panjangnya tidak diketahui sebelumnya). `String` (bukan string literal `&str`) menyimpan datanya di heap.
+
+Ownership sebetulnya adalah aturan tentang: **siapa yang bertanggung jawab membersihkan data di heap, dan kapan**.
+
+## Tiga Aturan Ownership
+
+1. Setiap **value** di Rust punya sebuah variabel yang disebut **owner**-nya.
+2. Hanya boleh ada **satu owner** dalam satu waktu.
+3. Ketika owner keluar dari **scope** (blok kode tempat ia berada), value-nya otomatis **dibersihkan** (di-*drop*).
+
+Aturan-aturan ini terdengar abstrak — mari lihat langsung efeknya lewat kode.
+
+## Move: Ketika Ownership Berpindah
+
+```rust
+fn main() {
+    let s1 = String::from("halo");
+    let s2 = s1;
+    println!("{}", s1);
+}
+```
+
+Kode ini **gagal compile**:
+
+```
+error[E0382]: borrow of moved value: `s1`
+ --> main.rs:4:20
+  |
+2 |     let s1 = String::from("halo");
+  |         -- move occurs because `s1` has type `String`, which does not implement the `Copy` trait
+3 |     let s2 = s1;
+  |              -- value moved here
+4 |     println!("{}", s1);
+  |                    ^^ value borrowed here after move
+```
+
+## Kenapa Ini Terjadi?
+
+Di kebanyakan bahasa lain, `let s2 = s1;` untuk tipe seperti string biasanya berarti "buat `s2` menunjuk ke data yang sama dengan `s1`" (disebut *shallow copy* atau *reference copy*) — sekarang ada dua variabel yang sama-sama menunjuk ke satu data. Ini terdengar praktis, tapi menimbulkan pertanyaan: kalau `s1` dan `s2` sama-sama keluar scope, siapa yang bertanggung jawab membersihkan datanya? Kalau **dua-duanya** mencoba membersihkan data yang sama, itu bug serius (disebut *double free*).
+
+Rust menyelesaikan masalah ini dengan cara yang tegas: `let s2 = s1;` **memindahkan** (*move*) kepemilikan dari `s1` ke `s2`. Setelah baris ini, `s1` dianggap **tidak valid lagi** — bukan karena datanya dihapus, tapi karena Rust "mencabut" hak `s1` atas data itu, supaya hanya `s2` (owner baru) yang bertanggung jawab membersihkannya nanti. Mencoba memakai `s1` setelah di-*move* adalah error compile-time, bukan bug runtime yang baru ketahuan belakangan.
+
+:::note
+Ini **bukan bug**, ini **fitur** — dan ini fondasi dari aturan #2 di atas ("hanya boleh ada satu owner dalam satu waktu"). Dengan memastikan tepat satu variabel yang menjadi owner, Rust tahu persis kapan dan di mana data harus dibersihkan, tanpa perlu garbage collector maupun risiko double free.
+:::
+
+## Kalau Memang Butuh Dua Salinan: `.clone()`
+
+Kalau kamu benar-benar ingin dua variabel independen dengan isi yang sama (bukan cuma satu owner), pakai `.clone()` — ini membuat **salinan penuh** dari datanya di heap, bukan sekadar memindahkan kepemilikan:
+
+```rust
+fn main() {
+    let s1 = String::from("halo");
+    let s2 = s1.clone();
+    println!("s1 = {}, s2 = {}", s1, s2);
+}
+```
+
+```
+s1 = halo, s2 = halo
+```
+
+Sekarang `s1` dan `s2` adalah dua `String` yang benar-benar terpisah di memori, masing-masing dengan owner-nya sendiri — makanya keduanya tetap bisa dipakai.
+
+## Kenapa `i32` Tidak Bermasalah?
+
+Ingat semua contoh `i32` di unit-unit sebelumnya — tidak pernah ada masalah "move" seperti ini:
+
+```rust
+fn main() {
+    let x = 5;
+    let y = x;
+    println!("x = {}, y = {}", x, y);
+}
+```
+
+```
+x = 5, y = 5
+```
+
+Ini berhasil normal! Tipe-tipe sederhana seperti `i32`, `f64`, `bool`, `char` mengimplementasikan trait khusus bernama `Copy` (akan kamu pelajari trait lebih formal di Unit 7) — untuk tipe-tipe ini, `let y = x;` membuat **salinan** murah di stack, bukan memindahkan kepemilikan. Itu sebabnya `x` tetap valid dipakai setelahnya. `String` **tidak** mengimplementasikan `Copy` (karena datanya di heap, menyalinnya tidak murah), makanya ia di-*move*, bukan di-*copy*.
+
+:::tip
+Aturan sederhana: tipe yang ukurannya tetap dan murah disalin (angka, boolean, karakter) di-*copy*. Tipe yang datanya ada di heap dan bisa berukuran besar (`String`, dan nanti `Vec` di Unit 6) di-*move* secara default, kecuali kamu eksplisit memanggil `.clone()`.
+:::
+
+## Kesalahan Umum
+
+1. **Memakai variabel `String` setelah di-move ke variabel lain:** Ini error compile-time paling umum bagi pemula Rust — pesannya selalu mengandung "borrow of moved value" atau "value moved here". Solusinya: pakai `.clone()` kalau memang butuh dua salinan independen, atau desain ulang kode supaya tidak perlu memakai variabel lama lagi.
+
+2. **Mengira semua tipe bertingkah seperti `i32` (selalu di-copy):** Kebiasaan dari bahasa lain bisa membuatmu kaget saat `String`, dan nanti struct/`Vec`, ternyata di-*move* bukan di-*copy*.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u5l1-ex1"
+  title="Apa yang Terjadi Setelah Move?"
+  description="Kode berikut mencoba memakai s1 setelah nilainya dipindahkan ke s2. Apa yang terjadi?"
+  type="multiple-choice"
+  options={["Gagal compile dengan error 'borrow of moved value', karena s1 sudah tidak valid setelah di-move", "Program tetap jalan normal dan mencetak isi s1", "Program crash saat runtime (bukan compile-time)", "s1 dan s2 otomatis jadi salinan independen"]}
+  correctIndex={0}
+  hints={["Rust mendeteksi masalah ownership saat compile, bukan saat program berjalan.", "Setelah let s2 = s1;, kepemilikan String berpindah dari s1 ke s2 — s1 tidak lagi valid."]}
+  explanation="let s2 = s1; memindahkan (move) kepemilikan String dari s1 ke s2. Setelah itu, s1 tidak valid lagi dan mencoba memakainya menghasilkan compile error 'borrow of moved value' — dideteksi Rust sebelum program pernah dijalankan."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u5l1-ex2"
+  title="Perbaiki dengan Clone"
+  description="Kode berikut gagal compile karena s1 dipakai setelah di-move ke s2. Perbaiki memakai .clone() agar program mencetak `s1 = halo, s2 = halo`."
+  type="code-output"
+  expectedOutput="s1 = halo, s2 = halo"
+  starterCode={`fn main() {
+    let s1 = String::from("halo");
+    let s2 = s1;
+    println!("s1 = {}, s2 = {}", s1, s2);
+}`}
+  hints={["clone() membuat salinan penuh, bukan memindahkan kepemilikan.", "Ganti let s2 = s1; menjadi let s2 = s1.clone();"]}
+  explanation="s1.clone() membuat salinan independen dari data String, sehingga s1 tetap valid dan bisa dipakai bersama s2 setelahnya."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u5l1-ex3"
+  title="Kenapa i32 Tidak Bermasalah?"
+  description="Kenapa let y = x; untuk x bertipe i32 tidak menyebabkan error, padahal untuk String menyebabkan error 'moved value'?"
+  type="multiple-choice"
+  options={["i32 mengimplementasikan trait Copy, jadi disalin murah di stack alih-alih dipindahkan kepemilikannya", "i32 sebenarnya juga error, tapi Rust menyembunyikan errornya", "String dan i32 sebenarnya diperlakukan sama persis oleh Rust", "i32 tidak bisa disimpan ke dua variabel sama sekali"]}
+  correctIndex={0}
+  hints={["Tipe sederhana seperti angka, boolean, dan karakter berperilaku berbeda dari String.", "Trait Copy membuat sebuah tipe disalin murah, bukan dipindahkan kepemilikannya."]}
+  explanation="Tipe-tipe seperti i32 mengimplementasikan trait Copy karena ukurannya kecil dan tetap, sehingga murah untuk disalin di stack. String tidak mengimplementasikan Copy karena datanya ada di heap dan bisa berukuran besar, sehingga default-nya di-move, bukan di-copy."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Penjelasan |
+|---|---|
+| Owner | Variabel yang bertanggung jawab atas sebuah value |
+| Aturan ownership | Satu value, satu owner; value dibersihkan saat owner keluar scope |
+| Move | Kepemilikan berpindah; variabel lama tidak valid lagi (untuk tipe non-`Copy` seperti `String`) |
+| `.clone()` | Membuat salinan independen, bukan memindahkan kepemilikan |
+| Trait `Copy` | Tipe sederhana (`i32`, `f64`, `bool`, `char`) disalin murah, bukan di-*move* |
+
+Kamu baru melihat ownership di dalam satu fungsi (`main`). Lesson berikutnya membahas apa yang terjadi pada ownership saat sebuah value **dilewatkan ke fungsi lain** — dan kenapa ini penting untuk merancang fungsi yang praktis dipakai.

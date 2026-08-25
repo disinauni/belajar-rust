@@ -1,0 +1,125 @@
+---
+title: "Project: String Validator"
+unit: 5
+lesson: 7
+description: "Applying borrowing by writing string validation functions that take &str"
+objectives:
+  - "Design validation functions that take &str, not String, so they can be reused"
+  - "Combine several validation functions into one check pipeline"
+  - "Understand why &str is the right parameter type choice for this case"
+estimatedTime: 75
+prerequisites: ["unit-5/06-lifetimes-dasar"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["project", "ownership", "borrowing", "str", "integration"]
+---
+
+# Project: String Validator
+
+Time to apply everything from Unit 5 — especially borrowing — in a real project: a **Username Validator**. This program checks whether a piece of text meets the rules for a valid username.
+
+## Program Specification
+
+Our validator will check two rules:
+
+1. **Length** — the username must be 3 to 12 characters
+2. **Characters** — the username may only contain letters and digits (no spaces, symbols, or underscores)
+
+The program will test several example usernames at once and display each one's validation result.
+
+## Stage 1: Why Must Validation Functions Take `&str`?
+
+This is the most important design decision in this project. Imagine if the validation functions took `String` (taking full ownership):
+
+```rust
+fn is_length_valid(text: String, min: usize, max: usize) -> bool {
+    let len = text.len();
+    len >= min && len <= max
+}
+```
+
+If we have several validation functions like this and want to call all of them against the **same** username, we'd immediately run into the ownership problem from Unit 5.2 — as soon as `is_length_valid(username, ...)` is called, `username` gets moved, and the next validation function can't use it anymore without `.clone()` on every call.
+
+The fix: like the `length()` function in lesson 5.3, we make the validation functions take **`&str`** — borrowing, not owning. That way, the same `username` can be "lent out" to as many validation functions as we want with no problem.
+
+## Stage 2: The Validation Functions
+
+```rust
+fn is_length_valid(text: &str, min: usize, max: usize) -> bool {
+    let len = text.len();
+    len >= min && len <= max
+}
+
+fn is_alphanumeric_only(text: &str) -> bool {
+    text.chars().all(|c| c.is_alphanumeric())
+}
+```
+
+**`is_length_valid(text: &str, min: usize, max: usize) -> bool`** — borrows `text`, compares its length against the `min`/`max` bounds using the `&&` operator (Unit 2) you already know.
+
+**`is_alphanumeric_only(text: &str) -> bool`** — uses `.chars()` to turn the string into a sequence of characters, then `.all(...)` (an iterator method, which we'll cover more in Unit 6) that takes a **closure** (Unit 4.5!) `|c| c.is_alphanumeric()` — checking **every** character, returning `true` only if **all** of them are letters or digits.
+
+:::note
+Notice `is_length_valid` and `is_alphanumeric_only` never change `text` at all — both only **read** it. This fits perfectly with an immutable reference (`&str`), not `&mut str` — consistent with the "borrow only what you need" principle from Unit 5.3 and 5.4.
+:::
+
+## Stage 3: Combining the Validations
+
+```rust
+fn validate_username(text: &str) -> String {
+    if !is_length_valid(text, 3, 12) {
+        return "Invalid: length must be 3-12 characters".to_string();
+    }
+    if !is_alphanumeric_only(text) {
+        return "Invalid: only letters and digits are allowed".to_string();
+    }
+    "Valid".to_string()
+}
+
+fn main() {
+    let examples = ["ab", "rustacean99", "user_1", "thisusernameiswaytoolongtouse"];
+    for name in examples.iter() {
+        println!("{}: {}", name, validate_username(name));
+    }
+}
+```
+
+```
+ab: Invalid: length must be 3-12 characters
+rustacean99: Valid
+user_1: Invalid: only letters and digits are allowed
+thisusernameiswaytoolongtouse: Invalid: length must be 3-12 characters
+```
+
+**`validate_username`** combines both validation functions using the *early return* pattern (Unit 4.3 & 5.2): as soon as one rule is broken, the function immediately stops and returns its error message — no need to check the other rule.
+
+**`for name in examples.iter()`** — passes each element of the `examples` array (of type `&str`, since string literal array elements are naturally already `&str`) to `validate_username(name)`, called repeatedly with a different `name` each time with zero ownership issues — exactly the benefit we designed for in Stage 1.
+
+## Stage 4: Testing
+
+| Input | Result | Reason |
+|---|---|---|
+| `"ab"` | Invalid: length must be 3-12 characters | Only 2 characters, below the minimum of 3 |
+| `"rustacean99"` | Valid | 11 characters, all letters/digits |
+| `"user_1"` | Invalid: only letters and digits are allowed | Contains an underscore `_`, not a letter/digit |
+| `"thisusernameiswaytoolongtouse"` | Invalid: length must be 3-12 characters | 29 characters, exceeds the maximum of 12 |
+
+:::tip
+Every result in this table has been verified directly against a real Rust compiler. Try adding your own username example to the `examples` array in Stage 3, run it again, and check whether the result matches what you expected.
+:::
+
+## Reflection: What You've Learned
+
+| Concept | Used For |
+|---|---|
+| Ownership & moves (Unit 5.1-5.2) | Understanding why `&str` is needed instead of `String` |
+| References & borrowing (Unit 5.3) | The `text: &str` parameter on every validation function |
+| Closures (Unit 4.5) | `\|c\| c.is_alphanumeric()` as the argument to `.all()` |
+| Early return (Unit 4.3) | Stopping validation as soon as one rule is broken |
+| `match`/`if` habits (Unit 2) | The `!` and `&&` operators for combining conditions |
+
+## Wrapping Up Unit 5
+
+Congratulations! You've just finished Rust's most important and most distinctive unit: **Ownership & Borrowing**. This is the foundation that lets Rust be as fast as C/C++ while staying as safe as a garbage-collected language — and this concept will keep being used in **every** unit from here on, not just this once.
+
+In **Unit 6: Data Structures**, you'll work with `Vec` (a growable array) and `HashMap` — and now you're ready to understand *why* so many collection methods take a reference rather than full ownership. Ownership isn't just abstract theory anymore — it's a tool you'll keep using, consciously or not, in every line of Rust you write from here on.

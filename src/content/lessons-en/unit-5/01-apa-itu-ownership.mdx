@@ -1,0 +1,181 @@
+---
+title: "What is Ownership?"
+unit: 5
+lesson: 1
+description: "Understanding Rust's three ownership rules and the move concept — the foundation of memory safety without a garbage collector"
+objectives:
+  - "Understand Rust's three ownership rules"
+  - "Understand what a move is and why Rust does it"
+  - "Distinguish moved types (like String) from copied types (like i32)"
+estimatedTime: 35
+prerequisites: ["unit-4/06-project-batu-gunting-kertas"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["ownership", "move", "memory", "string", "copy"]
+---
+
+# What is Ownership?
+
+You've written quite a bit of Rust code by now — variables, data types, branching, loops, functions. Time to learn the feature that makes Rust truly different from almost every other language: **ownership**.
+
+## Why Does Ownership Exist?
+
+Every program needs to manage computer memory. There are two common approaches:
+
+- **Garbage collection** (used by Python, Go, Java, etc.) — the program runs alongside an automatic "cleanup crew" in the background that removes data no longer in use. Convenient, but at a performance cost (this crew needs CPU time to do its job).
+- **Manual memory management** (used by C/C++) — the programmer is responsible for allocating and freeing memory themselves. Fast, but extremely bug-prone (forgetting to free memory, or freeing it twice).
+
+Rust picks a third path: **ownership**. The Rust compiler checks memory ownership rules **at compile time**, not while the program runs — so there's no runtime performance cost like a garbage collector, yet it's also far safer from memory bugs than manual management. This is what lets Rust be as fast as C/C++ while staying as safe as a garbage-collected language.
+
+## Stack and Heap (Just Enough)
+
+To understand ownership, you need to know a little about two places data gets stored in memory:
+
+- **Stack** — fast, its size must be known at compile time. Simple types like `i32`, `f64`, `bool`, `char` are stored here.
+- **Heap** — more flexible, for data whose size can change while the program runs (like text whose length isn't known ahead of time). `String` (not the string literal `&str`) stores its data on the heap.
+
+Ownership is really a set of rules about: **who is responsible for cleaning up heap data, and when**.
+
+## The Three Ownership Rules
+
+1. Every **value** in Rust has a variable that's called its **owner**.
+2. There can only be **one owner** at a time.
+3. When the owner goes out of **scope** (the block of code it lives in), its value is automatically cleaned up (*dropped*).
+
+These rules sound abstract — let's see their effect directly in code.
+
+## Move: When Ownership Transfers
+
+```rust
+fn main() {
+    let s1 = String::from("hello");
+    let s2 = s1;
+    println!("{}", s1);
+}
+```
+
+This fails to compile:
+
+```
+error[E0382]: borrow of moved value: `s1`
+ --> main.rs:4:20
+  |
+2 |     let s1 = String::from("hello");
+  |         -- move occurs because `s1` has type `String`, which does not implement the `Copy` trait
+3 |     let s2 = s1;
+  |              -- value moved here
+4 |     println!("{}", s1);
+  |                    ^^ value borrowed here after move
+```
+
+## Why Does This Happen?
+
+In most other languages, `let s2 = s1;` for a string-like type usually means "make `s2` point to the same data as `s1`" (called a *shallow copy* or *reference copy*) — now two variables point to the same data. This sounds convenient, but raises a question: if `s1` and `s2` both go out of scope, who's responsible for cleaning up that data? If **both** try to clean up the same data, that's a serious bug (called a *double free*).
+
+Rust solves this with a firm rule: `let s2 = s1;` **moves** ownership from `s1` to `s2`. After this line, `s1` is considered **no longer valid** — not because its data was deleted, but because Rust "revokes" `s1`'s claim to it, so only `s2` (the new owner) is responsible for cleaning it up later. Trying to use `s1` after it's been moved is a compile-time error, not a runtime bug that shows up much later.
+
+:::note
+This is **not a bug**, it's a **feature** — and it's the foundation of rule #2 above ("there can only be one owner at a time"). By guaranteeing exactly one variable is ever the owner, Rust always knows exactly when and where to clean up data, with no garbage collector and no risk of a double free.
+:::
+
+## If You Really Need Two Copies: `.clone()`
+
+If you genuinely want two independent variables with the same content (not just one owner), use `.clone()` — this creates a **full copy** of the data on the heap, rather than just transferring ownership:
+
+```rust
+fn main() {
+    let s1 = String::from("hello");
+    let s2 = s1.clone();
+    println!("s1 = {}, s2 = {}", s1, s2);
+}
+```
+
+```
+s1 = hello, s2 = hello
+```
+
+Now `s1` and `s2` are two genuinely separate `String`s in memory, each with its own owner — which is why both remain usable.
+
+## Why Doesn't `i32` Have This Problem?
+
+Recall every `i32` example from earlier units — there was never any "move" issue like this:
+
+```rust
+fn main() {
+    let x = 5;
+    let y = x;
+    println!("x = {}, y = {}", x, y);
+}
+```
+
+```
+x = 5, y = 5
+```
+
+This works fine! Simple types like `i32`, `f64`, `bool`, `char` implement a special trait called `Copy` (you'll learn traits more formally in Unit 7) — for these types, `let y = x;` makes a cheap **copy** on the stack instead of moving ownership. That's why `x` remains valid afterward. `String` does **not** implement `Copy` (since its data lives on the heap, and copying it isn't cheap), so it gets *moved*, not *copied*.
+
+:::tip
+Simple rule of thumb: types that are fixed-size and cheap to copy (numbers, booleans, characters) get *copied*. Types whose data lives on the heap and can grow large (`String`, and later `Vec` in Unit 6) get *moved* by default, unless you explicitly call `.clone()`.
+:::
+
+## Common Mistakes
+
+1. **Using a `String` variable after it's been moved to another variable:** This is the most common compile-time error for beginner Rust — the message always contains "borrow of moved value" or "value moved here". The fix: use `.clone()` if you genuinely need two independent copies, or restructure your code so you don't need the old variable anymore.
+
+2. **Assuming every type behaves like `i32` (always copied):** Habits from other languages can catch you off guard when `String`, and later structs/`Vec`, turn out to be *moved* rather than *copied*.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u5l1-ex1"
+  title="What Happens After a Move?"
+  description="The code below tries to use s1 after its value has been moved to s2. What happens?"
+  type="multiple-choice"
+  options={["It fails to compile with a 'borrow of moved value' error, because s1 is no longer valid after being moved", "The program runs fine and prints s1's content", "The program crashes at runtime (not compile time)", "s1 and s2 automatically become independent copies"]}
+  correctIndex={0}
+  hints={["Rust detects ownership problems at compile time, not while the program runs.", "After let s2 = s1;, ownership of the String transfers from s1 to s2 — s1 is no longer valid."]}
+  explanation="let s2 = s1; moves ownership of the String from s1 to s2. After that, s1 is no longer valid, and trying to use it produces the compile error 'borrow of moved value' — caught by Rust before the program ever runs."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u5l1-ex2"
+  title="Fix It with Clone"
+  description="The code below fails to compile because s1 is used after being moved to s2. Fix it using .clone() so the program prints `s1 = hello, s2 = hello`."
+  type="code-output"
+  expectedOutput="s1 = hello, s2 = hello"
+  starterCode={`fn main() {
+    let s1 = String::from("hello");
+    let s2 = s1;
+    println!("s1 = {}, s2 = {}", s1, s2);
+}`}
+  hints={["clone() creates a full copy, instead of transferring ownership.", "Change let s2 = s1; to let s2 = s1.clone();"]}
+  explanation="s1.clone() creates an independent copy of the String's data, so s1 remains valid and usable alongside s2 afterward."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u5l1-ex3"
+  title="Why Doesn't i32 Have This Problem?"
+  description="Why doesn't let y = x; for an i32 x cause an error, while the same pattern for a String causes a 'moved value' error?"
+  type="multiple-choice"
+  options={["i32 implements the Copy trait, so it's cheaply copied on the stack instead of having its ownership transferred", "i32 actually has the same error too, Rust just hides it", "String and i32 are actually treated exactly the same by Rust", "i32 can't be stored in two variables at all"]}
+  correctIndex={0}
+  hints={["Simple types like numbers, booleans, and characters behave differently from String.", "The Copy trait makes a type cheaply copied, rather than having its ownership moved."]}
+  explanation="Types like i32 implement the Copy trait because they're small and fixed in size, making them cheap to copy on the stack. String doesn't implement Copy because its data lives on the heap and can be large, so by default it's moved rather than copied."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Explanation |
+|---|---|
+| Owner | The variable responsible for a value |
+| Ownership rules | One value, one owner; the value is cleaned up when the owner goes out of scope |
+| Move | Ownership transfers; the old variable is no longer valid (for non-`Copy` types like `String`) |
+| `.clone()` | Creates an independent copy, instead of transferring ownership |
+| The `Copy` trait | Simple types (`i32`, `f64`, `bool`, `char`) are cheaply copied, not moved |
+
+You've only seen ownership within a single function (`main`) so far. The next lesson covers what happens to ownership when a value is **passed into another function** — and why that matters for designing functions that are practical to use.

@@ -1,0 +1,140 @@
+---
+title: "Parameter & Tipe"
+unit: 4
+lesson: 2
+description: "Memberi input ke fungsi lewat parameter, dan kenapa Rust mewajibkan anotasi tipe di parameter"
+objectives:
+  - "Mendeklarasikan fungsi dengan parameter"
+  - "Memahami kenapa tipe parameter harus dituliskan eksplisit"
+estimatedTime: 30
+prerequisites: ["unit-4/01-apa-itu-fungsi"]
+difficulty: "beginner"
+tags: ["function", "parameter", "type-annotation"]
+---
+
+# Parameter & Tipe
+
+Fungsi `sapa()` di lesson sebelumnya selalu mencetak pesan yang sama persis — tidak fleksibel. Supaya fungsi bisa menerima data berbeda setiap kali dipanggil, kita butuh **parameter**.
+
+## Fungsi dengan Parameter
+
+```rust
+fn tambah(a: i32, b: i32) {
+    println!("{} + {} = {}", a, b, a + b);
+}
+
+fn main() {
+    tambah(3, 4);
+    tambah(10, -2);
+}
+```
+
+```
+3 + 4 = 7
+10 + -2 = 8
+```
+
+## Bedah Kode
+
+**`fn tambah(a: i32, b: i32)`** — `a` dan `b` adalah **parameter**: variabel yang nilainya diisi dari luar, saat fungsi dipanggil. Setiap parameter ditulis `nama: Tipe`, dipisahkan koma kalau lebih dari satu.
+
+**`tambah(3, 4)`** — memanggil `tambah` dengan **argumen** `3` dan `4`. Nilai `3` masuk ke parameter `a`, nilai `4` masuk ke parameter `b` — urutannya harus sesuai urutan deklarasi.
+
+:::note
+**Argumen vs Parameter** — istilahnya sering tertukar. **Parameter** adalah nama variabel di *deklarasi* fungsi (`a`, `b` di `fn tambah(a: i32, b: i32)`). **Argumen** adalah nilai sungguhan yang dikirim saat *memanggil* fungsi (`3`, `4` di `tambah(3, 4)`).
+:::
+
+## Kenapa Tipe Parameter Wajib Dituliskan?
+
+Ingat di Unit 1, kamu bisa menulis `let x = 5;` tanpa menyebut tipe — Rust cukup pintar untuk **menebak** (*infer*) bahwa `x` bertipe `i32` dari nilai `5`. Tapi di parameter fungsi, ini **tidak berlaku** — Rust **mewajibkan** kamu menuliskan tipe setiap parameter secara eksplisit.
+
+Coba lihat apa yang terjadi kalau tipe parameter dihilangkan:
+
+```rust
+fn tambah(a, b) {
+    println!("{}", a + b);
+}
+
+fn main() {
+    tambah(2, 3);
+}
+```
+
+Ini gagal compile:
+
+```
+error: expected one of `:`, `@`, or `|`, found `,`
+ --> main.rs:1:12
+  |
+1 | fn tambah(a, b) {
+  |            ^ expected one of `:`, `@`, or `|`
+  |
+  = note: anonymous parameters are removed in the 2018 edition (see RFC 1685)
+```
+
+:::tip
+Kenapa Rust sekeras ini? Karena fungsi adalah **kontrak** — begitu fungsi dideklarasikan, siapa pun yang memanggilnya (termasuk kamu sendiri berbulan-bulan kemudian) harus tahu persis tipe data apa yang diterima, tanpa harus membaca isi fungsinya untuk menebak-nebak. Ini membuat kode lebih mudah dipahami dan compiler bisa mendeteksi salah pakai tipe **sebelum** program dijalankan.
+:::
+
+## Kesalahan Umum
+
+1. **Menghilangkan tipe parameter (kebiasaan dari bahasa lain yang punya inference penuh):** Rust selalu butuh `nama: Tipe` di setiap parameter — tidak ada pengecualian.
+
+2. **Salah urutan argumen saat memanggil:** `tambah(4, 3)` dan `tambah(3, 4)` bisa menghasilkan hasil berbeda kalau operasinya tidak komutatif (misalnya pengurangan) — Rust tidak mencocokkan argumen berdasarkan nama, hanya berdasarkan urutan posisi.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u4l2-ex1"
+  title="Tambahkan Anotasi Tipe"
+  description="Kode berikut gagal compile karena parameter fungsi kali tidak punya anotasi tipe. Perbaiki agar program mencetak 42."
+  type="code-output"
+  expectedOutput="42"
+  starterCode={`fn kali(a, b) {
+    println!("{}", a * b);
+}
+
+fn main() {
+    kali(6, 7);
+}`}
+  hints={["Setiap parameter butuh anotasi tipe, ditulis nama: Tipe.", "Ganti (a, b) menjadi (a: i32, b: i32)."]}
+  explanation="Parameter fungsi di Rust wajib punya anotasi tipe eksplisit — (a: i32, b: i32) memberi tahu compiler kedua parameter bertipe bilangan bulat 32-bit."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u4l2-ex2"
+  title="Kenapa Tipe Parameter Wajib?"
+  description="Kenapa Rust mewajibkan anotasi tipe di parameter fungsi, padahal variabel biasa (let) bisa memakai type inference?"
+  type="multiple-choice"
+  options={["Supaya fungsi jadi kontrak yang jelas — pemanggil tahu persis tipe data yang diharapkan tanpa membaca isi fungsi", "Karena Rust tidak punya kemampuan type inference sama sekali", "Hanya alasan historis, tidak ada manfaat teknis", "Supaya program berjalan lebih cepat saat runtime"]}
+  correctIndex={0}
+  hints={["Pikirkan tentang fungsi sebagai 'kontrak' antara yang mendefinisikan dan yang memanggil.", "Rust sebenarnya jago type inference untuk variabel — tapi sengaja tidak menerapkannya di parameter fungsi."]}
+  explanation="Mewajibkan tipe di parameter membuat signature fungsi menjadi dokumentasi yang jelas dan memungkinkan compiler mendeteksi kesalahan tipe di titik pemanggilan, bukan menebak-nebak dari isi fungsi."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u4l2-ex3"
+  title="Lengkapi Tipe Parameter"
+  description="Lengkapi anotasi tipe untuk parameter kedua fungsi tambah."
+  type="fill-blank"
+  template="fn tambah(a: i32, b: {{BLANK}}) -> i32 { a + b }"
+  blanks={["i32"]}
+  hints={["Kedua parameter dijumlahkan, jadi tipenya harus sama-sama tipe angka bulat."]}
+  explanation="b: i32 melengkapi signature fungsi supaya kedua parameter (a dan b) bertipe i32, konsisten dengan operasi penjumlahan di dalamnya."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Fungsi dengan parameter | `fn tambah(a: i32, b: i32) { }` |
+| Memanggil dengan argumen | `tambah(3, 4)` |
+| Anotasi tipe parameter | Wajib, ditulis `nama: Tipe` |
+| Tanpa anotasi tipe | Gagal compile: `expected one of ':', '@', or '|'` |
+
+Sekarang fungsi kita bisa menerima data, tapi belum bisa **mengembalikan** hasil ke pemanggilnya — kita masih mengandalkan `println!` di dalam fungsi. Di lesson berikutnya, kita belajar **return value** — cara fungsi mengembalikan sebuah nilai untuk dipakai lebih lanjut.

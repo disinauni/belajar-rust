@@ -1,0 +1,140 @@
+---
+title: "Referensi & Borrowing"
+unit: 5
+lesson: 3
+description: "Meminjam value dengan referensi (&) tanpa memindahkan ownership"
+objectives:
+  - "Membuat dan memakai referensi dengan &"
+  - "Memahami borrowing sebagai solusi yang lebih praktis daripada mengembalikan ownership"
+estimatedTime: 35
+prerequisites: ["unit-5/02-ownership-dan-fungsi"]
+difficulty: "beginner"
+tags: ["reference", "borrowing", "ownership"]
+---
+
+# Referensi & Borrowing
+
+Lesson sebelumnya berakhir dengan masalah: fungsi yang menerima `String` mengambil alih ownership-nya, dan kalau kita masih butuh variabel aslinya, kita harus repot-repot mengembalikannya. Rust punya solusi yang jauh lebih elegan: **referensi** (*reference*), ditulis dengan `&`.
+
+## Meminjam, Bukan Memiliki
+
+```rust
+fn panjang(s: &String) -> usize {
+    s.len()
+}
+
+fn main() {
+    let teks = String::from("Rust itu seru");
+    let p = panjang(&teks);
+    println!("Panjang '{}' adalah {}", teks, p);
+}
+```
+
+```
+Panjang 'Rust itu seru' adalah 13
+```
+
+Perhatikan: `teks` **tetap bisa dipakai** di `println!` setelah dilewatkan ke `panjang(&teks)` — tidak ada error "moved value" seperti lesson sebelumnya!
+
+## Bedah Kode
+
+**`fn panjang(s: &String) -> usize`** — parameter `s` bertipe `&String`, bukan `String`. Tanda `&` di depan tipe berarti "ini referensi ke sebuah `String`", bukan `String` itu sendiri.
+
+**`panjang(&teks)`** — memanggil fungsi dengan `&teks`, bukan `teks` langsung. Ini membuat sebuah referensi yang **menunjuk** ke `teks`, tanpa memindahkan kepemilikannya.
+
+**`s.len()`** — di dalam fungsi, `s` (yang bertipe `&String`) tetap bisa dipakai memanggil method seperti biasa (Rust otomatis "menembus" referensi untuk method seperti `.len()`).
+
+:::note
+Proses meminjam value lewat referensi disebut ***borrowing*** — analoginya seperti meminjam buku dari perpustakaan. Kamu bisa membaca (dan bahkan, dengan izin khusus yang akan kita bahas di lesson berikutnya, mencoret) buku itu, tapi kamu bukan pemiliknya, dan wajib mengembalikannya utuh. `panjang` "meminjam" `teks` untuk sementara, memakainya untuk menghitung panjang, lalu "mengembalikannya" secara otomatis begitu fungsi selesai — `main` tidak pernah kehilangan kepemilikan atas `teks`.
+:::
+
+## Kenapa Ini Menyelesaikan Masalah Lesson Sebelumnya?
+
+Ingat `cetak_string(s: String)` yang membuat `s` di `main` tidak valid lagi setelah dipanggil? Bandingkan dengan versi yang memakai referensi:
+
+```rust
+fn cetak_string(s: &String) {
+    println!("{}", s);
+}
+
+fn main() {
+    let s = String::from("halo dunia");
+    cetak_string(&s);
+    println!("{}", s);
+}
+```
+
+```
+halo dunia
+halo dunia
+```
+
+Tidak ada lagi kebutuhan mengembalikan ownership secara manual — karena ownership tidak pernah berpindah sama sekali. `cetak_string` hanya "meminjam sebentar", `main` tetap jadi owner `s` sepanjang waktu.
+
+:::tip
+Aturan praktis: kalau sebuah fungsi hanya perlu **membaca** atau memakai sementara sebuah value (tidak perlu memilikinya selamanya), buat parameternya menerima referensi (`&Tipe`), bukan tipe aslinya. Ini pola yang sangat umum di kode Rust idiomatik.
+:::
+
+## Kesalahan Umum
+
+1. **Lupa tanda `&` saat memanggil fungsi yang mengharapkan referensi:** Kalau signature fungsi menerima `&String` tapi kamu memanggilnya dengan `panjang(teks)` (tanpa `&`), compiler akan menolak karena tipe tidak cocok (`String` bukan `&String`).
+
+2. **Mengira referensi sama dengan `.clone()`:** Keduanya sama-sama membuat `teks` tetap bisa dipakai, tapi mekanismenya sangat berbeda — `.clone()` menyalin seluruh data (bisa mahal untuk data besar), sedangkan referensi hanya "menunjuk" ke data yang sama tanpa menyalin apa pun (jauh lebih murah).
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u5l3-ex1"
+  title="Hitung Panjang dengan Referensi"
+  description="Lengkapi fungsi panjang yang menerima referensi ke String dan mengembalikan panjangnya, lalu panggil dengan &teks."
+  type="code-output"
+  expectedOutput="12"
+  starterCode={`fn panjang(s: &String) -> usize {
+    s.len()
+}
+
+fn main() {
+    let teks = String::from("Belajar Rust");
+    println!("{}", panjang(&teks));
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "\"Belajar Rust\" punya 12 karakter termasuk spasi."]}
+  explanation="panjang(&teks) meminjam teks lewat referensi tanpa memindahkan ownership-nya. s.len() menghitung panjang string 'Belajar Rust', yaitu 12 karakter."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u5l3-ex2"
+  title="Kenapa Referensi Tidak Memindahkan Ownership?"
+  description="Kenapa memanggil sebuah fungsi dengan &teks (referensi) tidak membuat teks menjadi invalid setelahnya, berbeda dari memanggil dengan teks langsung?"
+  type="multiple-choice"
+  options={["Karena referensi hanya 'meminjam' akses ke data, ownership-nya tetap ada di variabel aslinya", "Karena & membuat Rust menyalin datanya secara otomatis", "Karena referensi dan ownership sebenarnya hal yang sama", "Karena teks bertipe Copy sehingga selalu disalin"]}
+  correctIndex={0}
+  hints={["Ingat analogi meminjam buku dari perpustakaan — kamu tidak jadi pemilik bukunya.", "Fungsi yang menerima &String hanya 'meminjam' string tersebut untuk sementara."]}
+  explanation="Referensi (&) membuat fungsi meminjam akses ke data tanpa mengambil alih kepemilikannya. Owner asli (variabel di luar fungsi) tetap menjadi owner sepanjang waktu, sehingga tetap valid dipakai setelah fungsi selesai."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u5l3-ex3"
+  title="Lengkapi Parameter Referensi"
+  description="Lengkapi signature fungsi panjang agar menerima referensi ke String, bukan mengambil ownership penuh."
+  type="fill-blank"
+  template="fn panjang(s: {{BLANK}}String) -> usize { s.len() }"
+  blanks={["&"]}
+  hints={["Tanda referensi ditulis langsung sebelum nama tipe."]}
+  explanation="s: &String membuat parameter menerima referensi (pinjaman) ke String, bukan mengambil alih kepemilikannya sepenuhnya."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Tipe referensi | `&String`, `&i32`, dll. |
+| Membuat referensi | `&teks` |
+| Efek pada ownership | Tidak berpindah — hanya "dipinjam" sementara |
+| Method tetap bisa dipanggil lewat referensi | `s.len()` walau `s: &String` |
+
+Referensi yang kamu pelajari di sini bersifat **immutable** — kamu hanya bisa *membaca* lewat referensi ini, tidak bisa mengubah isinya. Lesson berikutnya membahas **mutable references** (`&mut`) — cara meminjam sekaligus diberi izin mengubah data yang dipinjam, lengkap dengan satu aturan ketat yang jadi jantung keamanan concurrency Rust.

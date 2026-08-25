@@ -1,0 +1,141 @@
+---
+title: "References & Borrowing"
+unit: 5
+lesson: 3
+description: "Borrowing a value with a reference (&) without transferring ownership"
+objectives:
+  - "Create and use a reference with &"
+  - "Understand borrowing as a more practical alternative to returning ownership"
+estimatedTime: 35
+prerequisites: ["unit-5/02-ownership-dan-fungsi"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["reference", "borrowing", "ownership"]
+---
+
+# References & Borrowing
+
+The last lesson ended with a problem: a function that takes a `String` takes over its ownership, and if we still need the original variable, we have to go through the trouble of returning it. Rust has a much more elegant solution: **references**, written with `&`.
+
+## Borrowing, Not Owning
+
+```rust
+fn length(s: &String) -> usize {
+    s.len()
+}
+
+fn main() {
+    let text = String::from("Rust is fun");
+    let len = length(&text);
+    println!("The length of '{}' is {}", text, len);
+}
+```
+
+```
+The length of 'Rust is fun' is 11
+```
+
+Notice: `text` **remains usable** in `println!` after being passed to `length(&text)` — no "moved value" error like the last lesson!
+
+## Breaking Down the Code
+
+**`fn length(s: &String) -> usize`** — the parameter `s` has type `&String`, not `String`. The `&` before the type means "this is a reference to a `String`", not the `String` itself.
+
+**`length(&text)`** — calling the function with `&text`, not `text` directly. This creates a reference that **points to** `text`, without transferring its ownership.
+
+**`s.len()`** — inside the function, `s` (of type `&String`) can still be used to call a method as usual (Rust automatically "reaches through" the reference for methods like `.len()`).
+
+:::note
+The process of borrowing a value through a reference is called ***borrowing*** — think of it like borrowing a book from a library. You can read it (and, with special permission we'll cover next lesson, even write notes in it), but you're not its owner, and you're expected to return it intact. `length` "borrows" `text` temporarily, uses it to compute the length, then automatically "gives it back" once the function ends — `main` never loses ownership of `text`.
+:::
+
+## Why Does This Fix the Last Lesson's Problem?
+
+Recall `print_string(s: String)`, which made `s` in `main` invalid after being called? Compare it to a version using a reference:
+
+```rust
+fn print_string(s: &String) {
+    println!("{}", s);
+}
+
+fn main() {
+    let s = String::from("hello world");
+    print_string(&s);
+    println!("{}", s);
+}
+```
+
+```
+hello world
+hello world
+```
+
+No more need to manually return ownership — because ownership never transferred at all. `print_string` only "borrows briefly", `main` remains `s`'s owner the whole time.
+
+:::tip
+Rule of thumb: if a function only needs to **read** or temporarily use a value (it doesn't need to own it forever), make its parameter take a reference (`&Type`) rather than the type itself. This is an extremely common pattern in idiomatic Rust code.
+:::
+
+## Common Mistakes
+
+1. **Forgetting the `&` when calling a function that expects a reference:** If a function's signature takes `&String` but you call it with `length(text)` (no `&`), the compiler rejects it because the types don't match (`String` isn't `&String`).
+
+2. **Assuming a reference is the same as `.clone()`:** Both keep `text` usable afterward, but the mechanism is very different — `.clone()` copies the entire data (which can be expensive for large data), while a reference just "points" to the same data without copying anything, making it far cheaper.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u5l3-ex1"
+  title="Compute Length with a Reference"
+  description="Complete the length function, which takes a reference to a String and returns its length, then call it with &text."
+  type="code-output"
+  expectedOutput="11"
+  starterCode={`fn length(s: &String) -> usize {
+    s.len()
+}
+
+fn main() {
+    let text = String::from("Learn Rust!");
+    println!("{}", length(&text));
+}`}
+  hints={["This code is actually already correct — try running it first.", "\"Learn Rust!\" has 11 characters, counting the space and the exclamation mark."]}
+  explanation="length(&text) borrows text through a reference without transferring its ownership. s.len() computes the length of the string 'Learn Rust!', which is 11 characters."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u5l3-ex2"
+  title="Why Doesn't a Reference Transfer Ownership?"
+  description="Why doesn't calling a function with &text (a reference) make text invalid afterward, unlike calling it with text directly?"
+  type="multiple-choice"
+  options={["Because a reference only 'borrows' access to the data, ownership stays with the original variable", "Because & makes Rust automatically copy the data", "Because references and ownership are actually the same thing", "Because text has the Copy type, so it's always copied"]}
+  correctIndex={0}
+  hints={["Recall the library book analogy — you don't become the book's owner by borrowing it.", "A function taking &String only 'borrows' that string temporarily."]}
+  explanation="A reference (&) lets a function borrow access to data without taking over its ownership. The original owner (the variable outside the function) stays the owner the whole time, so it remains valid to use after the function finishes."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u5l3-ex3"
+  title="Complete the Reference Parameter"
+  description="Complete the length function's signature so it takes a reference to a String, instead of taking full ownership."
+  type="fill-blank"
+  template="fn length(s: {{BLANK}}String) -> usize { s.len() }"
+  blanks={["&"]}
+  hints={["The reference symbol is written right before the type name."]}
+  explanation="s: &String makes the parameter take a reference (a borrow) to a String, instead of taking full ownership of it."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Reference type | `&String`, `&i32`, etc. |
+| Creating a reference | `&text` |
+| Effect on ownership | Not transferred — just "borrowed" temporarily |
+| Methods still callable through a reference | `s.len()` even though `s: &String` |
+
+The references you learned here are **immutable** — you can only *read* through them, not change their contents. The next lesson covers **mutable references** (`&mut`) — a way to borrow with permission to change the borrowed data, plus one strict rule that sits at the heart of Rust's concurrency safety.

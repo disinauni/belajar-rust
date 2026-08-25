@@ -1,0 +1,146 @@
+---
+title: "Return Values & Expressions"
+unit: 4
+lesson: 3
+description: "Returning values from a function via implicit return (expressions) and explicit return"
+objectives:
+  - "Declare functions with a return type"
+  - "Understand the difference between an expression (no semicolon) and a statement (semicolon) as a return value"
+  - "Use explicit return"
+estimatedTime: 30
+prerequisites: ["unit-4/02-parameter-dan-tipe"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["function", "return", "expression", "statement"]
+---
+
+# Return Values & Expressions
+
+So far our functions have only printed results with `println!` inside them. But often we want a function to **return** a value, so it can be used further by whatever called it — stored in a variable, or used in another calculation.
+
+## A Function with a Return Value
+
+```rust
+fn square(x: i32) -> i32 {
+    x * x
+}
+
+fn main() {
+    println!("{}", square(5));
+}
+```
+
+```
+25
+```
+
+## Breaking Down the Code
+
+**`fn square(x: i32) -> i32`** — the arrow `->` followed by a type (`i32`) declares: "this function returns a value of type `i32`".
+
+**`x * x`** — notice there's **no semicolon** on this line, and it's the **last** line in the function's block. This is how Rust returns a value *implicitly*: the last line without a `;` automatically becomes the function's return value.
+
+## Expressions vs. Statements
+
+This is one of the most important concepts in Rust, and explains why a semicolon matters so much:
+
+- An **expression** produces a value. Examples: `5 + 3`, `x * x`, and even a block `{ ... }` can be an expression if its last line has no `;`.
+- A **statement** does something but does **not** produce a value. Examples: `let x = 5;`, or any expression followed by `;` (the semicolon turns an expression into a statement, discarding its value).
+
+```rust
+fn main() {
+    let y = {
+        let x = 3;
+        x + 1
+    };
+    println!("y = {}", y);
+}
+```
+
+```
+y = 4
+```
+
+The block `{ let x = 3; x + 1 }` here is an **expression** — its value is the value of the last line (`x + 1`, no `;`), which is `4`. That value then gets stored into `y`. You've already seen this exact pattern in Unit 2: `if`/`else` as an expression works on the **exact same** principle.
+
+:::note
+This also explains why `match` (Unit 2) can directly produce a value stored into a variable — `match` is an expression, and each of its arms (without a trailing `;`) is the return value of whichever arm matched.
+:::
+
+## Explicit Return with `return`
+
+You can also return a value explicitly with the `return` keyword — this **requires** a semicolon:
+
+```rust
+fn square_v2(x: i32) -> i32 {
+    return x * x;
+}
+```
+
+:::tip
+Common convention in Rust: use implicit return (last line, no `;`) for the normal case, and use explicit `return` only to **exit early** from a function (for example, inside an `if` for a special case). We'll use this "early return" pattern a lot later, in Unit 8 (error handling).
+:::
+
+## Common Mistakes
+
+1. **Adding a semicolon to the last line that was supposed to be the return value:** This is the single most common Rust mistake for beginners. A semicolon turns an expression into a statement, so its value gets "discarded" and the function ends up returning `()` (the empty/unit type) — even though its signature promised `-> i32`. The compiler rejects this with a "mismatched types" error.
+
+2. **Forgetting to write the return type (`-> Type`) even though the function returns a value:** If you have a line without `;` at the end of a function but forgot to write `-> Type` in the signature, the compiler will also complain because the expectations don't line up.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u4l3-ex1"
+  title="Fix the Return Value"
+  description="The double function should return x * 2, but a misplaced semicolon makes it fail to compile. Fix it so the program prints 10."
+  type="code-output"
+  expectedOutput="10"
+  starterCode={`fn double(x: i32) -> i32 {
+    x * 2;
+}
+
+fn main() {
+    println!("{}", double(5));
+}`}
+  hints={["The last line of a function that's meant to be the return value must not end with a semicolon.", "Remove the semicolon after x * 2."]}
+  explanation="Removing the semicolon turns x * 2 from a statement (which has no value) into an expression whose value is returned as the function's result."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u4l3-ex2"
+  title="The Effect of a Semicolon"
+  description="What happens if the last line of a function (meant to be its return value) is given a trailing semicolon?"
+  type="multiple-choice"
+  options={["The expression turns into a statement, its value is discarded, and the function ends up returning () — usually causing a compile error", "Nothing changes at all, the compiler ignores the semicolon", "The program still runs fine, just slower", "Rust automatically removes the misplaced semicolon"]}
+  correctIndex={0}
+  hints={["A semicolon in Rust has meaning: it turns an expression into a statement.", "A statement produces no value — its 'value' becomes () (the unit type)."]}
+  explanation="A semicolon turns an expression into a statement, which has no value (it's the unit type ()). If a function promises to return a certain type (like i32) but its last line becomes a statement, the compiler rejects it with a mismatched types error."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u4l3-ex3"
+  title="Explicit Return"
+  description="Complete the square function using the explicit return keyword (not implicit return)."
+  type="fill-blank"
+  template="fn square(x: i32) -> i32 { {{BLANK}} x * x; }"
+  blanks={["return"]}
+  hints={["The keyword for explicit return is always followed by a semicolon at the end of its expression."]}
+  explanation="return x * x; explicitly returns the value x * x from the function, unlike implicit return which just writes x * x with no semicolon on the last line."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Signature with return type | `fn name(x: i32) -> i32 { ... }` |
+| Implicit return (expression) | Last line **without** `;` |
+| Explicit return | `return value;` (**with** `;`) |
+| Expression | Produces a value (`x + 1`) |
+| Statement | Produces no value (`let x = 5;`, or an expression + `;`) |
+
+Now you can return **one** value from a function. But what if you need to return **more than one** value at once — say, the minimum and maximum of two numbers? Next lesson covers **tuples** as the solution.

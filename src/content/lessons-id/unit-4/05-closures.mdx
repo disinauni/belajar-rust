@@ -1,0 +1,120 @@
+---
+title: "Closures"
+unit: 4
+lesson: 5
+description: "Mengenal closures — fungsi anonim ringkas yang bisa menangkap variabel dari lingkungannya"
+objectives:
+  - "Menulis closure dengan sintaks |parameter| ekspresi"
+  - "Memahami bagaimana closure menangkap (capture) variabel dari scope sekitarnya"
+estimatedTime: 35
+prerequisites: ["unit-4/04-tuple-return"]
+difficulty: "beginner"
+tags: ["closure", "function", "capture"]
+---
+
+# Closures
+
+Selain fungsi bernama dengan `fn`, Rust punya cara lain menulis "blok kode yang bisa dipanggil": **closure** — fungsi anonim (tanpa nama) yang ringkas, dan punya satu kemampuan istimewa yang tidak dimiliki fungsi biasa: bisa **menangkap** (*capture*) variabel dari lingkungan sekitarnya.
+
+## Closure Pertamamu
+
+```rust
+fn main() {
+    let tambah_satu = |x| x + 1;
+    println!("{}", tambah_satu(5));
+
+    let faktor = 3;
+    let kali = |x: i32| x * faktor;
+    println!("{}", kali(4));
+}
+```
+
+```
+6
+12
+```
+
+## Bedah Kode
+
+**`|x| x + 1`** — ini closure: parameter ditulis di antara dua tanda pipe `|...|` (bukan tanda kurung seperti fungsi biasa), diikuti ekspresi tubuhnya. Closure ini menerima `x`, mengembalikan `x + 1`. Perhatikan tidak ada tipe parameter dituliskan — di sini Rust **bisa** menebak tipenya dari cara closure dipakai (beda dari fungsi biasa yang tipe parameternya wajib eksplisit).
+
+**`let tambah_satu = |x| x + 1;`** — closure disimpan ke variabel seperti nilai biasa, lalu dipanggil persis seperti fungsi: `tambah_satu(5)`.
+
+**`let faktor = 3; let kali = |x: i32| x * faktor;`** — ini bagian paling istimewa. Closure `kali` memakai `faktor`, sebuah variabel yang dideklarasikan **di luar** closure, di scope sekitarnya. Closure ini **menangkap** `faktor` dari lingkungannya — fungsi biasa (`fn`) **tidak bisa** melakukan ini, ia hanya bisa memakai parameter dan variabel yang dideklarasikan di dalam dirinya sendiri.
+
+:::note
+Kenapa `kali` perlu anotasi tipe (`|x: i32|`) sementara `tambah_satu` tidak? Rust bisa menebak tipe closure dari konteks pemakaian pertamanya — begitu closure dipakai sekali dengan tipe tertentu, tipe itu "terkunci" untuk seluruh closure tersebut. Kadang compiler butuh sedikit bantuan (seperti di `kali`) kalau konteksnya kurang jelas; menambahkan anotasi tipe secara eksplisit selalu aman dilakukan kapan saja.
+:::
+
+## Closure vs Fungsi Biasa
+
+| | Fungsi (`fn`) | Closure |
+|---|---|---|
+| Sintaks parameter | `(x: i32)` | `\|x\|` atau `\|x: i32\|` |
+| Tipe parameter | Wajib eksplisit | Bisa ditebak dari konteks |
+| Menangkap variabel sekitar | Tidak bisa | Bisa |
+| Biasa dipakai untuk | Logic bernama, dipakai berulang di banyak tempat | Logic singkat, sering "sekali pakai", diteruskan sebagai argumen |
+
+:::tip
+Kamu tidak perlu memilih salah satu secara permanen — closure sangat umum dipakai sebagai argumen untuk method seperti `.map()` atau `.filter()` (akan kita pelajari di Unit 6), sementara fungsi bernama lebih cocok untuk logic yang dipakai berulang di banyak tempat berbeda. Soal `move` closure (memindahkan ownership variabel yang ditangkap, bukan sekadar meminjamnya) akan kita bahas lebih detail nanti di Unit 9 (Concurrency), saat closure dikirim ke thread lain.
+:::
+
+## Kesalahan Umum
+
+1. **Memakai tanda kurung `()` alih-alih pipe `||` untuk parameter closure:** Closure **selalu** pakai `|...|`, bukan `(...)` seperti fungsi — `|x|` benar, `(x)` salah untuk closure.
+
+2. **Lupa bahwa closure yang menangkap variabel terikat pada scope-nya:** Kalau closure menangkap sebuah variabel, closure itu (dan variabel yang ditangkapnya) hanya valid selama variabel itu masih ada di scope — detail lebih dalam soal ini akan masuk akal setelah kamu mempelajari ownership di Unit 5.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u4l5-ex1"
+  title="Closure Kuadrat"
+  description="Lengkapi closure kuadrat yang menghitung x * x, lalu panggil dengan argumen 6."
+  type="code-output"
+  expectedOutput="36"
+  starterCode={`fn main() {
+    let kuadrat = |x: i32| x * x;
+    println!("{}", kuadrat(6));
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "6 * 6 = 36."]}
+  explanation="Closure kuadrat menerima x dan mengembalikan x * x. Dipanggil dengan kuadrat(6), hasilnya 6 * 6 = 36."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u4l5-ex2"
+  title="Kemampuan Unik Closure"
+  description="Apa kemampuan closure yang TIDAK dimiliki oleh fungsi biasa (fn)?"
+  type="multiple-choice"
+  options={["Menangkap (capture) variabel dari scope di sekitarnya", "Menerima parameter", "Mengembalikan nilai", "Dipanggil dengan tanda kurung ()"]}
+  correctIndex={0}
+  hints={["Ingat contoh closure kali yang memakai variabel faktor dari luar dirinya.", "Fungsi biasa hanya bisa memakai parameter dan variabel yang dideklarasikan di dalam dirinya sendiri."]}
+  explanation="Closure bisa menangkap (capture) variabel dari lingkungan sekitar tempat ia didefinisikan — kemampuan yang tidak dimiliki fungsi biasa (fn), yang hanya bisa mengakses parameter dan variabel lokalnya sendiri."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u4l5-ex3"
+  title="Lengkapi Closure"
+  description="Lengkapi closure kali_dua yang mengalikan parameternya dengan 2."
+  type="fill-blank"
+  template="let kali_dua = |x: i32| x {{BLANK}} 2;"
+  blanks={["*"]}
+  hints={["Operator perkalian di Rust sama seperti kebanyakan bahasa lain."]}
+  explanation="x * 2 mengalikan parameter x dengan 2 — operator * adalah operator perkalian standar."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Closure tanpa anotasi tipe | `\|x\| x + 1` |
+| Closure dengan anotasi tipe | `\|x: i32\| x * 2` |
+| Memanggil closure | `nama_closure(argumen)` |
+| Menangkap variabel sekitar | Closure bisa, fungsi biasa (`fn`) tidak bisa |
+
+Kamu sudah menyelesaikan semua konsep dasar fungsi: deklarasi, parameter, return value, tuple, dan closure. Saatnya menerapkan semuanya dalam project: **Batu Gunting Kertas**.

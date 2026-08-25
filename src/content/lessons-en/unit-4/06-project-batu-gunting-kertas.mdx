@@ -1,0 +1,118 @@
+---
+title: "Project: Rock Paper Scissors"
+unit: 4
+lesson: 6
+description: "Combining functions, parameters, return values, and match in a Rock Paper Scissors game"
+objectives:
+  - "Design a function with parameters and a return value for game logic"
+  - "Combine match with a tuple pattern to compare two choices"
+  - "Understand the playground's limitations around randomness and how to work around them"
+estimatedTime: 75
+prerequisites: ["unit-4/05-closures"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["project", "function", "match", "tuple-pattern", "integration"]
+---
+
+# Project: Rock Paper Scissors
+
+Time to combine everything you learned in Unit 4 — functions, parameters, return values, and tuples — into a classic game: **Rock Paper Scissors**.
+
+## Program Specification
+
+Our game will:
+
+1. Store the **player's choice** and the **computer's choice** (each one of `"rock"`, `"paper"`, or `"scissors"`)
+2. Determine the winner using a **function** that takes both choices as parameters
+3. Display both choices and the final result
+
+:::note
+**Why is the computer's choice still hardcoded?** Same as the Number Guessing project in Unit 2 — Judge0 (this site's playground) compiles code as a single `rustc` file, without support for external *crates* like [`rand`](https://crates.io/crates/rand). So there's no way to generate a truly random choice here. We hardcode the computer's choice so the result stays verifiable. This project's focus isn't really on randomness anyway, but on the **winner-determining logic** — that's the part that exercises your understanding of functions and `match`.
+:::
+
+## Stage 1: Planning
+
+**Data we need to store:**
+- The player's choice (`&str`: `"rock"`, `"paper"`, or `"scissors"`)
+- The computer's choice (`&str`, same as above — hardcoded)
+
+**Function we need to write:**
+- `determine_winner(player: &str, computer: &str) -> String` — compares the two choices, returns the result as text.
+
+**Winning rules:**
+- Rock beats Scissors
+- Scissors beats Paper
+- Paper beats Rock
+- Same choice = Tie
+
+## Stage 2: Comparing Two Choices with `match` + Tuples
+
+We already know `match` can match a single value — it turns out `match` can also match a **tuple**, by bundling the two values we want to compare into one `(player, computer)` tuple:
+
+```rust
+fn determine_winner(player: &str, computer: &str) -> String {
+    if player == computer {
+        return "Tie".to_string();
+    }
+    match (player, computer) {
+        ("rock", "scissors") => "Player wins".to_string(),
+        ("scissors", "paper") => "Player wins".to_string(),
+        ("paper", "rock") => "Player wins".to_string(),
+        _ => "Computer wins".to_string(),
+    }
+}
+
+fn main() {
+    let computer_choice = "scissors";
+    let player_choice = "rock";
+    println!("Player: {}", player_choice);
+    println!("Computer: {}", computer_choice);
+    println!("Result: {}", determine_winner(player_choice, computer_choice));
+}
+```
+
+```
+Player: rock
+Computer: scissors
+Result: Player wins
+```
+
+## Understanding the Code
+
+**`if player == computer { return "Tie".to_string(); }`** — handled first as a special case, using **early return** — the pattern you saw briefly in the return values lesson. If the choices match, the function stops right here and never reaches the `match` below.
+
+**`match (player, computer) { ("rock", "scissors") => ..., ... }`** — each arm matches a **pair** of values at once. `("rock", "scissors")` only matches when `player` is `"rock"` **and** `computer` is `"scissors"` simultaneously — much more compact than writing three nested `if`/`else if` statements.
+
+**`_ => "Computer wins".to_string()`** — the catch-all pattern. Since the "tie" case is already handled above, and the three "player wins" combinations are already listed explicitly, every remaining combination (like `("scissors", "rock")`, `("paper", "scissors")`, etc.) must mean the computer wins.
+
+**`.to_string()`** on every arm — because the function's return type is `String` (not `&str`), every string literal (`"Tie"`, `"Player wins"`, etc., whose native type is `&str`) needs to be explicitly converted into an owned `String` — the details of `String` vs `&str` will be covered in depth in Unit 5 and Unit 6.
+
+## Stage 3: Testing
+
+| Player | Computer | Expected Result |
+|---|---|---|
+| `"rock"` | `"scissors"` | `Player wins` |
+| `"rock"` | `"paper"` | `Computer wins` |
+| `"scissors"` | `"scissors"` | `Tie` |
+| `"paper"` | `"rock"` | `Computer wins` |
+| `"scissors"` | `"paper"` | `Player wins` |
+
+:::tip
+Every scenario in this table has been verified against a real Rust compiler, not just guessed. Try changing `player_choice` and `computer_choice` in the Stage 2 code, one at a time following the table, run it, and check the result — the best way to make sure your `match` logic really handles every case.
+:::
+
+## Reflection: What You've Learned
+
+| Concept | Used For |
+|---|---|
+| Functions with parameters (Unit 4.2) | `determine_winner(player: &str, computer: &str)` |
+| Return values (Unit 4.3) | Returning the match result as a `String` |
+| Early return | Handling the "Tie" case before any other logic |
+| `match` with a tuple pattern | Comparing two choices at once, compactly |
+| `&str` as a parameter | Borrowing a string without moving ownership (full details in Unit 5) |
+
+## Wrapping Up Unit 4
+
+Congratulations! You've finished **Unit 4: Functions**. You can now break a program into small, reusable pieces — with parameters, return values (including multiple return values via tuples), and closures for compact logic.
+
+But there's a question you might not have fully answered yet: why does `determine_winner` take `&str` (not `String`), and why did calls like `length(&text)` (not `length(text)`) in earlier examples always use an `&`? The answer lives in **Unit 5: Ownership & Borrowing** — Rust's most distinctive unit, which fully explains how Rust manages memory without a garbage collector.

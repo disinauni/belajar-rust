@@ -1,0 +1,141 @@
+---
+title: "Parameters & Types"
+unit: 4
+lesson: 2
+description: "Giving input to a function via parameters, and why Rust requires explicit types on parameters"
+objectives:
+  - "Declare functions with parameters"
+  - "Understand why parameter types must be written explicitly"
+estimatedTime: 30
+prerequisites: ["unit-4/01-apa-itu-fungsi"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["function", "parameter", "type-annotation"]
+---
+
+# Parameters & Types
+
+The `greet()` function from the last lesson always printed the exact same message — not very flexible. For a function to accept different data each time it's called, we need **parameters**.
+
+## A Function with Parameters
+
+```rust
+fn add(a: i32, b: i32) {
+    println!("{} + {} = {}", a, b, a + b);
+}
+
+fn main() {
+    add(3, 4);
+    add(10, -2);
+}
+```
+
+```
+3 + 4 = 7
+10 + -2 = 8
+```
+
+## Breaking Down the Code
+
+**`fn add(a: i32, b: i32)`** — `a` and `b` are **parameters**: variables whose values are filled in from outside, when the function is called. Each parameter is written `name: Type`, separated by commas if there's more than one.
+
+**`add(3, 4)`** — calls `add` with the **arguments** `3` and `4`. The value `3` goes into parameter `a`, the value `4` goes into parameter `b` — the order must match the order they were declared.
+
+:::note
+**Argument vs. Parameter** — these terms get mixed up a lot. A **parameter** is the variable name in the function's *declaration* (`a`, `b` in `fn add(a: i32, b: i32)`). An **argument** is the actual value sent when *calling* the function (`3`, `4` in `add(3, 4)`).
+:::
+
+## Why Must Parameter Types Be Written Out?
+
+Recall from Unit 1 that you could write `let x = 5;` without mentioning a type — Rust is smart enough to **infer** that `x` is an `i32` from the value `5`. But in function parameters, this **doesn't apply** — Rust **requires** you to write out every parameter's type explicitly.
+
+Watch what happens if we drop the parameter types:
+
+```rust
+fn add(a, b) {
+    println!("{}", a + b);
+}
+
+fn main() {
+    add(2, 3);
+}
+```
+
+This fails to compile:
+
+```
+error: expected one of `:`, `@`, or `|`, found `,`
+ --> main.rs:1:9
+  |
+1 | fn add(a, b) {
+  |         ^ expected one of `:`, `@`, or `|`
+  |
+  = note: anonymous parameters are removed in the 2018 edition (see RFC 1685)
+```
+
+:::tip
+Why is Rust so strict about this? Because a function is a **contract** — once a function is declared, anyone calling it (including you, months later) needs to know exactly what type of data it accepts, without having to read the function's body to guess. This makes code easier to understand, and lets the compiler catch type mistakes **before** the program ever runs.
+:::
+
+## Common Mistakes
+
+1. **Dropping parameter types (a habit from languages with full inference):** Rust always needs `name: Type` on every parameter — no exceptions.
+
+2. **Getting the argument order wrong when calling:** `add(4, 3)` and `add(3, 4)` can produce different results if the operation isn't commutative (like subtraction) — Rust doesn't match arguments by name, only by positional order.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u4l2-ex1"
+  title="Add the Type Annotations"
+  description="The code below fails to compile because the multiply function's parameters have no type annotations. Fix it so the program prints 42."
+  type="code-output"
+  expectedOutput="42"
+  starterCode={`fn multiply(a, b) {
+    println!("{}", a * b);
+}
+
+fn main() {
+    multiply(6, 7);
+}`}
+  hints={["Every parameter needs an explicit type, written name: Type.", "Change (a, b) to (a: i32, b: i32)."]}
+  explanation="Function parameters in Rust require explicit type annotations — (a: i32, b: i32) tells the compiler both parameters are 32-bit integers."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u4l2-ex2"
+  title="Why Are Parameter Types Required?"
+  description="Why does Rust require explicit type annotations on function parameters, when regular variables (let) can rely on type inference?"
+  type="multiple-choice"
+  options={["So a function becomes a clear contract — callers know exactly what type is expected without reading the function body", "Because Rust has no type inference capability at all", "Purely a historical reason, no technical benefit", "So the program runs faster at runtime"]}
+  correctIndex={0}
+  hints={["Think of a function as a 'contract' between the one defining it and the ones calling it.", "Rust is actually great at type inference for variables — it just deliberately doesn't apply it to function parameters."]}
+  explanation="Requiring explicit types on parameters makes a function's signature clear documentation, and lets the compiler catch type errors right at the call site instead of guessing from the function's body."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u4l2-ex3"
+  title="Complete the Parameter Type"
+  description="Complete the type annotation for the second parameter of the add function."
+  type="fill-blank"
+  template="fn add(a: i32, b: {{BLANK}}) -> i32 { a + b }"
+  blanks={["i32"]}
+  hints={["Both parameters get added together, so they must share the same number type."]}
+  explanation="b: i32 completes the function signature so both parameters (a and b) are i32, consistent with the addition operation inside."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Function with parameters | `fn add(a: i32, b: i32) { }` |
+| Calling with arguments | `add(3, 4)` |
+| Parameter type annotation | Required, written `name: Type` |
+| Without a type annotation | Compile error: `expected one of ':', '@', or '\|'` |
+
+Now our functions can accept data, but they still can't **return** a result to their caller — we're still relying on `println!` inside the function. Next lesson, we cover **return values** — how a function can hand back a value for further use.

@@ -1,0 +1,129 @@
+---
+title: "Slices"
+unit: 5
+lesson: 5
+description: "Grabbing a chunk out of a String or array without copying its data, and understanding &str vs String"
+objectives:
+  - "Create a string slice using range syntax"
+  - "Understand the difference between &str and String"
+  - "Create a slice from an array"
+estimatedTime: 35
+prerequisites: ["unit-5/04-mutable-references"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["slice", "str", "string", "array"]
+---
+
+# Slices
+
+Sometimes you don't need an entire `String` or array, just **part** of it. A **slice** is a reference to a contiguous part of data, without needing to copy it.
+
+## String Slices
+
+```rust
+fn main() {
+    let text = String::from("Rust is fun");
+    let first_word = &text[0..4];
+    println!("{}", first_word);
+}
+```
+
+```
+Rust
+```
+
+**`&text[0..4]`** — takes a slice from index `0` up to `4` (not including index `4` — similar to the `..` pattern you learned in Unit 3 for ranges, *exclusive* at the upper end). The type of `first_word` here is `&str` (read "string slice"), **not** `String`.
+
+:::note
+Recall that back in Unit 1, you got a brief preview: "there are two kinds of strings in Rust". Here's the answer. **`String`** is a type that *owns* its data on the heap (it can grow, be moved, etc. — everything you learned throughout this unit). **`&str`** is a **reference** to a sequence of characters (it can be part of a `String`, or a string literal like `"hello"` written directly in your code — a string literal is actually always of type `&str`).
+:::
+
+## `&str` as a Parameter — Why More Flexible?
+
+Recall functions like `length(s: &str)` you could write (as a variant of `&String` from the last lesson) — a common pattern in idiomatic Rust is to accept `&str` rather than `&String` as a parameter, because `&str` can accept **both** a `&String` (Rust converts it automatically) **and** a string literal directly, making the function more flexible to use in more situations.
+
+## Slicing an Array
+
+The slice concept isn't just for strings — arrays and (later) `Vec` can be sliced the same way:
+
+```rust
+fn main() {
+    let numbers = [10, 20, 30, 40, 50];
+    let part = &numbers[1..4];
+    println!("{:?}", part);
+}
+```
+
+```
+[20, 30, 40]
+```
+
+`&numbers[1..4]` takes the elements at indices `1`, `2`, `3` (again, index `4` is not included) — the type of `part` here is `&[i32]` (a slice of `i32`).
+
+:::tip
+You can use `..` without a number on either or both sides to mean "from the start" or "to the end": `&numbers[..3]` is the same as `&numbers[0..3]`, and `&numbers[2..]` means "from index 2 to the end of the array". `&numbers[..]` (no numbers at all) means the whole array.
+:::
+
+## Common Mistakes
+
+1. **Assuming `&str` and `String` are the same type:** They're closely related but different — `String` owns its data (you can `.push_str()`, it can grow, etc.), `&str` is just a reference (can't be changed, can't grow). Sometimes you need `.to_string()` to convert `&str` into `String`, or `&text` / `.as_str()` to go the other direction.
+
+2. **Miscalculating slice range boundaries:** Remember the end boundary is **exclusive** — `&text[0..4]` takes 4 characters (indices 0, 1, 2, 3), not 5.
+
+3. **Slicing at a boundary that isn't a valid character separator (for Unicode text):** This is an advanced edge case rarely encountered with plain ASCII text (like the examples in this lesson), but good to know: string slicing operates on **bytes**, not characters — for text with multi-byte characters (like emoji or certain letters), slicing at the wrong position can cause a runtime panic.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u5l5-ex1"
+  title="Take a String Slice"
+  description="Complete the code to take the first 5 characters of the word 'programming' using a slice."
+  type="code-output"
+  expectedOutput="progr"
+  starterCode={`fn main() {
+    let text = String::from("programming");
+    let chunk = &text[0..5];
+    println!("{}", chunk);
+}`}
+  hints={["This code is actually already correct — try running it first.", "Index 0 through 5 (not including 5) takes the first 5 characters: p-r-o-g-r."]}
+  explanation="&text[0..5] takes a slice from index 0 to 5 (not including index 5), producing the first 5 characters: 'progr'."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u5l5-ex2"
+  title="The Difference Between String and &str"
+  description="What is the main difference between String and &str in Rust?"
+  type="multiple-choice"
+  options={["String owns its own heap data and can grow; &str is a reference to text data it doesn't own", "String and &str are actually identical types with different names", "&str can only be used for numbers, String for text", "String is always faster than &str in every situation"]}
+  correctIndex={0}
+  hints={["Think about who owns the data.", "String can be used to call push_str to add text; &str can't be changed."]}
+  explanation="String is a type that owns its own text data on the heap, and can grow and change. &str is a reference to text data (either part of a String, or a string literal) without owning its own data."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u5l5-ex3"
+  title="Complete the Array Slice"
+  description="Complete the code to take a slice of the numbers array, elements at indices 1 through 3."
+  type="fill-blank"
+  template="let part = {{BLANK}}numbers[1..4];"
+  blanks={["&"]}
+  hints={["A slice is always created through a reference, marked by a symbol before the variable name."]}
+  explanation="&numbers[1..4] creates a slice (a reference to part of the array) from index 1 up to 4 (not including index 4)."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| String slice | `&text[0..4]` → type `&str` |
+| Array slice | `&numbers[1..4]` → type `&[i32]` |
+| Range without a start bound | `&text[..4]` |
+| Range without an end bound | `&text[4..]` |
+| `String` vs `&str` | `String` owns its data; `&str` is a reference |
+
+You've now covered references, mutable references, and slices. There's one question that might still be nagging at you: how does Rust make sure a reference **never** points to data that's already gone? That's answered in the last concept lesson before the project: **lifetimes**.

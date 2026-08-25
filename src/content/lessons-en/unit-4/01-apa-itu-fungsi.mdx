@@ -1,0 +1,118 @@
+---
+title: "What is a Function?"
+unit: 4
+lesson: 1
+description: "Meet fn as a way to package code you can reuse over and over"
+objectives:
+  - "Understand why functions are needed in a program"
+  - "Declare and call a simple function with fn"
+estimatedTime: 25
+prerequisites: ["unit-3/06-project-pola-bintang"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["function", "fn", "basics"]
+---
+
+# What is a Function?
+
+Think back to the Calculator (Unit 1) and Number Guessing (Unit 2) projects: there was a pattern of code written over and over — like "create an empty `String`, read input, `.trim()`". Writing the same pattern repeatedly is tiring and error-prone whenever something needs to change. A **function** is the fix: you package up a chunk of code into one named "unit", then just call its name whenever you need it.
+
+## Your First Function
+
+```rust
+fn greet() {
+    println!("Hello from a function!");
+}
+
+fn main() {
+    println!("Before calling the function");
+    greet();
+    println!("After calling the function");
+}
+```
+
+```
+Before calling the function
+Hello from a function!
+After calling the function
+```
+
+## Breaking Down the Code
+
+**`fn greet() { ... }`** — declares a new function named `greet`. The `fn` keyword is always followed by the function name, parentheses `()` (where parameters go — more on that next lesson), then a code block `{ }` containing what this function does.
+
+**`greet();`** inside `main()` — this is how you **call** a function: write its name followed by parentheses. When this line runs, the program "jumps" into `greet`, runs everything inside it, then returns to the line right after `greet();` was called.
+
+You've actually been using functions since your very first lesson — `main()` itself is a function! The difference is `main()` gets called automatically by Rust when the program starts, while you call `greet()` yourself, explicitly.
+
+:::note
+A function can be declared **anywhere** in the file, even after the place where it's called — unlike some languages that require a function to be declared before it's used. The Rust compiler reads the whole file before running anything, so the order of function declarations doesn't matter.
+:::
+
+## Why Functions Matter
+
+:::tip
+Three main reasons to use functions: **(1) Reuse** — write it once, call it many times. **(2) Organization** — a large program is easier to read once it's broken into small functions that each have one clear job. **(3) Testing** — small functions are easier to test individually than one giant block of code.
+:::
+
+## Common Mistakes
+
+1. **Forgetting the parentheses when calling a function:** Writing `greet;` instead of `greet();` doesn't call the function — in Rust, that's actually treated as referring to the function itself as a value (an advanced concept you don't need to worry about yet), not running it. Always include `()` when calling.
+
+2. **Putting important logic outside any function (loose at the top level of the file):** In Rust, code you want to run must live inside some function (usually `main()`) — unlike some scripting languages that allow "loose" top-level code.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u4l1-ex1"
+  title="Call the Function"
+  description="The function greet_warmly is defined but never called. Add the call inside main so the program prints `Learning Rust is awesome!`."
+  type="code-output"
+  expectedOutput="Learning Rust is awesome!"
+  starterCode={`fn greet_warmly() {
+    println!("Learning Rust is awesome!");
+}
+
+fn main() {
+    // call greet_warmly here
+}`}
+  hints={["Call a function by writing its name followed by parentheses.", "Add the line greet_warmly(); inside fn main()."]}
+  explanation="greet_warmly(); calls the already-defined function, running the println! inside it."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u4l1-ex2"
+  title="The Function Keyword"
+  description="Which keyword is used to declare a function in Rust?"
+  type="multiple-choice"
+  options={["fn", "function", "def", "func"]}
+  correctIndex={0}
+  hints={["It's short for 'function', but written very briefly.", "You've been using it since fn main() in your very first lesson."]}
+  explanation="fn is Rust's keyword for declaring a function, as in fn main() or fn greet()."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u4l1-ex3"
+  title="Complete the Function Declaration"
+  description="Complete the empty function declaration named show_message."
+  type="fill-blank"
+  template="{{BLANK}} show_message() { }"
+  blanks={["fn"]}
+  hints={["The keyword for declaring a function comes first, before the function name."]}
+  explanation="fn show_message() { } declares a new function named show_message with an empty body."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Empty function declaration | `fn name() { }` |
+| Calling a function | `name();` |
+| `main()` | The special function, called automatically when the program starts |
+
+The function above can't receive any data from outside yet. In the next lesson, we'll learn about **parameters** — a way to give a function "input" so its behavior can vary depending on the value it's sent.

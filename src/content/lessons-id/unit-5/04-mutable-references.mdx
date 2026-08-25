@@ -1,0 +1,152 @@
+---
+title: "Mutable References"
+unit: 5
+lesson: 4
+description: "Meminjam sebuah value dan diberi izin mengubahnya lewat &mut, plus aturan satu mutable reference"
+objectives:
+  - "Membuat dan memakai mutable reference dengan &mut"
+  - "Memahami aturan satu mutable reference dalam satu waktu, dan kenapa aturan ini ada"
+estimatedTime: 35
+prerequisites: ["unit-5/03-referensi-dan-borrowing"]
+difficulty: "beginner"
+tags: ["reference", "mutable", "borrowing", "data-race"]
+---
+
+# Mutable References
+
+Referensi biasa (`&`) di lesson sebelumnya hanya untuk **membaca**. Kalau kamu ingin sebuah fungsi meminjam value dan **mengubahnya**, kamu butuh **mutable reference**, ditulis `&mut`.
+
+## Meminjam untuk Mengubah
+
+```rust
+fn tambah_seru(s: &mut String) {
+    s.push_str("!");
+}
+
+fn main() {
+    let mut teks = String::from("Halo");
+    tambah_seru(&mut teks);
+    println!("{}", teks);
+}
+```
+
+```
+Halo!
+```
+
+## Bedah Kode
+
+**`let mut teks = ...`** — `teks` harus dideklarasikan `mut` di `main`. Kamu tidak bisa membuat mutable reference dari variabel yang immutable — masuk akal, karena kalau `teks` sendiri tidak boleh diubah, tidak seharusnya ada cara "menyelundup" mengubahnya lewat referensi.
+
+**`fn tambah_seru(s: &mut String)`** — parameter bertipe `&mut String`: referensi yang boleh dipakai mengubah data yang ditunjuknya.
+
+**`tambah_seru(&mut teks)`** — memanggil dengan `&mut teks` (bukan cuma `&teks`), eksplisit meminta izin "pinjam dan boleh ubah".
+
+**`s.push_str("!")`** — di dalam fungsi, `s.push_str(...)` menambahkan teks ke `String` yang dipinjam — perubahan ini **terlihat** juga di `teks` milik `main`, karena `s` menunjuk ke data yang sama persis, cuma dipinjam.
+
+## Aturan Ketat: Hanya Satu Mutable Reference
+
+Ini bagian paling penting dari lesson ini. Rust membatasi: **dalam satu scope, hanya boleh ada SATU mutable reference AKTIF ke sebuah value dalam satu waktu** (atau, sebagai alternatif, boleh ada banyak referensi immutable sekaligus — tapi tidak boleh mencampur mutable dengan immutable).
+
+```rust
+fn main() {
+    let mut teks = String::from("Halo");
+    let r1 = &mut teks;
+    let r2 = &mut teks;
+    println!("{}, {}", r1, r2);
+}
+```
+
+Kode ini **gagal compile**:
+
+```
+error[E0499]: cannot borrow `teks` as mutable more than once at a time
+ --> main.rs:4:14
+  |
+3 |     let r1 = &mut teks;
+  |              --------- first mutable borrow occurs here
+4 |     let r2 = &mut teks;
+  |              ^^^^^^^^^ second mutable borrow occurs here
+5 |     println!("{}, {}", r1, r2);
+  |                        -- first borrow later used here
+```
+
+## Kenapa Aturan Ini Ada?
+
+Bayangkan kalau Rust **mengizinkan** dua mutable reference aktif sekaligus ke data yang sama. Kalau kedua referensi itu dipakai untuk **mengubah data secara bersamaan** (misalnya di dua thread berbeda — topik Unit 9), hasilnya bisa jadi tidak terduga: keduanya "berebut" mengubah data yang sama di waktu yang sama, menghasilkan bug yang disebut ***data race*** — salah satu kelas bug paling sulit dilacak dalam pemrograman, karena hasilnya bisa berbeda-beda setiap kali program dijalankan.
+
+:::note
+Aturan "satu mutable reference dalam satu waktu" mencegah data race **di level compile-time**, bahkan untuk kode yang sepenuhnya sekuensial seperti contoh di atas (bukan cuma untuk kode yang benar-benar multi-thread). Ini pondasi penting untuk Unit 9 (Concurrency) — Rust sering disebut menawarkan *"fearless concurrency"* karena aturan-aturan ownership dan borrowing ini sudah mencegah kelas bug data race **sebelum** kamu bahkan mulai menulis kode multi-thread.
+:::
+
+:::tip
+Aturan ini terasa ketat di awal, tapi dalam praktiknya jarang jadi masalah — kamu biasanya hanya perlu satu mutable reference aktif dalam satu waktu untuk mengubah sesuatu, lalu selesai (referensinya tidak dipakai lagi) sebelum membuat referensi lain. Kalau compiler menolak kodemu karena aturan ini, itu biasanya sinyal ada potensi bug data race yang baru saja diselamatkan dari kamu.
+:::
+
+## Kesalahan Umum
+
+1. **Membuat dua `&mut` aktif ke value yang sama dalam satu waktu:** Solusinya biasanya menata ulang kode supaya satu mutable reference "selesai dipakai" (tidak dipakai lagi setelahnya) sebelum membuat yang berikutnya.
+
+2. **Lupa `mut` di deklarasi variabel sebelum membuat `&mut` darinya:** `&mut teks` hanya valid kalau `teks` sendiri dideklarasikan dengan `let mut`.
+
+3. **Mencampur referensi immutable dan mutable ke value yang sama secara bersamaan:** Sama seperti dua `&mut`, mencoba punya `&teks` (immutable) dan `&mut teks` (mutable) yang aktif bersamaan juga akan ditolak compiler dengan alasan yang sama.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u5l4-ex1"
+  title="Ubah String Lewat Mutable Reference"
+  description="Lengkapi fungsi tambah_seru yang menambahkan tanda seru ke String lewat mutable reference, lalu panggil dari main."
+  type="code-output"
+  expectedOutput="Halo!"
+  starterCode={`fn tambah_seru(s: &mut String) {
+    s.push_str("!");
+}
+
+fn main() {
+    let mut teks = String::from("Halo");
+    tambah_seru(&mut teks);
+    println!("{}", teks);
+}`}
+  hints={["Kode ini sebenarnya sudah benar — coba jalankan dulu.", "push_str menambahkan potongan teks ke akhir String yang dipinjam secara mutable."]}
+  explanation="tambah_seru menerima &mut String, meminjam teks dengan izin mengubah. s.push_str(...) menambahkan tanda seru langsung ke data yang dipinjam, sehingga teks di main juga berubah menjadi 'Halo!'."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u5l4-ex2"
+  title="Kenapa Dua Mutable Reference Dilarang?"
+  description="Kenapa Rust melarang dua &mut aktif ke value yang sama dalam satu waktu?"
+  type="multiple-choice"
+  options={["Untuk mencegah data race — dua referensi yang bisa sama-sama mengubah data yang sama secara tak terduga", "Karena Rust tidak mendukung mengubah data sama sekali", "Karena membuat program berjalan lebih lambat", "Aturan ini hanya berlaku untuk tipe angka, bukan String"]}
+  correctIndex={0}
+  hints={["Bayangkan dua bagian kode yang sama-sama mengira mereka 'satu-satunya' yang boleh mengubah data.", "Istilah untuk bug ini adalah data race."]}
+  explanation="Membatasi hanya satu mutable reference aktif dalam satu waktu mencegah data race — situasi di mana dua bagian kode bisa sama-sama mengubah data yang sama secara bersamaan, menghasilkan bug yang tidak terduga dan sulit dilacak. Rust mendeteksi potensi masalah ini saat compile, sebelum program pernah dijalankan."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u5l4-ex3"
+  title="Lengkapi Parameter Mutable Reference"
+  description="Lengkapi signature fungsi tambah_seru agar menerima mutable reference ke String."
+  type="fill-blank"
+  template='fn tambah_seru(s: {{BLANK}} String) { s.push_str("!"); }'
+  blanks={["&mut"]}
+  hints={["Dua kata yang menandai referensi yang boleh dipakai mengubah data, ditulis sebelum nama tipe."]}
+  explanation="s: &mut String membuat parameter menerima mutable reference — pinjaman yang boleh dipakai mengubah data yang ditunjuknya, bukan cuma membaca."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Tipe mutable reference | `&mut String` |
+| Membuat mutable reference | `&mut teks` (butuh `teks` dideklarasikan `let mut`) |
+| Aturan mutable reference | Hanya **satu** `&mut` aktif dalam satu waktu per value |
+| Kalau dilanggar | Compile error `E0499: cannot borrow ... as mutable more than once` |
+| Manfaat aturan ini | Mencegah data race, fondasi *fearless concurrency* |
+
+Kamu sudah menguasai dua jenis referensi: immutable (`&`) dan mutable (`&mut`). Lesson berikutnya membahas **slice** — cara mengambil "potongan" dari `String` atau koleksi data tanpa menyalin seluruhnya, sekaligus tipe `&str` yang sudah beberapa kali muncul sejak Unit 1.

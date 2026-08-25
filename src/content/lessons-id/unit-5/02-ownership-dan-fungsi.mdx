@@ -1,0 +1,171 @@
+---
+title: "Ownership & Fungsi"
+unit: 5
+lesson: 2
+description: "Memahami bagaimana ownership berpindah saat value dilewatkan ke fungsi, dan bagaimana mengembalikannya"
+objectives:
+  - "Memahami bahwa melewatkan String ke fungsi memindahkan ownership-nya"
+  - "Mengembalikan ownership dari fungsi supaya variabel asal tetap bisa dipakai"
+  - "Membandingkan perilaku ini dengan tipe Copy seperti i32"
+estimatedTime: 30
+prerequisites: ["unit-5/01-apa-itu-ownership"]
+difficulty: "beginner"
+tags: ["ownership", "move", "function", "copy"]
+---
+
+# Ownership & Fungsi
+
+Lesson sebelumnya, kamu melihat `let s2 = s1;` memindahkan ownership. Ternyata **memanggil fungsi dengan argumen bekerja dengan aturan yang sama persis** — dan ini menjelaskan kenapa beberapa fungsi di unit-unit sebelumnya ditulis dengan cara tertentu.
+
+## Melewatkan String ke Fungsi
+
+```rust
+fn cetak_string(s: String) {
+    println!("{}", s);
+}
+
+fn main() {
+    let s = String::from("halo dunia");
+    cetak_string(s);
+    println!("{}", s);
+}
+```
+
+Kode ini **gagal compile**:
+
+```
+error[E0382]: borrow of moved value: `s`
+ --> main.rs:8:20
+  |
+6 |     let s = String::from("halo dunia");
+  |         - move occurs because `s` has type `String`, which does not implement the `Copy` trait
+7 |     cetak_string(s);
+  |                  - value moved here
+8 |     println!("{}", s);
+  |                    ^ value borrowed here after move
+```
+
+## Kenapa Ini Terjadi?
+
+Memanggil `cetak_string(s)` **memindahkan** kepemilikan `s` ke parameter `s` di dalam fungsi `cetak_string` — persis seperti `let s2 = s1;` di lesson sebelumnya. Begitu fungsi selesai dijalankan, parameter `s` di dalam `cetak_string` keluar scope dan datanya dibersihkan. Variabel `s` di `main` sudah tidak valid lagi sejak baris `cetak_string(s);` dipanggil — makanya `println!("{}", s);` setelahnya gagal compile.
+
+:::note
+Ini konsisten dengan tiga aturan ownership: hanya boleh ada satu owner dalam satu waktu. Begitu `s` "diserahkan" ke fungsi lain, `main` tidak lagi jadi owner-nya.
+:::
+
+## Solusi: Kembalikan Ownership-nya
+
+Kalau kamu masih butuh memakai value-nya setelah dilewatkan ke fungsi, salah satu caranya adalah fungsi tersebut **mengembalikan** ownership-nya kembali:
+
+```rust
+fn cetak_dan_kembalikan(s: String) -> String {
+    println!("{}", s);
+    s
+}
+
+fn main() {
+    let s = String::from("halo dunia");
+    let s = cetak_dan_kembalikan(s);
+    println!("Masih bisa dipakai: {}", s);
+}
+```
+
+```
+halo dunia
+Masih bisa dipakai: halo dunia
+```
+
+**`let s = cetak_dan_kembalikan(s);`** — perhatikan `s` dideklarasikan ulang dengan `let` (ini *shadowing*, sudah kamu lihat sekilas di Unit 1). Value `s` yang lama di-*move* masuk ke fungsi, lalu fungsi mengembalikan (dan memindahkan lagi) ownership-nya ke `s` yang baru. Hasilnya: `s` tetap bisa dipakai setelah pemanggilan fungsi, karena ownership-nya "kembali" ke `main`.
+
+:::tip
+Pola "kembalikan value yang sama supaya tetap bisa dipakai" ini valid, tapi cukup merepotkan kalau harus dilakukan di setiap fungsi. Untungnya ada cara yang jauh lebih praktis: **meminjam** (*borrowing*) dengan `&`, alih-alih memindahkan ownership sepenuhnya — inilah topik lesson berikutnya.
+:::
+
+## Bandingkan dengan Tipe `Copy`
+
+```rust
+fn cetak_angka(n: i32) {
+    println!("{}", n);
+}
+
+fn main() {
+    let n = 5;
+    cetak_angka(n);
+    println!("Masih bisa dipakai: {}", n);
+}
+```
+
+```
+5
+Masih bisa dipakai: 5
+```
+
+Kode ini berhasil normal **tanpa** perlu mengembalikan apa pun! Karena `i32` mengimplementasikan trait `Copy` (dari lesson sebelumnya), `cetak_angka(n)` **menyalin** nilai `n`, bukan memindahkan kepemilikannya. Variabel `n` di `main` tetap valid setelah pemanggilan fungsi.
+
+Ini juga menjelaskan kenapa semua contoh fungsi dengan parameter `i32` di Unit 4 (`tambah`, `kuadrat`, `bagi`, dll.) tidak pernah menunjukkan masalah ownership apa pun — kamu sudah memakai tipe `Copy` sepanjang waktu tanpa sadar!
+
+## Kesalahan Umum
+
+1. **Melewatkan `String` (atau tipe non-`Copy` lain) ke fungsi lalu mencoba memakai variabel aslinya lagi:** Ini kesalahan paling umum saat baru belajar ownership — solusi paling sederhana untuk sekarang adalah fungsi mengembalikan ownership-nya kembali (seperti contoh di atas), tapi solusi yang lebih praktis (borrowing) akan kamu pelajari di lesson berikutnya.
+
+2. **Mengira semua parameter fungsi berperilaku sama:** Parameter bertipe `Copy` (`i32`, `f64`, `bool`, `char`) selalu aman dipakai lagi setelah fungsi dipanggil. Parameter bertipe non-`Copy` (`String`, dan nanti `Vec`) di-*move* kecuali kamu meminjamnya dengan `&`.
+
+## Latihan
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u5l2-ex1"
+  title="Kenapa Error Setelah Memanggil Fungsi?"
+  description='Kenapa kode `cetak_string(s); println!("{}", s);` gagal compile dengan error "borrow of moved value"?'
+  type="multiple-choice"
+  options={["Karena memanggil cetak_string(s) memindahkan ownership s ke parameter fungsi, sehingga s di main tidak valid lagi", "Karena println! tidak bisa dipakai dua kali dalam satu fungsi", "Karena nama variabel s tidak boleh dipakai lagi setelah dideklarasikan", "Karena cetak_string tidak punya tipe return"]}
+  correctIndex={0}
+  hints={["Melewatkan String ke fungsi bekerja dengan aturan yang sama seperti let s2 = s1;", "Fungsi cetak_string menerima parameter bertipe String (bukan referensi), jadi ia mengambil alih kepemilikan."]}
+  explanation="Parameter s: String pada cetak_string menerima kepemilikan penuh atas value yang dilewatkan. Memanggil cetak_string(s) memindahkan ownership s dari main ke dalam fungsi, sehingga s di main menjadi tidak valid untuk dipakai lagi setelahnya."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u5l2-ex2"
+  title="Kembalikan Ownership"
+  description="Kode berikut gagal compile karena s dipakai setelah di-move ke fungsi. Perbaiki agar fungsi mengembalikan ownership-nya, sehingga program mencetak dua baris seperti yang diharapkan."
+  type="code-output"
+  expectedOutput={`halo dunia
+Masih bisa dipakai: halo dunia`}
+  starterCode={`fn cetak_dan_kembalikan(s: String) {
+    println!("{}", s);
+}
+
+fn main() {
+    let s = String::from("halo dunia");
+    cetak_dan_kembalikan(s);
+    println!("Masih bisa dipakai: {}", s);
+}`}
+  hints={["Ubah tipe return fungsi jadi -> String, dan kembalikan s di baris terakhir fungsi.", "Di main, tampung hasil pemanggilan fungsi kembali ke variabel s: let s = cetak_dan_kembalikan(s);"]}
+  explanation="Menambahkan -> String pada signature fungsi dan s (tanpa titik koma) sebagai baris terakhir membuat fungsi mengembalikan ownership-nya. Di main, let s = cetak_dan_kembalikan(s); menampung ownership yang dikembalikan itu kembali ke s."
+  lang="id"
+/>
+
+<Exercise client:load
+  id="u5l2-ex3"
+  title="Menghindari Move dengan Referensi"
+  description="Lengkapi signature fungsi cetak_string supaya menerima referensi (bukan mengambil ownership penuh), sehingga s di main tetap bisa dipakai setelahnya."
+  type="fill-blank"
+  template='fn cetak_string(s: {{BLANK}}String) { println!("{}", s); }'
+  blanks={["&"]}
+  hints={["Tanda yang membuat parameter meminjam, bukan mengambil kepemilikan, akan dibahas detail di lesson berikutnya.", "Tanda ini juga yang kamu lihat di read_line(&mut ...) sejak Unit 1."]}
+  explanation="s: &String membuat fungsi hanya meminjam (borrow) String, bukan mengambil kepemilikannya — sehingga variabel aslinya di luar fungsi tetap valid dipakai setelah fungsi dipanggil. Ini yang akan kita bahas tuntas di lesson berikutnya."
+  lang="id"
+/>
+
+## Ringkasan
+
+| Konsep | Contoh |
+|---|---|
+| Melewatkan tipe non-`Copy` ke fungsi | Memindahkan ownership, variabel asal tidak valid lagi |
+| Melewatkan tipe `Copy` (`i32`, dll.) ke fungsi | Menyalin nilai, variabel asal tetap valid |
+| Mengembalikan ownership | `fn f(s: String) -> String { ...; s }` |
+| Shadowing untuk menampung hasil | `let s = f(s);` |
+
+Solusi "kembalikan ownership-nya" di lesson ini cukup merepotkan — bayangkan kalau sebuah fungsi butuh **banyak** parameter `String` dan harus mengembalikan semuanya. Untungnya ada solusi yang jauh lebih elegan: **referensi** dan **borrowing**, topik lesson berikutnya.

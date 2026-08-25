@@ -1,0 +1,121 @@
+---
+title: "Closures"
+unit: 4
+lesson: 5
+description: "Meet closures — compact anonymous functions that can capture variables from their environment"
+objectives:
+  - "Write a closure using the |parameter| expression syntax"
+  - "Understand how a closure captures variables from its surrounding scope"
+estimatedTime: 35
+prerequisites: ["unit-4/04-tuple-return"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["closure", "function", "capture"]
+---
+
+# Closures
+
+Besides named functions with `fn`, Rust has another way to write "a callable block of code": a **closure** — a compact, anonymous (nameless) function with one special power that regular functions don't have: it can **capture** variables from its surrounding environment.
+
+## Your First Closure
+
+```rust
+fn main() {
+    let add_one = |x| x + 1;
+    println!("{}", add_one(5));
+
+    let factor = 3;
+    let multiply = |x: i32| x * factor;
+    println!("{}", multiply(4));
+}
+```
+
+```
+6
+12
+```
+
+## Breaking Down the Code
+
+**`|x| x + 1`** — this is a closure: the parameter is written between two pipe symbols `|...|` (not parentheses like a regular function), followed by its body expression. This closure takes `x` and returns `x + 1`. Notice no parameter type is written — here Rust **can** infer the type from how the closure is used (unlike regular functions, where parameter types are always required explicitly).
+
+**`let add_one = |x| x + 1;`** — the closure is stored in a variable just like any other value, then called exactly like a function: `add_one(5)`.
+
+**`let factor = 3; let multiply = |x: i32| x * factor;`** — this is the most special part. The `multiply` closure uses `factor`, a variable declared **outside** the closure, in its surrounding scope. This closure **captures** `factor` from its environment — a regular function (`fn`) **cannot** do this; it can only use its own parameters and variables declared inside itself.
+
+:::note
+Why does `multiply` need a type annotation (`|x: i32|`) while `add_one` doesn't? Rust can infer a closure's type from its first use in context — once a closure is used with a certain type, that type gets "locked in" for the whole closure. Sometimes the compiler needs a little help (like in `multiply`) when the context isn't clear enough; adding an explicit type annotation is always safe to do at any time.
+:::
+
+## Closures vs. Regular Functions
+
+| | Function (`fn`) | Closure |
+|---|---|---|
+| Parameter syntax | `(x: i32)` | `\|x\|` or `\|x: i32\|` |
+| Parameter type | Always explicit | Can be inferred from context |
+| Capturing surrounding variables | Cannot | Can |
+| Typically used for | Named logic reused in many places | Short logic, often "one-off", passed as an argument |
+
+:::tip
+You don't need to permanently pick one or the other — closures are very commonly used as arguments to methods like `.map()` or `.filter()` (which we'll cover in Unit 6), while named functions fit better for logic that's reused in many different places. The details of `move` closures (moving ownership of a captured variable instead of just borrowing it) will be covered later in Unit 9 (Concurrency), when a closure gets sent to another thread.
+:::
+
+## Common Mistakes
+
+1. **Using parentheses `()` instead of pipes `||` for closure parameters:** A closure **always** uses `|...|`, never `(...)` like a function — `|x|` is correct, `(x)` is wrong for a closure.
+
+2. **Forgetting that a closure capturing a variable is tied to that variable's scope:** If a closure captures a variable, that closure (and the variable it captures) is only valid as long as that variable still exists in scope — this will make more sense once you've learned about ownership in Unit 5.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u4l5-ex1"
+  title="Square Closure"
+  description="Complete the square closure that computes x * x, then call it with the argument 6."
+  type="code-output"
+  expectedOutput="36"
+  starterCode={`fn main() {
+    let square = |x: i32| x * x;
+    println!("{}", square(6));
+}`}
+  hints={["This code is actually already correct — try running it first.", "6 * 6 = 36."]}
+  explanation="The square closure takes x and returns x * x. Called as square(6), the result is 6 * 6 = 36."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u4l5-ex2"
+  title="A Closure's Unique Ability"
+  description="What can a closure do that a regular function (fn) cannot?"
+  type="multiple-choice"
+  options={["Capture variables from its surrounding scope", "Accept parameters", "Return a value", "Be called with parentheses ()"]}
+  correctIndex={0}
+  hints={["Recall the multiply closure that used the factor variable from outside itself.", "A regular function can only use its own parameters and variables declared inside it."]}
+  explanation="A closure can capture variables from the environment it was defined in — an ability regular functions (fn) don't have, since they can only access their own parameters and local variables."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u4l5-ex3"
+  title="Complete the Closure"
+  description="Complete the double closure that multiplies its parameter by 2."
+  type="fill-blank"
+  template="let double = |x: i32| x {{BLANK}} 2;"
+  blanks={["*"]}
+  hints={["The multiplication operator in Rust is the same as in most other languages."]}
+  explanation="x * 2 multiplies the parameter x by 2 — * is the standard multiplication operator."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Closure without a type annotation | `\|x\| x + 1` |
+| Closure with a type annotation | `\|x: i32\| x * 2` |
+| Calling a closure | `closure_name(argument)` |
+| Capturing surrounding variables | Closures can, regular functions (`fn`) cannot |
+
+You've now covered every core concept of functions: declaration, parameters, return values, tuples, and closures. Time to put it all together in a project: **Rock Paper Scissors**.

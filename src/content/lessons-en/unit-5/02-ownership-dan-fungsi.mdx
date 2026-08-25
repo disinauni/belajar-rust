@@ -1,0 +1,172 @@
+---
+title: "Ownership & Functions"
+unit: 5
+lesson: 2
+description: "Understanding how ownership transfers when a value is passed to a function, and how to get it back"
+objectives:
+  - "Understand that passing a String to a function moves its ownership"
+  - "Return ownership from a function so the original variable stays usable"
+  - "Compare this behavior with a Copy type like i32"
+estimatedTime: 30
+prerequisites: ["unit-5/01-apa-itu-ownership"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["ownership", "move", "function", "copy"]
+---
+
+# Ownership & Functions
+
+In the last lesson, `let s2 = s1;` moved ownership. It turns out **passing an argument to a function works under the exact same rule** — and this explains why some functions in earlier units were written a certain way.
+
+## Passing a String to a Function
+
+```rust
+fn print_string(s: String) {
+    println!("{}", s);
+}
+
+fn main() {
+    let s = String::from("hello world");
+    print_string(s);
+    println!("{}", s);
+}
+```
+
+This fails to compile:
+
+```
+error[E0382]: borrow of moved value: `s`
+ --> main.rs:8:20
+  |
+6 |     let s = String::from("hello world");
+  |         - move occurs because `s` has type `String`, which does not implement the `Copy` trait
+7 |     print_string(s);
+  |                  - value moved here
+8 |     println!("{}", s);
+  |                    ^ value borrowed here after move
+```
+
+## Why Does This Happen?
+
+Calling `print_string(s)` **moves** ownership of `s` into the `s` parameter inside `print_string` — exactly like `let s2 = s1;` in the last lesson. Once the function finishes running, the `s` parameter inside `print_string` goes out of scope and its data is cleaned up. The `s` variable in `main` is no longer valid from the moment `print_string(s);` is called — which is why `println!("{}", s);` afterward fails to compile.
+
+:::note
+This is consistent with the three ownership rules: there can only be one owner at a time. Once `s` is "handed over" to another function, `main` is no longer its owner.
+:::
+
+## The Fix: Return Ownership
+
+If you still need to use the value after passing it to a function, one option is for that function to **return** ownership back:
+
+```rust
+fn print_and_return(s: String) -> String {
+    println!("{}", s);
+    s
+}
+
+fn main() {
+    let s = String::from("hello world");
+    let s = print_and_return(s);
+    println!("Still usable: {}", s);
+}
+```
+
+```
+hello world
+Still usable: hello world
+```
+
+**`let s = print_and_return(s);`** — notice `s` is redeclared with `let` (this is *shadowing*, which you briefly saw in Unit 1). The old `s` gets moved into the function, and the function returns (moving again) ownership to the new `s`. The result: `s` remains usable after the function call, because ownership "comes back" to `main`.
+
+:::tip
+The "return the same value so it stays usable" pattern is valid, but pretty tedious if you have to do it in every function. Fortunately there's a much more practical way: **borrowing** with `&`, instead of transferring ownership entirely — that's the topic of the next lesson.
+:::
+
+## Compare with a `Copy` Type
+
+```rust
+fn print_number(n: i32) {
+    println!("{}", n);
+}
+
+fn main() {
+    let n = 5;
+    print_number(n);
+    println!("Still usable: {}", n);
+}
+```
+
+```
+5
+Still usable: 5
+```
+
+This works fine **without** needing to return anything! Since `i32` implements the `Copy` trait (from the last lesson), `print_number(n)` **copies** the value of `n` instead of moving its ownership. The `n` variable in `main` remains valid after the function call.
+
+This also explains why every example with an `i32` parameter in Unit 4 (`add`, `square`, `divide`, etc.) never showed any ownership issues — you've been using `Copy` types the whole time without realizing it!
+
+## Common Mistakes
+
+1. **Passing a `String` (or another non-`Copy` type) to a function and then trying to use the original variable again:** This is the most common mistake when first learning ownership — the simplest fix for now is to have the function return ownership back (as shown above), but a more practical fix (borrowing) is covered next lesson.
+
+2. **Assuming all function parameters behave the same:** Parameters of `Copy` types (`i32`, `f64`, `bool`, `char`) are always safe to use again after the function call. Parameters of non-`Copy` types (`String`, and later `Vec`) get moved unless you borrow them with `&`.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u5l2-ex1"
+  title="Why an Error After Calling the Function?"
+  description='Why does the code `print_string(s); println!("{}", s);` fail to compile with a "borrow of moved value" error?'
+  type="multiple-choice"
+  options={["Because calling print_string(s) moves ownership of s into the function's parameter, so s in main is no longer valid", "Because println! can't be called twice in one function", "Because a variable named s can't be reused once declared", "Because print_string has no return type"]}
+  correctIndex={0}
+  hints={["Passing a String to a function follows the same rule as let s2 = s1;", "The print_string function takes a String parameter (not a reference), so it takes full ownership."]}
+  explanation="The parameter s: String on print_string takes full ownership of the value passed in. Calling print_string(s) moves ownership of s from main into the function, so s in main becomes invalid to use afterward."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u5l2-ex2"
+  title="Return Ownership"
+  description="The code below fails to compile because s is used after being moved into the function. Fix it so the function returns ownership, producing the two expected output lines."
+  type="code-output"
+  expectedOutput={`hello world
+Still usable: hello world`}
+  starterCode={`fn print_and_return(s: String) {
+    println!("{}", s);
+}
+
+fn main() {
+    let s = String::from("hello world");
+    print_and_return(s);
+    println!("Still usable: {}", s);
+}`}
+  hints={["Change the function's return type to -> String, and return s (no semicolon) as its last line.", "In main, capture the function's result back into s: let s = print_and_return(s);"]}
+  explanation="Adding -> String to the signature and s (no semicolon) as the last line makes the function return its ownership. In main, let s = print_and_return(s); captures that returned ownership back into s."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u5l2-ex3"
+  title="Avoiding a Move with a Reference"
+  description="Complete the print_string function's signature so it takes a reference (instead of taking full ownership), so s in main stays usable afterward."
+  type="fill-blank"
+  template='fn print_string(s: {{BLANK}}String) { println!("{}", s); }'
+  blanks={["&"]}
+  hints={["The symbol that makes a parameter borrow rather than take ownership is covered in detail next lesson.", "It's the same symbol you've seen since Unit 1 in read_line(&mut ...)."]}
+  explanation="s: &String makes the function only borrow the String rather than take ownership of it — so the original variable outside the function stays valid to use after the function is called. This is exactly what we'll cover in depth next lesson."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Passing a non-`Copy` type to a function | Moves ownership, the original variable is no longer valid |
+| Passing a `Copy` type (`i32`, etc.) to a function | Copies the value, the original variable stays valid |
+| Returning ownership | `fn f(s: String) -> String { ...; s }` |
+| Shadowing to capture the result | `let s = f(s);` |
+
+The "return ownership" fix in this lesson is fairly tedious — imagine a function that needs **many** `String` parameters and has to return them all. Luckily there's a much more elegant solution: **references** and **borrowing**, the topic of the next lesson.

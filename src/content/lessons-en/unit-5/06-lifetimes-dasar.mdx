@@ -1,0 +1,119 @@
+---
+title: "Basic Lifetimes"
+unit: 5
+lesson: 6
+description: "Understanding why Rust needs lifetime annotations on references, to prevent dangling references"
+objectives:
+  - "Understand the dangling reference problem that lifetimes prevent"
+  - "Read and write basic lifetime annotations on a function signature"
+estimatedTime: 40
+prerequisites: ["unit-5/05-slice"]
+translationStatus: "complete"
+difficulty: "beginner"
+tags: ["lifetime", "reference", "dangling-reference"]
+---
+
+# Basic Lifetimes
+
+This is the last concept lesson before Unit 5's closing project. A **lifetime** is Rust's way of guaranteeing that every reference you use **always points to data that's still valid** — never to data that's already been "cleaned up".
+
+## The Problem Lifetimes Prevent: Dangling References
+
+In a language like C, it's entirely possible (and a classic source of bugs) to have a reference/pointer pointing to memory that's already been freed — called a ***dangling reference*** or ***dangling pointer***. Using one leads to unpredictable behavior — sometimes a crash, sometimes (worse) it *appears* to work fine while actually reading garbage data.
+
+Rust **does not allow** dangling references at all — the compiler rejects them at compile time, instead of letting them become a runtime bug. Lifetimes are the mechanism behind this.
+
+## Why a Function Needs a Lifetime Annotation
+
+Imagine a function that takes two string references and returns whichever is longer:
+
+```rust
+fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
+    if x.len() > y.len() {
+        x
+    } else {
+        y
+    }
+}
+
+fn main() {
+    let a = String::from("Rust");
+    let b = String::from("Programming");
+    println!("{}", longest(&a, &b));
+}
+```
+
+```
+Programming
+```
+
+## Breaking Down the Code
+
+**`fn longest<'a>(x: &'a str, y: &'a str) -> &'a str`** — `'a` (read as "lifetime a" or "tick a") is a **lifetime parameter**, declared inside `<...>` after the function name (its position resembles a generic type parameter, which you'll learn more formally in Unit 7). The `'a` annotation on every reference (`x`, `y`, and the return type) tells the compiler: **"the reference this function returns will be valid for as long as both x and y are still valid"**.
+
+Why does the compiler need to know this? Because `longest` can return **either** `x` or `y` (depending on which is longer) — the compiler can't guess on its own which one just by reading the signature (the `if`/`else` body isn't necessarily inspected when checking everyone who calls this function). With the `'a` annotation, the compiler knows: **whichever** gets returned, the reference will only be valid as long as **both** inputs (`x` **and** `y`) are still valid — so callers of this function can be checked safely.
+
+:::note
+Lifetime annotations **don't change** how long a value actually lives — they only **describe to the compiler** the relationship between the lifetimes of references that already exist, so the compiler can verify no dangling reference could ever slip through. A lifetime is extra information for the compiler's analysis, not an instruction that changes the program's runtime behavior.
+:::
+
+:::tip
+The good news: you **don't need** to write lifetime annotations in most everyday code. The Rust compiler has automatic rules (called *lifetime elision*) that can infer lifetimes in many common cases without you writing them explicitly — every function with a `&str`/`&Type` parameter you wrote in earlier lessons (like `length(s: &String)`) actually has a hidden lifetime the compiler automatically infers. You only need to write one explicitly (like `longest` above) in trickier cases, when the compiler can't guess the relationship between several references on its own. Deeper lifetime details (lifetimes on structs, the elision rules) are beyond "basics" — just understanding *why* this concept exists is enough for now.
+:::
+
+## Common Mistakes
+
+1. **Thinking `'a` is a regular variable name:** `'a` is a **lifetime** parameter, not a value — it can't be used like a normal variable, only as an annotation describing the relationship between references.
+
+2. **Panicking at lifetime syntax and thinking you need to memorize every rule right now:** At a beginner level, it's enough to understand the concept (preventing dangling references) and be able to read `<'a>` in a function signature when you come across it — you'll rarely need to **write** an explicit lifetime yourself until your code gets sufficiently complex.
+
+## Exercises
+
+import { Exercise } from '@/components/learn/Exercise'
+
+<Exercise client:load
+  id="u5l6-ex1"
+  title="Find the Longest String"
+  description="Complete the code to find the longest of two Strings using the longest function, then print the result."
+  type="code-output"
+  expectedOutput="Big Dog"
+  starterCode={`fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
+    if x.len() > y.len() {
+        x
+    } else {
+        y
+    }
+}
+
+fn main() {
+    let a = String::from("Cat");
+    let b = String::from("Big Dog");
+    println!("{}", longest(&a, &b));
+}`}
+  hints={["This code is actually already correct — try running it first.", "'Big Dog' (7 characters) is longer than 'Cat' (3 characters)."]}
+  explanation="longest compares the length of both strings and returns the longer one. 'Big Dog' has 7 characters, longer than 'Cat' at 3 characters, so that's what gets returned and printed."
+  lang="en"
+/>
+
+<Exercise client:load
+  id="u5l6-ex2"
+  title="The Purpose of a Lifetime Annotation"
+  description="What is the main purpose of a lifetime annotation like 'a on a function signature?"
+  type="multiple-choice"
+  options={["To tell the compiler how reference lifetimes relate to each other, so it can verify there's no dangling reference", "To make the program run faster at runtime", "To change how long a value actually lives in memory", "To replace the need to write types on parameters"]}
+  correctIndex={0}
+  hints={["A lifetime is information for the compiler's analysis, not a runtime instruction.", "Its purpose relates to preventing references that point to data that's no longer valid."]}
+  explanation="A lifetime annotation like 'a tells the compiler how the lifetimes of several references relate to each other, so the compiler can verify (at compile time, not runtime) that no reference could ever become a dangling reference (pointing to data that's no longer valid)."
+  lang="en"
+/>
+
+## Summary
+
+| Concept | Example |
+|---|---|
+| Dangling reference | A reference pointing to data that's no longer valid — Rust prevents this entirely |
+| Lifetime parameter | `<'a>` after the function name |
+| Lifetime annotation on a reference | `&'a str` |
+| Lifetime elision | The compiler automatically infers lifetimes in common cases, without needing them written explicitly |
+
+You've now covered every core concept in Unit 5: ownership, moves, borrowing, mutable references, slices, and lifetimes. Time to put it all together in the closing project: **String Validator**.
