@@ -6,10 +6,10 @@
   "homepage": "https://belajar-rust.varnimyr.my.id",
   "repository": {
     "type": "git",
-    "url": "https://github.com/zedfar/belajar-rust.git"
+    "url": "https://github.com/disinauni/belajar-rust.git"
   },
   "bugs": {
-    "url": "https://github.com/zedfar/belajar-rust/issues"
+    "url": "https://github.com/disinauni/belajar-rust/issues"
   },
   "type": "module",
   "scripts": {

@@ -8,7 +8,7 @@
 
   [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
   [![Version](https://img.shields.io/badge/version-v0.1.0--beta.1-orange)](./CHANGELOG.md)
-  [![CI](https://github.com/zedfar/belajar-rust/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
+  [![CI](https://github.com/disinauni/belajar-rust/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
   [![Astro](https://img.shields.io/badge/Astro-v7-FF5D01?logo=astro&logoColor=white)](https://astro.build)
   [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
   [![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
@@ -20,7 +20,7 @@
 
 ## Tentang Project
 
-**Belajar Rust** adalah anggota terbaru keluarga situs [Belajar C++](https://github.com/zedfar/belajar-cpp), [Belajar Python](https://github.com/zedfar/belajar-python), [Belajar SQL](https://github.com/zedfar/belajar-sql), dan [Belajar Golang](https://github.com/zedfar/belajar-golang) — mengajarkan **Rust** dari nol dalam Bahasa Indonesia, langsung bisa dicoba di browser tanpa install apapun.
+**Belajar Rust** adalah anggota terbaru keluarga situs [Belajar C++](https://github.com/disinauni/belajar-cpp), [Belajar Python](https://github.com/disinauni/belajar-python), [Belajar SQL](https://github.com/disinauni/belajar-sql), dan [Belajar Golang](https://github.com/disinauni/belajar-golang) — mengajarkan **Rust** dari nol dalam Bahasa Indonesia, langsung bisa dicoba di browser tanpa install apapun.
 
 Kurikulumnya tidak sekadar menyalin urutan bahasa lain: dua unit ekstra — **Ownership & Borrowing** dan **Error Handling (Option & Result)** — dirancang khusus untuk fitur paling khas Rust yang tidak punya padanan sama sekali di keluarga situs C++/Python/SQL/Go: model kepemilikan memori tanpa garbage collector, dan penanganan error tanpa exception. Ditambah unit **Concurrency** ala "fearless concurrency" Rust (thread, `Arc`, `Mutex`, channel) yang sepadan dengan unit Concurrency di Belajar Golang, tapi dengan pendekatan compile-time safety yang sangat berbeda dari goroutine.
 
@@ -96,7 +96,7 @@ Unit 5 (Ownership & Borrowing) dan Unit 8 (Error Handling) tidak ada di kurikulu
 
 ```bash
 # Clone repository
-git clone https://github.com/zedfar/belajar-rust.git
+git clone https://github.com/disinauni/belajar-rust.git
 cd belajar-rust
 
 # Install dependencies
@@ -174,9 +174,9 @@ belajar-rust/
 
 Kontribusi sangat welcome! Beberapa cara untuk berkontribusi:
 
-- 🐛 **Laporkan bug** — [Buka issue](https://github.com/zedfar/belajar-rust/issues)
+- 🐛 **Laporkan bug** — [Buka issue](https://github.com/disinauni/belajar-rust/issues)
 - ✍️ **Tulis lesson** — Kurikulum (`src/lib/curriculum.ts`) sudah lengkap 64 lesson, tapi kontennya (MDX) belum ditulis sama sekali — ini area kontribusi paling dibutuhkan saat ini
-- 💡 **Saran fitur** — Diskusikan di [Issues](https://github.com/zedfar/belajar-rust/issues)
+- 💡 **Saran fitur** — Diskusikan di [Issues](https://github.com/disinauni/belajar-rust/issues)
 
 ### Menulis Lesson Baru
 
