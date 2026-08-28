@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek belajar-rust dicatat di file ini. Format men
 
 ## [Unreleased]
 
+### Changed
+- Migrasi organisasi GitHub dari akun personal `zedfar` ke org [`disinauni`](https://github.com/disinauni) (`github.com/disinauni/belajar-rust`), termasuk migrasi domain production dari `varnimyr.my.id` ke `disinauni.my.id`.
+- README diseragamkan strukturnya dengan keluarga situs belajar-* lainnya: badge Deploy & E2E ditambahkan, paragraf keanggotaan [ekosistem disinauni](https://disinauni.my.id) (wording "anggota terbaru" yang sudah basi dihapus).
+
+### Fixed
+- Badge kecil di og-image cuma menampilkan huruf "R" polos, padahal favicon.svg punya gear ring di belakangnya — og-image dan favicon jadi tidak konsisten. Sekarang badge memakai persis elemen gear yang sama.
+
 ### Added
 - Scaffold awal platform (Astro + React + Tailwind v4), mengikuti arsitektur `belajar-golang` — anggota kelima keluarga situs belajar-cpp/python/sql/golang.
 - Kurikulum 11 unit (`unit-0` s.d. `unit-10`, 64 lesson) terdaftar lengkap di `src/lib/curriculum.ts`, termasuk tiga unit khas Rust tanpa padanan di keluarga cpp/python/sql/golang: **Ownership & Borrowing** (`unit-5`) dan **Error Handling — Option & Result** (`unit-8`), ditambah **Concurrency** (`unit-9`, sepadan dengan unit Concurrency Go tapi dengan model `thread`/`Arc`/`Mutex`/`channel` yang berbeda dari goroutine) dan **Practical Rust** (`unit-10`).
