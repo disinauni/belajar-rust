@@ -10,6 +10,7 @@ Semua perubahan penting pada proyek belajar-rust dicatat di file ini. Format men
 
 ### Fixed
 - Badge kecil di og-image cuma menampilkan huruf "R" polos, padahal favicon.svg punya gear ring di belakangnya — og-image dan favicon jadi tidak konsisten. Sekarang badge memakai persis elemen gear yang sama.
+- CI E2E test berisiko gagal random ("strict mode violation: locator('h1') resolved to 5 elements") — Astro Dev Toolbar (aktif karena CI menjalankan `astro dev`, bukan build production; adapter Vercel tidak mendukung `astro preview`) menyuntik elemen `<h1>` tambahan dari panel Islands/Audit/Settings. Diperbaiki dengan `devToolbar.enabled: !process.env.CI` di `astro.config.mjs` — toolbar tetap aktif untuk dev lokal biasa.
 
 ### Added
 - Scaffold awal platform (Astro + React + Tailwind v4), mengikuti arsitektur `belajar-golang` — anggota kelima keluarga situs belajar-cpp/python/sql/golang.
