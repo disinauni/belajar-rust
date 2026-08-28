@@ -51,7 +51,7 @@ const copyButtonTransformer = {
 }
 
 export default defineConfig({
-  site: 'https://belajar-rust.varnimyr.my.id',
+  site: 'https://belajar-rust.disinauni.my.id',
   adapter: vercel(),
 
   vite: {
