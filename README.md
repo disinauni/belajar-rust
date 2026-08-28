@@ -8,11 +8,13 @@
 
   [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
   [![Version](https://img.shields.io/badge/version-v0.1.0--beta.1-orange)](./CHANGELOG.md)
-  [![CI](https://github.com/disinauni/belajar-rust/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
+  [![CI](https://github.com/disinauni/belajar-rust/actions/workflows/ci.yml/badge.svg)](https://github.com/disinauni/belajar-rust/actions/workflows/ci.yml)
+  [![Deploy](https://img.shields.io/badge/Live-belajar--rust.disinauni.my.id-black?logo=vercel)](https://belajar-rust.disinauni.my.id)
   [![Astro](https://img.shields.io/badge/Astro-v7-FF5D01?logo=astro&logoColor=white)](https://astro.build)
   [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
   [![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
   [![Tests](https://img.shields.io/badge/unit%20tests-65%20passing-brightgreen?logo=vitest)](./src/__tests__)
+  [![E2E](https://img.shields.io/badge/e2e-18%20passing-brightgreen?logo=playwright)](./src/__tests__/e2e)
 
 </div>
 
@@ -20,9 +22,11 @@
 
 ## Tentang Project
 
-**Belajar Rust** adalah anggota terbaru keluarga situs [Belajar C++](https://github.com/disinauni/belajar-cpp), [Belajar Python](https://github.com/disinauni/belajar-python), [Belajar SQL](https://github.com/disinauni/belajar-sql), dan [Belajar Golang](https://github.com/disinauni/belajar-golang) — mengajarkan **Rust** dari nol dalam Bahasa Indonesia, langsung bisa dicoba di browser tanpa install apapun.
+**Belajar Rust** mengajarkan **Rust** dari nol dalam Bahasa Indonesia, langsung bisa dicoba di browser tanpa install apapun.
 
 Kurikulumnya tidak sekadar menyalin urutan bahasa lain: dua unit ekstra — **Ownership & Borrowing** dan **Error Handling (Option & Result)** — dirancang khusus untuk fitur paling khas Rust yang tidak punya padanan sama sekali di keluarga situs C++/Python/SQL/Go: model kepemilikan memori tanpa garbage collector, dan penanganan error tanpa exception. Ditambah unit **Concurrency** ala "fearless concurrency" Rust (thread, `Arc`, `Mutex`, channel) yang sepadan dengan unit Concurrency di Belajar Golang, tapi dengan pendekatan compile-time safety yang sangat berbeda dari goroutine.
+
+Bagian dari [ekosistem disinauni](https://disinauni.my.id) bersama [Belajar C++](https://github.com/disinauni/belajar-cpp), [Belajar Python](https://github.com/disinauni/belajar-python), [Belajar SQL](https://github.com/disinauni/belajar-sql), dan [Belajar Golang](https://github.com/disinauni/belajar-golang).
 
 **Ditujukan untuk:**
 - Siswa SMP & SMA yang belajar Rust untuk pertama kali
@@ -233,7 +237,7 @@ Tipe exercise yang tersedia: `multiple-choice`, `fill-blank`, `code-output`, `fr
 
 ## Deployment
 
-Project ini ditujukan untuk deploy ke **belajar-rust.disinauni.my.id** via Vercel.
+Live di **[belajar-rust.disinauni.my.id](https://belajar-rust.disinauni.my.id)**. Setiap push ke `main` akan trigger deployment otomatis via Vercel.
 
 ```bash
 # Build production
@@ -254,5 +258,5 @@ Dirilis di bawah [MIT License](./LICENSE). Bebas digunakan, dimodifikasi, dan di
 ---
 
 <div align="center">
-  <sub>Dibuat dengan ❤️ untuk pelajar Indonesia</sub>
+  <sub>Dibuat dengan ❤️ untuk pelajar Indonesia &middot; <a href="https://belajar-rust.disinauni.my.id">belajar-rust.disinauni.my.id</a> &middot; bagian dari <a href="https://disinauni.my.id">disinauni</a></sub>
 </div>
