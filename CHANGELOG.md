@@ -7,6 +7,7 @@ Semua perubahan penting pada proyek belajar-rust dicatat di file ini. Format men
 ### Changed
 - Migrasi organisasi GitHub dari akun personal `zedfar` ke org [`disinauni`](https://github.com/disinauni) (`github.com/disinauni/belajar-rust`), termasuk migrasi domain production dari `varnimyr.my.id` ke `disinauni.my.id`.
 - README diseragamkan strukturnya dengan keluarga situs belajar-* lainnya: badge Deploy & E2E ditambahkan, paragraf keanggotaan [ekosistem disinauni](https://disinauni.my.id) (wording "anggota terbaru" yang sudah basi dihapus).
+- README: [Belajar Matematika](https://github.com/disinauni/belajar-matematika) ditambahkan ke daftar situs saudara di paragraf ekosistem disinauni.
 
 ### Fixed
 - Badge kecil di og-image cuma menampilkan huruf "R" polos, padahal favicon.svg punya gear ring di belakangnya — og-image dan favicon jadi tidak konsisten. Sekarang badge memakai persis elemen gear yang sama.
