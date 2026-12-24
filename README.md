@@ -26,7 +26,7 @@
 
 Kurikulumnya tidak sekadar menyalin urutan bahasa lain: dua unit ekstra — **Ownership & Borrowing** dan **Error Handling (Option & Result)** — dirancang khusus untuk fitur paling khas Rust yang tidak punya padanan sama sekali di keluarga situs C++/Python/SQL/Go: model kepemilikan memori tanpa garbage collector, dan penanganan error tanpa exception. Ditambah unit **Concurrency** ala "fearless concurrency" Rust (thread, `Arc`, `Mutex`, channel) yang sepadan dengan unit Concurrency di Belajar Golang, tapi dengan pendekatan compile-time safety yang sangat berbeda dari goroutine.
 
-Bagian dari [ekosistem disinauni](https://disinauni.my.id) bersama [Belajar C++](https://github.com/disinauni/belajar-cpp), [Belajar Python](https://github.com/disinauni/belajar-python), [Belajar SQL](https://github.com/disinauni/belajar-sql), [Belajar Golang](https://github.com/disinauni/belajar-golang), [Belajar Matematika](https://github.com/disinauni/belajar-matematika), dan [Belajar Fisika](https://github.com/disinauni/belajar-fisika).
+Bagian dari [ekosistem disinauni](https://disinauni.my.id) bersama [Belajar C++](https://github.com/disinauni/belajar-cpp), [Belajar Python](https://github.com/disinauni/belajar-python), [Belajar SQL](https://github.com/disinauni/belajar-sql), [Belajar Golang](https://github.com/disinauni/belajar-golang), [Belajar Matematika](https://github.com/disinauni/belajar-matematika), [Belajar Fisika](https://github.com/disinauni/belajar-fisika), dan [Belajar Logika](https://github.com/disinauni/belajar-logika).
 
 **Ditujukan untuk:**
 - Siswa SMP & SMA yang belajar Rust untuk pertama kali
