@@ -10,6 +10,7 @@ Semua perubahan penting pada proyek belajar-rust dicatat di file ini. Format men
 - README: [Belajar Matematika](https://github.com/disinauni/belajar-matematika) ditambahkan ke daftar situs saudara di paragraf ekosistem disinauni.
 - README: [Belajar Fisika](https://github.com/disinauni/belajar-fisika) ditambahkan ke daftar situs saudara di paragraf ekosistem disinauni.
 - README: [Belajar Logika](https://github.com/disinauni/belajar-logika) ditambahkan ke daftar situs saudara di paragraf ekosistem disinauni.
+- README: [Belajar Algoritma](https://github.com/disinauni/belajar-algoritma) ditambahkan ke daftar situs saudara di paragraf ekosistem disinauni.
 
 ### Fixed
 - Badge kecil di og-image cuma menampilkan huruf "R" polos, padahal favicon.svg punya gear ring di belakangnya — og-image dan favicon jadi tidak konsisten. Sekarang badge memakai persis elemen gear yang sama.
